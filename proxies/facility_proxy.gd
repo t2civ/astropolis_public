@@ -155,13 +155,20 @@ enum BudgetLines {
 
 
 ## What a facility's lenders read of its own account, which it reads as they do (see
-## [member credit_readings] and FINANCIAL_MODEL.md, "Risk", a borrower's default).
+## [member credit_readings] and FINANCIAL_MODEL.md, "Risk", a borrower's default), and a treasury's
+## of it ([method PlayerProxy.get_treasury_credit_reading]).
 enum CreditReadings {
 	READING_DEBT, ## What it owes, its builds' loans among it.
 	READING_CARRIED, ## What carries its debt a year: its income past its other committed lines.
 	READING_CARRIED_LOW, ## The least that carried its debt a year over the ten years before.
 	READING_WRITTEN_OFF, ## What the credit market remembers writing off it.
-	READING_SPREAD, ## Its spread over the interest rate, a year.
+	READING_RATING, ## Its credit rating, by [enum Enums.CreditRatings].
+	READING_SPREAD, ## Its spread over the interest rate, a year: what debt at its rating has lost.
+	## The rate the credit market lends to it at, a year: the interest rate and its spread.
+	READING_RATE,
+	## Its credit rating as the same quarter a year before ended, by [enum Enums.CreditRatings]; NAN
+	## before its record is that long.
+	READING_RATING_YEAR_AGO,
 	## Its debt capacity: the most it could owe with that least covering a year's interest
 	## [member interest_cover] times over. At it its builds borrow nothing more.
 	READING_DEBT_CAPACITY,

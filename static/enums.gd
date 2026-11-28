@@ -248,6 +248,22 @@ enum Counterparties {
 	COUNTERPARTY_PLAYER,
 }
 
+## A borrower's credit rating, best first: how likely it is to fail what it owes, read by its
+## lenders on what it owes over what carries its debt, what they remember writing off it counted
+## among it. BBB and better is investment grade, and D is default. Debt at a rating pays the spread
+## that debt at it has gone on to lose, but at D the most (FINANCIAL_MODEL.md, "Risk", a borrower's
+## default).
+enum CreditRatings {
+	RATING_AAA,
+	RATING_AA,
+	RATING_A,
+	RATING_BBB,
+	RATING_BB,
+	RATING_B,
+	RATING_CCC,
+	RATING_D,
+}
+
 ## Random-player selection options for game start.
 enum RandomPlayer {
 	RANDOM,

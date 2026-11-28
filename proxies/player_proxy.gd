@@ -100,6 +100,13 @@ var budgets := PackedFloat64Array()
 ## none (see [member budget_shares]). Server-authoritative.
 ## Resizable container — not threadsafe! Use [method get_budget_line].
 var budget_lines: Dictionary[int, float] = {}
+## What each of its treasuries' lenders read of it, by [enum FacilityProxy.CreditReadings], one
+## block of them to a treasury by [code]Enums.Accounts[/code], as of its administrative center's
+## last settlement, NAN where a treasury has no such reading: neither the least that carried its
+## debt nor a debt capacity (FINANCIAL_MODEL.md, "Risk", a borrower's default); empty before it.
+## Server-authoritative. Resizable container — not threadsafe! Use
+## [method get_treasury_credit_reading].
+var treasury_credit_readings := PackedFloat64Array()
 
 # *****************************************************************************
 # persisted
@@ -176,6 +183,17 @@ func get_budget(account: int) -> float:
 	if account < 0 or account >= budgets.size():
 		return NAN
 	return budgets[account]
+
+
+## Returns what the lenders of the treasury [param account], an [code]Enums.Accounts[/code], read
+## of it, [param reading], a [enum FacilityProxy.CreditReadings] (see
+## [member treasury_credit_readings]), or NAN where it has none. proxy thread only!
+func get_treasury_credit_reading(account: int, reading: int) -> float:
+	var index := account * FacilityProxy.CreditReadings.size() + reading
+	if account < 0 or reading < 0 or reading >= FacilityProxy.CreditReadings.size() \
+			or index >= treasury_credit_readings.size():
+		return NAN
+	return treasury_credit_readings[index]
 
 
 ## Returns the line a year kept under [param key] (see [member budget_lines]): INF where it funds
