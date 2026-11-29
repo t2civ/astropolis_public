@@ -35,7 +35,7 @@ HINT_SANDBOX_FREE_NEW_FACILITIES,"Your players found new facilities for free. (N
 HINT_SANDBOX_UNLIMITED_MONEY,Your players' treasuries are never short; you set what each spends a year
 HINT_SANDBOX_ACCESS_ALL_PLAYERS,You play every playable player
 HINT_AUTO,Auto; uncheck to set
-HINT_CREDIT_RATING,"Its credit rating, AAA down to D, by how many years of the income that carries its debt it owes, what its lenders wrote off it counted; BBB and better is investment grade. Its spread is what debt at its rating has gone on to lose a year, and its rate the interest rate plus its spread."
+HINT_CREDIT_RATING,"Its credit rating, AAA down to D, by how many years of the income that carries its debt it owes, what its lenders wrote off it counted; BBB and better is investment grade. Its spread is what debt at its rating has gone on to lose a year, and its rate the interest rate plus its spread, at which it borrows. What its debt pays is the interest rate plus the spread each part of it was lent at, moving toward its rate as its debt comes due."
 HINT_RATING_INVESTMENT_GRADE,Investment grade
 HINT_RATING_SPECULATIVE_GRADE,"Speculative grade: below BBB"
 HINT_RATING_DEFAULT,"In default: what it owed past what carries its debt was written down, and it pays the most spread"

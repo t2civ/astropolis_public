@@ -166,6 +166,9 @@ enum CreditReadings {
 	READING_SPREAD, ## Its spread over the interest rate, a year: what debt at its rating has lost.
 	## The rate the credit market lends to it at, a year: the interest rate and its spread.
 	READING_RATE,
+	## The rate what the credit market lent it pays, a year: the interest rate and the spread each
+	## part of it was lent at, which moves toward its rate as its debt comes due.
+	READING_DEBT_RATE,
 	## Its credit rating as the same quarter a year before ended, by [enum Enums.CreditRatings]; NAN
 	## before its record is that long.
 	READING_RATING_YEAR_AGO,

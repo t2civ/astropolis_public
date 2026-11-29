@@ -933,6 +933,7 @@ func _collect_credit(facility: FacilityProxy) -> Array:
 	const READING_RATING := FacilityProxy.CreditReadings.READING_RATING
 	const READING_SPREAD := FacilityProxy.CreditReadings.READING_SPREAD
 	const READING_RATE := FacilityProxy.CreditReadings.READING_RATE
+	const READING_DEBT_RATE := FacilityProxy.CreditReadings.READING_DEBT_RATE
 	const READING_DEBT_CAPACITY := FacilityProxy.CreditReadings.READING_DEBT_CAPACITY
 	var debt := facility.get_credit_reading(READING_DEBT)
 	var capacity := facility.get_credit_reading(READING_DEBT_CAPACITY)
@@ -953,7 +954,8 @@ func _collect_credit(facility: FacilityProxy) -> Array:
 	if written_off > 0.0:
 		rows.append(["LABEL_WRITTEN_OFF", NAN, written_off, NO_DRAWS, NAN, []])
 	var rating := [facility.get_credit_reading(READING_RATING),
-			facility.get_credit_reading(READING_SPREAD), facility.get_credit_reading(READING_RATE)]
+			facility.get_credit_reading(READING_SPREAD), facility.get_credit_reading(READING_RATE),
+			facility.get_credit_reading(READING_DEBT_RATE)]
 	return ["LABEL_CREDIT", NAN, [], rows, [], [], rating]
 
 
@@ -1109,30 +1111,33 @@ func _get_treasury_rating(player: PlayerProxy, account: int) -> Array:
 	const READING_RATING := FacilityProxy.CreditReadings.READING_RATING
 	const READING_SPREAD := FacilityProxy.CreditReadings.READING_SPREAD
 	const READING_RATE := FacilityProxy.CreditReadings.READING_RATE
+	const READING_DEBT_RATE := FacilityProxy.CreditReadings.READING_DEBT_RATE
 	var rating := player.get_treasury_credit_reading(account, READING_RATING)
 	if is_nan(rating):
 		return []
 	return [rating, player.get_treasury_credit_reading(account, READING_SPREAD),
-			player.get_treasury_credit_reading(account, READING_RATE)]
+			player.get_treasury_credit_reading(account, READING_RATE),
+			player.get_treasury_credit_reading(account, READING_DEBT_RATE)]
 
 
-# A borrower's [param rating], [rating, spread, rate], in words: its credit rating, and its spread
-# and the rate its debt pays, each a percent a year.
+# A borrower's [param rating], [rating, spread, rate, debt rate], in words: its credit rating, its
+# spread, the rate it borrows at and the rate its debt pays, each a percent a year.
 func _format_rating(rating: Array) -> String:
+	const LABELS: Array[StringName] = [&"", &"LABEL_SPREAD", &"LABEL_RATE", &"LABEL_DEBT_RATE"]
 	var grade: float = rating[0]
 	var grade_text := NO_VALUE
 	if is_finite(grade):
 		var key: String = Enums.CreditRatings.keys()[int(grade)]
 		grade_text = tr(key)
 	var parts: Array[String] = ["%s: %s" % [tr(&"LABEL_RATING"), grade_text]]
-	for i: int in [1, 2]:
+	for i in range(1, LABELS.size()):
 		var value: float = rating[i]
 		var value_text := NO_VALUE
 		if absf(value) < 5e-6:
 			value_text = "0%"
 		elif is_finite(value):
 			value_text = IVQFormat.number(value * 100.0, 3) + "%"
-		parts.append("%s: %s" % [tr(&"LABEL_SPREAD" if i == 1 else &"LABEL_RATE"), value_text])
+		parts.append("%s: %s" % [tr(LABELS[i]), value_text])
 	return "    ".join(parts)
 
 
