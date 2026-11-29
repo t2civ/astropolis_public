@@ -30,7 +30,8 @@ extends RefCounted
 ## threadsafe; accessing non-container properties is safe. An array a getter returns by reference
 ## is the proxy's own, which another thread may read while this one writes it: copy one only with
 ## [code]slice()[/code], and off this thread read it only by element. A [code]duplicate()[/code]
-## shares its buffer, empty to other threads while the proxy's next write copies it; and
+## shares its buffer, which the proxy's next write copies under other threads' reads, now and
+## then giving one the wrong size; and
 ## [code]str()[/code], JSON, [code]var_to_bytes()[/code] or an engine call that takes it off this
 ## thread shares it too, which can corrupt memory.
 
