@@ -12,13 +12,14 @@ extends MarginContainer
 ## or the facilities a locus, player or join aggregates, one population type at a time or, where
 ## several live, all together, in four views.
 ##
-## [b]Demog[/b]: the head count, the share in each life stage, and the vital rates; a type's life
-## stages unfold to its age groups. [b]Needs[/b]: how well each need is met, by tier; at a
+## [b]Demog[/b]: the head count, the share in each life stage, and the vital rates with the movers
+## who arrived and left; a type's life stages unfold to its age groups. [b]Needs[/b]: how well
+## each need is met, by tier; at a
 ## facility, a type's needs unfold to their satisfiers, with the facility's unmet rate and local
 ## price for each. [b]Means[/b]: the residents' wealth, what it buys and how unevenly it is
 ## held, the price level of their wants, and the money that moves their wealth: what their work
 ## was paid, what they spent and what their facility's owners' settlement paid them. [b]Work[/b]:
-## what an hour of their work makes, its know-how and the schooling the workforce holds, which
+## what an hour of their work makes and the schooling the workforce holds, which
 ## unfolds to each age group's, the hours they offer and those left idle, and what an hour is
 ## paid, against the price of work at a facility. All together
 ## shows a column for each type and one for all of them, where a type with no want for a need
@@ -124,7 +125,7 @@ var _age_group_widths: Array[Array] = _db_tables[&"populations"][&"age_group_wid
 var _first_adult_age_groups: Array[int] = _db_tables[&"populations"][&"first_adult_age_group"]
 var _first_elder_age_groups: Array[int] = _db_tables[&"populations"][&"first_elder_age_group"]
 var _starvation_thresholds: Array[float] = _db_tables[&"populations"][&"starvation_threshold"]
-var _work_resources: Array[int] = _db_tables[&"populations"][&"work_resource"]
+var _work_resources: Array[Array] = _db_tables[&"populations"][&"work_resources"] # its kinds
 var _need_names: Array[StringName] = _db_tables[&"needs"][&"name"]
 var _need_tiers: Array[int] = _db_tables[&"needs"][&"tier"]
 var _resource_names: Array[StringName] = _db_tables[&"resources"][&"name"]
@@ -353,6 +354,8 @@ func _get_column(proxy: Proxy, type: int, types: Array[int]) -> ColumnData:
 	column.birth_rate = proxy.get_population_birth_rate(type)
 	column.death_rate = proxy.get_population_death_rate(type)
 	column.starvation_rate = proxy.get_population_starvation_rate(type)
+	column.arrival_rate = proxy.get_population_arrival_rate(type)
+	column.departure_rate = proxy.get_population_departure_rate(type)
 	column.life_expectancy = proxy.get_population_life_expectancy(type) if type != -1 else NAN
 	column.satisfactions.resize(_n_needs)
 	for need in _n_needs:
@@ -367,7 +370,6 @@ func _get_column(proxy: Proxy, type: int, types: Array[int]) -> ColumnData:
 	column.wage = proxy.get_population_wage(type)
 	column.productivity = proxy.get_population_productivity(type)
 	if type != -1:
-		column.know_how = proxy.get_population_know_how(type)
 		column.schooling = proxy.get_population_schooling(type)
 		column.expected_schooling = proxy.get_population_expected_schooling(type)
 		for age_group in _age_group_widths[type].size() + 1:
@@ -376,6 +378,24 @@ func _get_column(proxy: Proxy, type: int, types: Array[int]) -> ColumnData:
 	var work_resource := _get_work_resource(type, types)
 	column.work_price = (facility.get_inventory_local_price(work_resource)
 			if facility and work_resource != -1 else NAN)
+	if facility:
+		for each_type: int in ([type] if type != -1 else types):
+			var kinds: Array = _work_resources[each_type]
+			for kind in kinds.size():
+				var resource_type: int = kinds[kind]
+				column.kind_prices[resource_type] = facility.get_inventory_local_price(
+						resource_type)
+				if type != -1:
+					column.kind_shares[resource_type] = facility.get_population_work_share(type,
+							kind)
+					column.kind_productivities[resource_type] = (
+							facility.get_population_work_productivity(type, kind))
+		# Where the type works several kinds, its work's price is theirs at its shares.
+		if type != -1 and _work_resources[type].size() > 1:
+			column.work_price = 0.0
+			for resource_type: int in column.kind_shares:
+				column.work_price += (column.kind_shares[resource_type]
+						* column.kind_prices[resource_type])
 	column.spending = proxy.get_population_spending(type)
 	column.dividends = proxy.get_population_dividends(type)
 	column.price_level = proxy.get_population_price_level(type)
@@ -472,6 +492,12 @@ func _get_demography_lines(data: PopulationsData) -> Array[LineData]:
 			"Deaths a year per thousand heads for want of life support, over about a quarter.")
 	var increase := _make_line("Natural increase (%/y)",
 			"Births less deaths, a percent of the heads a year.")
+	var arrivals := _make_line("Arrivals (/k·y)",
+			"Movers who came from elsewhere at their locus, a year per thousand heads, over about a"
+			+ " quarter.\nAt a locus or a player, its places' movers to one another count too.")
+	var departures := _make_line("Departures (/k·y)",
+			"Movers who left for elsewhere at their locus, a year per thousand heads, over about a"
+			+ " quarter.")
 	var expectancy := _make_line("Life expectancy (y)",
 			"The mean lifetime of a newborn at the present death rates, a type's own.\n"
 			+ "Unknown where one of its age groups is empty.")
@@ -484,9 +510,11 @@ func _get_demography_lines(data: PopulationsData) -> Array[LineData]:
 				TONE_ALERT if starvation_rate > 0.0 else TONE_NORMAL)
 		_add_cell(increase, _format_value((column.birth_rate - column.death_rate)
 				* per_thousand / 10.0, true))
+		_add_cell(arrivals, _format_value(column.arrival_rate * per_thousand))
+		_add_cell(departures, _format_value(column.departure_rate * per_thousand))
 		_add_cell(expectancy, NOT_APPLICABLE if column.population_type == -1
 				else _format_value(column.life_expectancy / YEAR))
-	lines.append_array([births, deaths, starvation, increase, expectancy])
+	lines.append_array([births, deaths, starvation, increase, arrivals, departures, expectancy])
 	return lines
 
 
@@ -574,17 +602,15 @@ func _get_work_lines(data: PopulationsData) -> Array[LineData]:
 	var lines: Array[LineData] = []
 	var unit := _get_work_unit(_get_work_resource(-1, data.types))
 	var productivity := _make_line("Productivity",
-			"The work an hour of the residents makes: 1 is an hour at the frontier's know-how\n"
-			+ "with the reference schooling, the USA's of 2015, what the recipes assume. Over\n"
-			+ "several places or types, the work their hours made over those hours.")
-	var know_how := _make_line("Know-how",
-			"The work an hour of the residents would make with the reference schooling: how well\n"
-			+ "their work uses the plant it works, against the frontier's 1. Over several places,\n"
-			+ "their productivity over what their workforce's schooling gives.")
+			"The work an hour of the residents makes, at their kinds of work at their shares of\n"
+			+ "the hours: 1 is an hour with the reference schooling, the USA's of 2015, what the\n"
+			+ "recipes assume, which each operation draws at its owner's technology. Over several\n"
+			+ "places or types, the work their hours made over those hours.")
 	var schooling := _make_line("Schooling (y)",
 			"The years of school the residents' workforce holds, each life stage weighted as it\n"
-			+ "works; each year past the reference makes an hour more productive. By age group,\n"
-			+ "the young count what they will hold as they leave theirs.")
+			+ "works; each year past the reference makes an hour more productive, as far as each\n"
+			+ "kind of work uses it. By age group, the young count what they will hold as they\n"
+			+ "leave theirs.")
 	var expected := _make_line("Expected schooling (y)",
 			"The years of school a newborn would gain at the learning the young were served in\n"
 			+ "their last interval.")
@@ -599,7 +625,8 @@ func _get_work_lines(data: PopulationsData) -> Array[LineData]:
 			"What an hour of the residents' work was paid in their last interval: the price of\n"
 			+ "work times their productivity and the share of it their facility pays.")
 	var work_price := _make_line("Price of work ($/%s)" % unit,
-			"The local price of work, an hour at productivity 1, in the residents' last interval.")
+			"The local price of work, an hour at productivity 1, in the residents' last interval;\n"
+			+ "where they work several kinds, the kinds' at the shares of their hours.")
 	var paid_share := _make_line("Paid of its price (%)",
 			"The share of the price of their work the residents were paid in their last interval:\n"
 			+ "all of it while their facility can still borrow, and less once it owes all its own\n"
@@ -610,11 +637,9 @@ func _get_work_lines(data: PopulationsData) -> Array[LineData]:
 				else 1.0)
 		_add_cell(productivity, _format_productivity(column.productivity))
 		if column.population_type == -1:
-			_add_cell(know_how, NOT_APPLICABLE)
 			_add_cell(schooling, NOT_APPLICABLE)
 			_add_cell(expected, NOT_APPLICABLE)
 		else:
-			_add_cell(know_how, _format_productivity(column.know_how))
 			_add_cell(schooling, _format_schooling(column.schooling))
 			_add_cell(expected, _format_schooling(column.expected_schooling))
 		_add_cell(participation, _format_percent(column.participation))
@@ -631,8 +656,49 @@ func _get_work_lines(data: PopulationsData) -> Array[LineData]:
 				column.work_price * column.productivity)))
 	if columns.size() == 1 and columns[0].population_type != -1:
 		_add_age_group_schoolings(schooling, columns[0])
-	lines.append_array([productivity, know_how, schooling, expected, participation, offered,
+	lines.append_array([productivity, schooling, expected, participation, offered,
 			unemployment, wage, work_price, paid_share])
+	lines.append_array(_get_kind_lines(data))
+	return lines
+
+
+# A share, a productivity and a price line for each kind of work some type here works among
+# others.
+func _get_kind_lines(data: PopulationsData) -> Array[LineData]:
+	var lines: Array[LineData] = []
+	var kinds: Array[int] = []
+	for type in data.types:
+		var type_kinds: Array = _work_resources[type]
+		if type_kinds.size() < 2:
+			continue
+		for resource_type: int in type_kinds:
+			if !kinds.has(resource_type):
+				kinds.append(resource_type)
+	for resource_type in kinds:
+		var kind_name := tr(_resource_names[resource_type])
+		var multiplier := _trade_unit_multipliers[resource_type]
+		var share := _make_line("%s (%% of hours)" % kind_name,
+				"The share of the residents' hours in this kind of work, which moves toward the\n"
+				+ "kinds that pay better an hour over years, as people change trades.")
+		var productivity := _make_line("Productivity at %s" % kind_name,
+				"The work an hour of the residents makes at this kind: 1.0 is the hour its\n"
+				+ "recipes assume. Each kind gains from each level of school as it uses it.")
+		var price := _make_line("Price of %s ($/%s)" % [kind_name, _get_work_unit(resource_type)],
+				"The local price of this kind of work, an hour at productivity 1, in the\n"
+				+ "residents' last interval.")
+		for column in data.columns:
+			if !data.at_facility:
+				_add_cell(share, NOT_APPLICABLE)
+				_add_cell(productivity, NOT_APPLICABLE)
+				_add_cell(price, NOT_APPLICABLE)
+				continue
+			_add_cell(share, _format_percent(column.kind_shares[resource_type])
+					if column.kind_shares.has(resource_type) else NOT_APPLICABLE)
+			_add_cell(productivity, _format_productivity(column.kind_productivities[resource_type])
+					if column.kind_productivities.has(resource_type) else NOT_APPLICABLE)
+			_add_cell(price, _format_price(column.kind_prices[resource_type] * multiplier
+					if column.kind_prices.has(resource_type) else NAN))
+		lines.append_array([share, productivity, price])
 	return lines
 
 
@@ -729,14 +795,13 @@ func _get_satisfaction_tone(type: int, types: Array[int], need: int, satisfactio
 	return TONE_NORMAL
 
 
-# The work resource of [param type], or of the first of [param types] that makes one if -1;
+# The first kind of work of [param type], or of the first of [param types] that makes one if -1;
 # -1 if none does.
 func _get_work_resource(type: int, types: Array[int]) -> int:
-	if type != -1:
-		return _work_resources[type]
-	for each_type in types:
-		if _work_resources[each_type] != -1:
-			return _work_resources[each_type]
+	for each_type: int in ([type] if type != -1 else types):
+		var kinds: Array = _work_resources[each_type]
+		if kinds:
+			return kinds[0]
 	return -1
 
 
@@ -878,6 +943,8 @@ class ColumnData extends RefCounted:
 	var birth_rate: float
 	var death_rate: float
 	var starvation_rate: float
+	var arrival_rate: float
+	var departure_rate: float
 	var life_expectancy: float
 	var satisfactions := PackedFloat64Array() # by need; NAN where the type has no want for it
 	var wealth: float
@@ -888,11 +955,13 @@ class ColumnData extends RefCounted:
 	var worked_hours: float
 	var wage: float # per hour worked, the work resource's sim unit; NAN where no one worked
 	var productivity: float # the work an hour makes; NAN where no one worked away from a facility
-	var know_how := NAN # the work an hour makes at the reference schooling; NAN for all types
 	var schooling := NAN # the workforce's, in seconds; NAN for all types
 	var expected_schooling := NAN # a newborn's at the young's learning, in seconds
 	var age_group_schoolings := PackedFloat64Array() # in seconds; empty for all types
-	var work_price: float # the local price of its work resource at a facility; NAN elsewhere
+	var work_price: float # the local price of its work at a facility; NAN elsewhere
+	var kind_shares: Dictionary[int, float] = {} # by kind; of its hours, at a facility, one type
+	var kind_productivities: Dictionary[int, float] = {} # by kind; an hour's work, as kind_shares
+	var kind_prices: Dictionary[int, float] = {} # by kind; its local price, at a facility
 	var spending: float # dollars a second
 	var dividends: float # dollars a second, less what was drawn
 	var price_level: float # of the residents' wants; NAN where nothing is wanted

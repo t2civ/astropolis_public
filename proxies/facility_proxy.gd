@@ -70,8 +70,7 @@ enum InventoryFlags {
 	CAN_HAVE_INPUT = 1 << 6,
 	## A can-have operation at this facility produces or extracts this resource.
 	CAN_HAVE_OUTPUT = 1 << 7,
-	## The facility deals in this resource, and a port's trader keeps lots standing on it where it
-	## is also [constant TRADABLE]. For now the server sets it exactly where
+	## The facility deals in this resource. For now the server sets it exactly where
 	## [constant CAN_HAVE_INPUT] or [constant CAN_HAVE_OUTPUT] is; a port is to deal in
 	## resources it neither makes nor uses as well.
 	IS_MARKET = 1 << 9,
@@ -137,9 +136,10 @@ enum InventoryItems {
 ## The lines of a facility's budget in [member budget_lines], each a year (FINANCIAL_MODEL.md,
 ## "Budgets"): what it has to spend, its income and what its funding lines leave it; what it
 ## commits, its upkeep, interest and income tax and its replacement, what wears out at its build
-## cost; and what its R&D and its expansion may spend of what those leave. Its payouts are what
-## remains, except at an agency's facility, which pays nothing out. Apart from them, what its
-## expansion borrows past its line from the credit market.
+## cost; its business research, what its operations' R&D intensities spend of its revenue as far as
+## those leave (TECHNOLOGY_MODEL.md, "Research"); and what its R&D and its expansion may spend of
+## what is left. Its payouts are what remains, except at an agency's facility, which pays nothing
+## out. Apart from them, what its expansion borrows past its line from the credit market.
 enum BudgetLines {
 	BUDGET_INCOME,
 	BUDGET_FUNDING,
@@ -147,9 +147,34 @@ enum BudgetLines {
 	BUDGET_INTEREST,
 	BUDGET_TAX,
 	BUDGET_REPLACEMENT,
+	BUDGET_BUSINESS_RESEARCH,
 	BUDGET_RESEARCH,
 	BUDGET_EXPANSION,
 	BUDGET_BORROWING,
+}
+
+
+## What a facility's lenders read of its own account, which it reads as they do (see
+## [member credit_readings] and FINANCIAL_MODEL.md, "Risk", a borrower's default), and a treasury's
+## of it ([method PlayerProxy.get_treasury_credit_reading]).
+enum CreditReadings {
+	READING_DEBT, ## What it owes, its builds' loans among it.
+	READING_CARRIED, ## What carries its debt a year: its income past its other committed lines.
+	READING_CARRIED_LOW, ## The least that carried its debt a year over the ten years before.
+	READING_WRITTEN_OFF, ## What the credit market remembers writing off it.
+	READING_RATING, ## Its credit rating, by [enum Enums.CreditRatings].
+	READING_SPREAD, ## Its spread over the interest rate, a year: what debt at its rating has lost.
+	## The rate the credit market lends to it at, a year: the interest rate and its spread.
+	READING_RATE,
+	## The rate what the credit market lent it pays, a year: the interest rate and the spread each
+	## part of it was lent at, which moves toward its rate as its debt comes due.
+	READING_DEBT_RATE,
+	## Its credit rating as the same quarter a year before ended, by [enum Enums.CreditRatings]; NAN
+	## before its record is that long.
+	READING_RATING_YEAR_AGO,
+	## Its debt capacity: the most it could owe with that least covering a year's interest
+	## [member interest_cover] times over. At it its builds borrow nothing more.
+	READING_DEBT_CAPACITY,
 }
 
 
@@ -245,6 +270,11 @@ var required_return := 0.0
 ## (FINANCIAL_MODEL.md, "Budgets"; see [member budget_lines]); the server holds it below one. 0.0
 ## by default. Use [method set_expansion_share].
 var expansion_share := 0.0
+## Its interest cover: how many times over what carried its debt at its least must cover a year's
+## interest on what it owes, which sets its debt capacity and so what its builds may borrow
+## (FINANCIAL_MODEL.md, "Risk", a borrower's default; see [enum CreditReadings]). Its management's
+## preference; 1.0 by default. Use [method set_interest_cover].
+var interest_cover := 1.0
 ## Its available credit: what the facility may spend past what it holds, as of its last interval:
 ## its cash less what it owes, and what more it could owe before its interest at its own rate
 ## passed what its income carries, and what is left of each funding line that funds it, as far as
@@ -254,6 +284,9 @@ var credit := 0.0
 ## Its budget a year as of its last interval, by [enum BudgetLines]; NAN before its first.
 ## Server-authoritative. Use [method get_budget_line].
 var budget_lines := PackedFloat64Array()
+## What its lenders read of its own account as of its last interval, by [enum CreditReadings]; NAN
+## before its first. Server-authoritative. Use [method get_credit_reading].
+var credit_readings := PackedFloat64Array()
 ## The game time of the last interval its ledger is booked through, -INF before its first: what it
 ## booked this quarter, over the time from the quarter's start to this, is the pace it is on.
 var interval_time := -INF
@@ -406,6 +439,14 @@ func get_budget_line(line: int) -> float:
 	if line < 0 or line >= budget_lines.size():
 		return NAN
 	return budget_lines[line]
+
+
+## Returns [param reading], a [enum CreditReadings], of what its lenders read of its own account
+## (see [member credit_readings]), a rate a year or in money, or NAN before its first interval.
+func get_credit_reading(reading: int) -> float:
+	if reading < 0 or reading >= credit_readings.size():
+		return NAN
+	return credit_readings[reading]
 
 
 # Operations (facility-only). Facility-only reads, plus proxy-authoritative knobs
@@ -644,10 +685,9 @@ func is_inventory_research_share_held(resource_type: int) -> bool:
 
 
 ## Returns the prices, rising and in [method MarketProxy.get_price] units, that the desired flow's
-## curve of [param resource_type] is given at (see [method get_inventory_desired_flow_curve]): the
-## facility's own price between the lowest and the highest of half and twice it, the market's last
-## sale and the quotes its trader expects. NANs where the facility has no price at all; empty for an
-## index out of range.
+## curve of [param resource_type] is given at (see [method get_inventory_desired_flow_curve]): half
+## the facility's own price, that price and twice it. NANs where the facility has no price at all;
+## empty for an index out of range.
 @abstract func get_inventory_curve_prices(resource_type: int) -> PackedFloat64Array
 
 
@@ -677,7 +717,7 @@ func is_inventory_research_share_held(resource_type: int) -> bool:
 ## costs it now, an export's leg: the local price of the service that carries it, over its share
 ## of [member haul] (resources.tsv, haul); 0.0 for a resource that moves for nothing. Its trader
 ## reads its curve at what an order comes to at the facility, an ask net of the leg
-## (TRADE_MODEL.md, "The costs of movement").
+## (TRADE_MODEL.md, "The costs of movement, as built", the trader's accounting).
 func get_inventory_leg(resource_type: int) -> float:
 	var carrier := _resource_carriers[resource_type]
 	if carrier == -1 or !(haul > 0.0):
@@ -688,8 +728,8 @@ func get_inventory_leg(resource_type: int) -> float:
 ## Returns the tariff the facility's polity sets on an import of [param resource_type], a share of
 ## the price it is bought at (see [member PlayerProxy.tariffs]). The facility expects it on all it
 ## imports, since it can't know who will deliver, so its trader reads its curve at what a bid comes
-## to there, the bid landed with the tariff (TRADE_MODEL.md, "The costs of movement"). proxy thread
-## only!
+## to there, the bid landed with the tariff (TRADE_MODEL.md, "The costs of movement, as built", the
+## trader's accounting). proxy thread only!
 func get_inventory_tariff(resource_type: int) -> float:
 	return polity.get_tariff(resource_type) if polity else 0.0
 
@@ -822,7 +862,7 @@ func get_inventory_tariff(resource_type: int) -> float:
 ## through it, in sim time: its capacity over its members' gross throughput, each member at
 ## the larger of what the facility made and what it used of it. INF when nothing flowed, and
 ## before the first interval. Much less than an interval means the class's stock says little
-## about the next one (see PRODUCTION_MODEL.md, "Level plus rates times the period"). A
+## about the next one (see PRODUCTION_MODEL.md, principle 4). A
 ## resource with no storage class holds unbounded stock, as though its turnover were INF.
 @abstract func get_inventory_storage_turnover_time(storage_type: int) -> float
 
@@ -873,6 +913,11 @@ func get_market() -> MarketProxy:
 ## Sets [member required_return] (>= 0.0), a year. Proxy-authoritative: this change flows
 ## proxy -> server. No-op on a negative value or NAN.
 @abstract func set_required_return(value: float) -> void
+
+
+## Sets [member interest_cover] (> 0.0). Proxy-authoritative: this change flows proxy -> server.
+## No-op on a value of nothing or less or NAN.
+@abstract func set_interest_cover(value: float) -> void
 
 
 ## Sets [member expansion_share], from 0.0 to 1.0. Proxy-authoritative: this change flows proxy ->

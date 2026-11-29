@@ -25,7 +25,8 @@ extends MarginContainer
 ## trades (PRODUCTION_MODEL.md, "A facility's flows with the market").[br][br]
 ##
 ## Tab indices follow row enumerations in [code]resource_classes.tsv[/code], with a
-## placeholder transport tab after them.
+## placeholder transport tab after them and last the credit market ([CreditMarketView]), the same
+## at every selection.
 
 const SCENE := "res://public/ui/itab_markets.tscn"  ## Scene file for instancing.
 
@@ -38,6 +39,7 @@ enum {
 	TAB_BIOLOGICALS,
 	TAB_SERVICES,
 	TAB_TRANSPORT,
+	TAB_CREDIT,
 }
 
 ## The views; Cover is for a facility only.
@@ -202,6 +204,7 @@ var _no_markets_label: Label
 var _headers: Array[MarketsHeaderRow] = []
 var _content_vboxes: Array[VBoxContainer] = []
 var _empty_labels: Array[Label] = []
+var _credit_view: CreditMarketView
 
 @warning_ignore("unsafe_property_access")
 @onready var _memory: Dictionary = get_parent().memory # resource open states
@@ -315,6 +318,11 @@ func _build_ui() -> void:
 	transport_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_tab_container.add_child(transport_label)
 
+	_credit_view = CreditMarketView.new()
+	_credit_view.column_width = column_width
+	_credit_view.name = &"TAB_MKS_CREDIT"
+	_tab_container.add_child(_credit_view)
+
 	_tab_container.tab_changed.connect(_select_tab)
 
 
@@ -333,9 +341,11 @@ func _select_view(new_view: int) -> void:
 func _update_tab(_dummy := false) -> void:
 	if !visible or !IVStateManager.is_threads_allowed():
 		return
-	if current_tab == TAB_TRANSPORT:
+	if current_tab == TAB_TRANSPORT or current_tab == TAB_CREDIT:
 		_no_markets_label.hide()
 		_tab_container.show()
+		if current_tab == TAB_CREDIT:
+			MainThreadGlobal.call_proxy_thread(_get_credit_data)
 		return
 	var target_name := _selection_manager.get_name()
 	if !MainThreadGlobal.has_development(target_name):
@@ -351,6 +361,10 @@ func _update_no_markets() -> void:
 
 # ******************************* PROXY THREAD ********************************
 
+func _get_credit_data() -> void:
+	_credit_view.update.call_deferred(CreditMarketView.collect())
+
+
 func _get_proxy_data(target_name: StringName) -> void:
 	var proxy := Proxy.get_proxy_by_name(target_name)
 	if proxy:
@@ -361,7 +375,7 @@ func _get_proxy_data(target_name: StringName) -> void:
 		_update_no_markets.call_deferred()
 		return
 	var tab := current_tab
-	if tab == TAB_TRANSPORT:
+	if tab >= TAB_TRANSPORT:
 		return
 	var time: float = _times[0]
 	var resource_types: PackedInt32Array = _resource_classes_resources[tab]

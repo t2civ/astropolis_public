@@ -137,6 +137,8 @@ enum UniqueLineItems {
 	OWNED_WORK,
 	OWNED_STAFF_RECEIPTS,
 	REVERSE_TAX_PAID,
+	PUBLIC_RESEARCH_RECEIPTS,
+	PUBLIC_RESEARCH_PAID,
 }
 
 ## Where a resource trades (the [code]trade_class[/code] column of [code]resources.tsv[/code]);
@@ -244,6 +246,21 @@ enum Accounts {
 enum Counterparties {
 	COUNTERPARTY_FACILITY,
 	COUNTERPARTY_PLAYER,
+}
+
+## A borrower's credit rating, best first: how likely it is to fail what it owes, read by its
+## lenders on what it owes over what carries its debt, what they remember writing off it counted
+## among it. BBB and better is investment grade, and D is default. Debt at a rating is lent at the
+## spread that debt at it has gone on to lose (FINANCIAL_MODEL.md, "Risk", a borrower's default).
+enum CreditRatings {
+	RATING_AAA,
+	RATING_AA,
+	RATING_A,
+	RATING_BBB,
+	RATING_BB,
+	RATING_B,
+	RATING_CCC,
+	RATING_D,
 }
 
 ## Random-player selection options for game start.

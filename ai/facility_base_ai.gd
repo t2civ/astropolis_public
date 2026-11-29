@@ -11,6 +11,15 @@ extends BaseAI
 ## Default AI for every facility. A human player's facilities run it too, and it sets whatever
 ## their human leaves on auto (see [Proxy]).
 ##
+## A facility's management (AI_ARCHITECTURE.md, "Who each AI is"). Each interval it authors its
+## trader's posture, a port's trader its merchant and any other its facility's support; a strategy
+## for each tradable resource, from what the facility can make and use, its own shortage and its
+## player's directives, which sets the resource's stock lever and what of it the facility may not
+## make or use; the facility's posture, from its player's directive for it, which sets its
+## expansion share and at an agency its research shares, a wind-down taking every module off auto
+## and cancelling every buildout; the owners' [member required_return] and the
+## [member interest_cover]; and its operations' run policy, from its posture.
+##
 ## To implement a custom facility AI, extend this class and add
 ## [code]const OVERRIDE_AI := true[/code].[br][br]
 ##
@@ -200,21 +209,22 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 ## what the facility's budget leaves past its committed lines, its replacement of what wears out
 ## among them, that its owners leave in it for expansion ([member FacilityProxy.expansion_share];
 ## FINANCIAL_MODEL.md, "Budgets"), which the server holds below one; an omitted key (NAN) holds.
-## The [code]research_spending_share[/code] key is the share of the same it spends on research and
-## development, shared among the resources tagged [code]research[/code] (see
-## [method FacilityProxy.set_inventory_research_share]); at an agency, where it spends any, all
-## expansion's share leaves, since it pays nothing out. An omitted key spends none. The
+## The [code]funds_research[/code] key has an agency's facility spend all expansion's share leaves
+## of the same on research by its agency's allocation, since it pays nothing out, shared among the
+## research resources (see [method FacilityProxy.set_inventory_research_share]); a nation's
+## facility's research is its operations' business research and its polity's public research
+## (TECHNOLOGY_MODEL.md, "Research"), which no share sets. An omitted key spends none. The
 ## DECOMMISSIONING posture expands nothing and winds the facility down ([method _wind_down]).
 ## Postures never selected by [method _reconcile_facility_strategy] are left empty.
 static var facility_strategy_defs: Array[Dictionary] = [
 	{}, # NEUTRAL
-	{&"expansion_share": 0.25, &"research_spending_share": 0.02}, # GROWTH
-	{&"expansion_share": 0.13, &"research_spending_share": 0.02}, # PROFITABILITY
+	{&"expansion_share": 0.25, &"funds_research": true}, # GROWTH
+	{&"expansion_share": 0.13, &"funds_research": true}, # PROFITABILITY
 	{}, # DIVERSIFICATION
 	{}, # SPECIALIZATION
-	{&"expansion_share": 0.05, &"research_spending_share": 0.02}, # STRATEGIC_OUTPOST
+	{&"expansion_share": 0.05, &"funds_research": true}, # STRATEGIC_OUTPOST
 	{}, # DEVELOPMENT
-	{&"expansion_share": 0.08, &"research_spending_share": 0.02}, # STEADY_STATE
+	{&"expansion_share": 0.08, &"funds_research": true}, # STEADY_STATE
 	{&"expansion_share": 0.0}, # DECOMMISSIONING
 	{}, # EMERGENCY
 ]
@@ -255,7 +265,7 @@ static var operation_strategy_defs: Array[Dictionary] = [
 	{}, # BASELOAD — steady rate (tuning TBD)
 	{}, # PEAKER — idle until spike (tuning TBD)
 	{&"availability": 0.0}, # MOTHBALL — idle, capacity preserved
-	{}, # DECOMMISSION — capacity wind-down is Tier 1/2; run as AUTO here
+	{}, # DECOMMISSION — capacity winds down by the facility's posture; run as AUTO here
 	{}, # DEMAND_FOLLOWING — no rule: local prices hold every run to use
 	{&"shortage_priority": true}, # SHORTAGE_RELIEF
 	{}, # LEARNING — run regardless to accumulate experience
@@ -270,9 +280,16 @@ static var operation_strategy_defs: Array[Dictionary] = [
 ## require more, its owners taking what no borrower pays it for (FINANCIAL_MODEL.md, "A glut of
 ## saving").
 static var required_return := 0.0
+## The facility's interest cover: how many times over what carried its debt at its least must cover
+## a year's interest on what it owes before its builds borrow nothing more (see
+## [member FacilityProxy.interest_cover]). Three, from recall, what lenders ask of a sound firm; an
+## AI that borrows nearer to what a bad year leaves sets less, and one that builds on its own income
+## more (FINANCIAL_MODEL.md, "Risk", a borrower's default).
+static var interest_cover := 3.0
 
 static var _table_n_rows := IVTableData.table_n_rows
 static var _tradable_resources: PackedInt32Array
+static var _research_resources: PackedInt32Array # research in resources.tsv
 
 var proxy: FacilityProxy
 
@@ -313,9 +330,12 @@ func _init() -> void:
 	_last_prices.resize(n_resources)
 	if !_tradable_resources:
 		var trade_classes: Array[int] = IVTableData.db_tables[&"resources"][&"trade_class"]
+		var researches: Array[bool] = IVTableData.db_tables[&"resources"][&"research"]
 		for resource_type in n_resources:
 			if trade_classes[resource_type] != -1:
 				_tradable_resources.append(resource_type)
+			if researches[resource_type]:
+				_research_resources.append(resource_type)
 
 
 func _clear_for_destruction() -> void:
@@ -557,22 +577,22 @@ func _reconcile_facility_strategy() -> int:
 
 ## Translates the posture's def into the facility's expansion share (the share of its budget past
 ## its committed lines its expansion buildouts spend; NAN holds;
-## [member FacilityProxy.expansion_share]), and into the research shares of the resources tagged
-## [code]research[/code], at an agency all expansion's share leaves. Where its human holds one,
-## the other, with the payouts that are their residual where it isn't an agency's, fills what the
-## held one leaves, in proportion to their shares (FINANCIAL_MODEL.md, "Budgets"). Leaves what is
-## held alone. The research resources are resolved by tag, so no table entity name is referenced
-## here. Sets the owners' [member required_return].
+## [member FacilityProxy.expansion_share]), and into the research shares of the research resources
+## ([code]research[/code] in [code]resources.tsv[/code]), at an agency all expansion's share leaves
+## and elsewhere none. Where its human holds one, the other, with the payouts that are their
+## residual where it isn't an agency's, fills what the held one leaves, in proportion to their
+## shares (FINANCIAL_MODEL.md, "Budgets"). Leaves what is held alone. Sets the owners'
+## [member required_return] and the facility's [member interest_cover].
 func _apply_facility_knobs(strategy: int) -> void:
 	proxy.set_required_return(required_return)
+	proxy.set_interest_cover(interest_cover)
 	var def := facility_strategy_defs[strategy]
 	var expansion_share: float = def.get(&"expansion_share", NAN)
-	var research_share: float = def.get(&"research_spending_share", 0.0)
 	var is_agency := proxy.get_player_class() == Enums.PlayerClasses.PLAYER_CLASS_AGENCY
-	if research_share > 0.0 and is_agency:
+	var research_share := 0.0
+	if is_agency and def.get(&"funds_research", false):
 		research_share = 1.0 - expansion_share if expansion_share > 0.0 else 1.0
-	var research_resources: PackedInt32Array = _tag_resources.get(&"research",
-			PackedInt32Array())
+	var research_resources := _research_resources
 	if expansion_share >= 0.0 and !research_resources.is_empty():
 		var held_shares := PackedFloat64Array([NAN, NAN])
 		if proxy.is_expansion_share_held():
@@ -653,7 +673,7 @@ func _set_operation_strategy(operation_type: int, strategy_id: int) -> void:
 	operation_strategy_changed.emit(operation_type, strategy_id)
 
 
-## Authors per-operation run-rate policy (Tier 3) and applies its server knobs — the
+## Authors per-operation run-rate policy and applies its server knobs — the
 ## operation analog of [method _author_resource_strategies]. v1 derives one
 ## posture-driven strategy for all of the facility's operations; the server's
 ## per-interval gating then acts on it. Called wherever the facility posture is

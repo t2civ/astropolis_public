@@ -32,14 +32,18 @@ extends MarginContainer
 ## The Funding subtab shows budgets, each as a bar graph of its lines (FINANCIAL_MODEL.md,
 ## "Budgets"): its committed lines as shares of what it has to spend a year, and its discretionary
 ## lines as shares of what they leave, the rest of its budget last. At an administrative center or
-## for a player it shows each of its player's treasuries' budgets, and at a facility its own budget,
-## below its owners' lines for it where it isn't its player's center. Each bar is its line's share,
-## marked on the same scale where the line drew last quarter and where its current trend, this
-## quarter's pace, puts it; a line that funds all its counterparty lacks spans the width. The bar's
-## tooltip gives both draws, beside a legend of its colors. A line its owner sets, a treasury's
-## funding of a facility, a polity's appropriation of an agency and its public provision and a
-## facility's R&D and expansion, shows the share it is set at, a facility by its short name. An agency's budgets, its treasury's
-## and its facilities', have no rest: what it is appropriated is spent.[br][br]
+## for a player it shows each of its player's treasuries' budgets, each under its credit rating, its
+## spread and the rate the credit market lends to it at, and at a facility its own budget, below its
+## owners' lines for it where it isn't its player's center and its credit, what its lenders read of
+## it: its rating, spread and rate, what it owes as a share of its debt capacity, and the income
+## that carries its debt, now and at its ten-year low (FINANCIAL_MODEL.md, "Risk"). Each bar is its
+## line's share, marked on the same scale where the line drew last quarter and where its current
+## trend, this quarter's pace, puts it. The bar's tooltip gives both draws, beside a legend of its
+## colors. A line its owner sets, a treasury's funding of a facility, a polity's appropriation of an
+## agency and its public provision and a facility's R&D and expansion, shows the share it is set at,
+## a facility by its short name; with no share it shows what it funds: an appropriation all its
+## agency lacks, unbounded across the bar's width, and a funding line nothing. An agency's budgets,
+## its treasury's and its facilities', have no rest: what it is appropriated is spent.[br][br]
 ##
 ## Where this machine's human plays the player ([method PlayerProxy.is_local_human]), each line its
 ## owner sets has an Auto checkbox, checked while the player's AI sets it; unchecked, the line is
@@ -85,9 +89,9 @@ You can assist and (to some degree) influence the
 R & D of your home nation here. (Mainly for agencies.)"""],
 	["R&D", """WIP
 
-Set R & D priorities for your own facilities here.
-Pursue specific advancement in three broad categories:
-Theory, Technology and Engineering."""],
+Set R & D priorities for your own facilities here:
+shares of research across knowledge domains, their
+research areas and their technologies."""],
 ]
 
 const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL  ## Save/load mode (procedural node).
@@ -145,6 +149,7 @@ var _item_reverse_tax_paid := -1
 var _item_dividends_paid := -1
 var _item_appropriations_paid := -1
 var _item_public_provision_paid := -1
+var _item_public_research_paid := -1
 var _item_funding_received := -1
 var _item_loan_proceeds := -1
 var _item_payouts_paid := -1
@@ -246,6 +251,7 @@ func _precompute_display_names() -> void:
 	var corporate_funding_paid := _find_item(Enums.UniqueLineItems.CORPORATE_FUNDING_PAID)
 	_item_appropriations_paid = _find_item(Enums.UniqueLineItems.APPROPRIATIONS_PAID)
 	_item_public_provision_paid = _find_item(Enums.UniqueLineItems.PUBLIC_PROVISION_PAID)
+	_item_public_research_paid = _find_item(Enums.UniqueLineItems.PUBLIC_RESEARCH_PAID)
 	_item_returns[funding_paid] = _find_item(Enums.UniqueLineItems.GOVERNMENT_PAYOUTS_RECEIVED)
 	_item_returns[corporate_funding_paid] = _find_item(
 			Enums.UniqueLineItems.CORPORATE_PAYOUTS_RECEIVED)
@@ -273,9 +279,9 @@ func _precompute_display_names() -> void:
 		_find_item(Enums.UniqueLineItems.GOVERNMENT_CASH),
 		_find_item(Enums.UniqueLineItems.CORPORATE_CASH),
 	])
-	var resource_tags: Array[Array] = _db_tables[&"resources"][&"ai_tags"]
-	for resource_type in resource_tags.size():
-		if resource_tags[resource_type].has(&"research"):
+	var researches: Array[bool] = _db_tables[&"resources"][&"research"]
+	for resource_type in researches.size():
+		if researches[resource_type]:
 			_research_resources.append(resource_type)
 
 
@@ -667,16 +673,17 @@ func _subtract_series(a: PackedFloat64Array, b: PackedFloat64Array) -> PackedFlo
 
 
 func _collect_funding(proxy: Proxy) -> Array:
-	# [[title, total, committed_rows, discretionary_rows, control, taxes], ...], each row [name,
-	# share, line, draws, base, control], its draws what it drew last quarter and this quarter's
-	# pace, as rates a year (_get_draws), and its base what its share is of: at an administrative
-	# center or for a player, each of the player's treasuries that has a budget or a line; at a
-	# facility its own budget, after its owners' lines for it where it isn't its player's center
-	# and what its expansion borrows where it borrows. A control is empty where this machine's
-	# human can't set the line or budget, and else [Controls, proxy name, index, is held, limit],
-	# its index a budget line's key, a treasury's account or the build share's operation, and its
-	# limit the most a line's share may be set at or a budget's total now. A polity's government
-	# treasury's panel has its taxes, each [tax, rate, threshold], shown under its title.
+	# [[title, total, committed_rows, discretionary_rows, control, taxes, rating], ...], each row
+	# [name, share, line, draws, base, control], its draws what it drew last quarter and this
+	# quarter's pace, as rates a year (_get_draws), and its base what its share is of: at an
+	# administrative center or for a player, each of the player's treasuries that has a budget or a
+	# line; at a facility its own budget, after its owners' lines for it where it isn't its player's
+	# center, what its lenders read of it and what its expansion borrows where it borrows. A control
+	# is empty where this machine's human can't set the line or budget, and else [Controls, proxy
+	# name, index, is held, limit], its index a budget line's key, a treasury's account or the build
+	# share's operation, and its limit the most a line's share may be set at or a budget's total
+	# now. A polity's government treasury's panel has its taxes, each [tax, rate, threshold], shown
+	# under its title, and a borrower's its rating, [rating, spread, rate].
 	var player: PlayerProxy
 	var facility: FacilityProxy
 	if proxy is PlayerProxy:
@@ -701,6 +708,9 @@ func _collect_funding(proxy: Proxy) -> Array:
 		return panels
 	if center and facility != center:
 		panels.append_array(_collect_owner_lines(facility, player, center, is_local))
+	var credit_panel := _collect_credit(facility)
+	if !credit_panel.is_empty():
+		panels.append(credit_panel)
 	var borrowing_panel := _collect_borrowing(facility)
 	if !borrowing_panel.is_empty():
 		panels.append(borrowing_panel)
@@ -712,16 +722,19 @@ func _collect_funding(proxy: Proxy) -> Array:
 
 func _collect_facility_budget(facility: FacilityProxy, is_local: bool) -> Array:
 	# The facility's budget, or empty before its first interval: its committed lines, its
-	# operations' loss among them where its income is below nothing, as shares of what it has to
-	# spend, and its R&D and expansion at the shares they are set at of what those leave, its
-	# payouts the rest where it isn't an agency's. What its expansion drew is what its fixed assets
-	# gained, net of what came down. Its R&D and expansion are controls where [param is_local].
+	# operations' loss among them where its income is below nothing, and its business research, as
+	# shares of what it has to spend, and its R&D and expansion at the shares they are set at of
+	# what those leave, its payouts the rest where it isn't an agency's. What its expansion drew is
+	# what its fixed assets gained, net of what came down; what its research drew shows on its
+	# business research where it has any, the ledger booking both alike. Its R&D and expansion are
+	# controls where [param is_local].
 	const BUDGET_INCOME := FacilityProxy.BudgetLines.BUDGET_INCOME
 	const BUDGET_FUNDING := FacilityProxy.BudgetLines.BUDGET_FUNDING
 	const BUDGET_UPKEEP := FacilityProxy.BudgetLines.BUDGET_UPKEEP
 	const BUDGET_INTEREST := FacilityProxy.BudgetLines.BUDGET_INTEREST
 	const BUDGET_TAX := FacilityProxy.BudgetLines.BUDGET_TAX
 	const BUDGET_REPLACEMENT := FacilityProxy.BudgetLines.BUDGET_REPLACEMENT
+	const BUDGET_BUSINESS_RESEARCH := FacilityProxy.BudgetLines.BUDGET_BUSINESS_RESEARCH
 	const BUDGET_RESEARCH := FacilityProxy.BudgetLines.BUDGET_RESEARCH
 	const BUDGET_EXPANSION := FacilityProxy.BudgetLines.BUDGET_EXPANSION
 	var lines := facility.budget_lines
@@ -739,6 +752,11 @@ func _collect_facility_budget(facility: FacilityProxy, is_local: bool) -> Array:
 			upkeep_draws[0] += item_draws[0]
 			upkeep_draws[1] += item_draws[1]
 		research_draws = _get_draws(facility, _item_research_development, false)
+	var business_research := lines[BUDGET_BUSINESS_RESEARCH]
+	var business_draws := NO_DRAWS
+	if business_research > 0.0:
+		business_draws = research_draws
+		research_draws = NO_DRAWS
 	var committed_rows := []
 	var committed := 0.0
 	for row: Array in [
@@ -749,6 +767,7 @@ func _collect_facility_budget(facility: FacilityProxy, is_local: bool) -> Array:
 				_get_draws(facility, _item_income_tax, false)],
 		["LABEL_REPLACEMENT", lines[BUDGET_REPLACEMENT], NO_DRAWS],
 		["LABEL_OPERATIONS_LOSS", maxf(-income, 0.0), NO_DRAWS],
+		["LABEL_BUSINESS_RESEARCH", business_research, business_draws],
 	]:
 		var line: float = row[1]
 		if !(line > 0.0):
@@ -802,9 +821,10 @@ func _collect_treasury(player: PlayerProxy, center: FacilityProxy, account: int,
 		keys: Array[int], is_local: bool) -> Array:
 	# A treasury's budget, or empty where it has neither a budget nor a line. Its committed lines'
 	# shares are of what it has to spend, and its discretionary lines' of what they leave, its
-	# funding lines', appropriations' and provision's those they are set at, which its rest,
-	# transfers or dividends, takes last; an agency's has none. Those are controls where [param is_local], and
-	# its budget too with unlimited money.
+	# funding lines', appropriations' and provision's those they are set at, or the share of what a
+	# line with none funds, which its rest, transfers or dividends, takes last; an agency's has none.
+	# Those set at a share are controls where [param is_local], and its budget too with unlimited
+	# money.
 	var budget := player.budgets[account]
 	var committed_rows := []
 	var discretionary_rows := []
@@ -820,13 +840,14 @@ func _collect_treasury(player: PlayerProxy, center: FacilityProxy, account: int,
 			committed += line
 			committed_rows.append([_get_line_name(item, key), NAN, line, draws, NAN, []])
 			continue
-		var share := line / budget if budget > 0.0 else NAN
+		# What a line with no share funds differs by line, all its agency lacks for an appropriation
+		# and nothing for a funding line, so it shows the line as published.
+		var share := INF if is_inf(line) else (line / budget if budget > 0.0 else NAN)
 		var control := []
-		if _is_share_item(item, account):
+		if _is_share_item(item, account) and is_finite(player.get_budget_share(key)):
 			share = player.get_budget_share(key)
-			if is_finite(share):
-				line = share * budget
-			if is_local and is_finite(share):
+			line = share * budget
+			if is_local:
 				control = [Controls.CONTROL_BUDGET_SHARE, player.name, key,
 						player.is_budget_share_held(key), _get_share_cap(player, account, key)]
 		if is_finite(share):
@@ -868,31 +889,74 @@ func _collect_treasury(player: PlayerProxy, center: FacilityProxy, account: int,
 				player.is_budget_target_held(account), target if target >= 0.0 else total]
 	var taxes := _get_taxes(player) if is_government and player.polity == player else []
 	return [_get_account_name(player, account), total, committed_rows, discretionary_rows,
-			budget_control, taxes]
+			budget_control, taxes, _get_treasury_rating(player, account)]
 
 
 func _collect_owner_lines(facility: FacilityProxy, player: PlayerProxy,
 		center: FacilityProxy, is_local: bool) -> Array:
 	# The lines of [param facility]'s owners' treasuries that fund it, as one panel, each at the
-	# share it is set at, and controls where [param is_local].
+	# share it is set at, or with none at the nothing it funds (_collect_treasury); those set at a
+	# share are controls where [param is_local].
 	var rows := []
 	for account in player.budgets.size():
 		var key := Utils.get_line_item_key(_funding_items[account], facility.facility_id)
 		var line := player.get_budget_line(key)
 		if is_nan(line):
 			continue
-		var share := player.get_budget_share(key)
-		if is_finite(share):
-			line = share * player.budgets[account]
+		var budget := player.budgets[account]
+		var share := INF if is_inf(line) else (line / budget if budget > 0.0 else NAN)
 		var control := []
-		if is_local and is_finite(share):
-			control = [Controls.CONTROL_BUDGET_SHARE, player.name, key,
-					player.is_budget_share_held(key), _get_share_cap(player, account, key)]
+		if is_finite(player.get_budget_share(key)):
+			share = player.get_budget_share(key)
+			line = share * budget
+			if is_local:
+				control = [Controls.CONTROL_BUDGET_SHARE, player.name, key,
+						player.is_budget_share_held(key), _get_share_cap(player, account, key)]
 		rows.append([[_get_account_name(player, account), player.gui_name], share, line,
-				_get_draws(center, key, true), player.budgets[account], control])
+				_get_draws(center, key, true), budget, control])
 	if rows.is_empty():
 		return []
 	return [[_item_keys[_item_funding_received], NAN, [], rows, []]]
+
+
+func _collect_credit(facility: FacilityProxy) -> Array:
+	# What [param facility]'s lenders read of its own account as one panel, or empty before its
+	# first interval or where it neither owes nor could: its rating, its spread and the rate its
+	# debt pays; what it owes on the scale of its debt capacity, that capacity at its interest
+	# cover, and what carries its debt a year, now and at its least over the ten years before; and
+	# what the credit market remembers writing off it. What it owes and could are sums, not rates a
+	# year.
+	const READING_DEBT := FacilityProxy.CreditReadings.READING_DEBT
+	const READING_CARRIED := FacilityProxy.CreditReadings.READING_CARRIED
+	const READING_CARRIED_LOW := FacilityProxy.CreditReadings.READING_CARRIED_LOW
+	const READING_WRITTEN_OFF := FacilityProxy.CreditReadings.READING_WRITTEN_OFF
+	const READING_RATING := FacilityProxy.CreditReadings.READING_RATING
+	const READING_SPREAD := FacilityProxy.CreditReadings.READING_SPREAD
+	const READING_RATE := FacilityProxy.CreditReadings.READING_RATE
+	const READING_DEBT_RATE := FacilityProxy.CreditReadings.READING_DEBT_RATE
+	const READING_DEBT_CAPACITY := FacilityProxy.CreditReadings.READING_DEBT_CAPACITY
+	var debt := facility.get_credit_reading(READING_DEBT)
+	var capacity := facility.get_credit_reading(READING_DEBT_CAPACITY)
+	if is_nan(debt) or !(debt > 0.0 or capacity > 0.0):
+		return []
+	var carried := facility.get_credit_reading(READING_CARRIED)
+	var carried_low := facility.get_credit_reading(READING_CARRIED_LOW)
+	var written_off := facility.get_credit_reading(READING_WRITTEN_OFF)
+	var rows := [
+		["LABEL_DEBT_OWED", debt / capacity if capacity > 0.0 else NAN, debt, NO_DRAWS, capacity,
+				[]],
+		[["LABEL_DEBT_CAPACITY_AT_COVER", IVQFormat.number(facility.interest_cover, 2)], NAN,
+				capacity, NO_DRAWS, NAN, []],
+		["LABEL_DEBT_SERVICE_INCOME", NAN, carried, NO_DRAWS, NAN, []],
+		["LABEL_TEN_YEAR_LOW", carried_low / carried if carried > 0.0 else NAN, carried_low,
+				NO_DRAWS, carried, []],
+	]
+	if written_off > 0.0:
+		rows.append(["LABEL_WRITTEN_OFF", NAN, written_off, NO_DRAWS, NAN, []])
+	var rating := [facility.get_credit_reading(READING_RATING),
+			facility.get_credit_reading(READING_SPREAD), facility.get_credit_reading(READING_RATE),
+			facility.get_credit_reading(READING_DEBT_RATE)]
+	return ["LABEL_CREDIT", NAN, [], rows, [], [], rating]
 
 
 func _collect_borrowing(facility: FacilityProxy) -> Array:
@@ -969,7 +1033,7 @@ func _get_drawn_share(drawn: float, base: float) -> float:
 
 
 # The keys of the treasury [param account]'s lines that have a share: its funding lines, and a
-# government treasury's appropriations and public provision.
+# government treasury's appropriations, public provision and public research.
 func _get_share_keys(player: PlayerProxy, account: int) -> Array[int]:
 	var keys: Array[int] = []
 	for key in player.budget_shares:
@@ -982,8 +1046,8 @@ func _get_share_keys(player: PlayerProxy, account: int) -> Array[int]:
 # Whether [param item] is a line of the treasury [param account]'s budget set as a share of it.
 func _is_share_item(item: int, account: int) -> bool:
 	return (item == _funding_items[account]
-			or ((item == _item_appropriations_paid or item == _item_public_provision_paid)
-			and _item_accounts[item] == account))
+			or ((item == _item_appropriations_paid or item == _item_public_provision_paid
+			or item == _item_public_research_paid) and _item_accounts[item] == account))
 
 
 # The most the treasury [param account]'s line kept under [param key] may be set at
@@ -1038,6 +1102,42 @@ func _format_taxes(taxes: Array) -> String:
 		parts.append("%s: %s" % [tr(&"LABEL_WEALTH_TAX") if is_wealth_tax
 				else tr(&"LABEL_REVERSE_TAX"), form % [IVQFormat.number(rate * 100.0, 2) + "%",
 				IVQFormat.number(threshold, 2)]])
+	return "    ".join(parts)
+
+
+# The treasury [param account]'s rating as _format_rating takes it, or empty before its first
+# settlement.
+func _get_treasury_rating(player: PlayerProxy, account: int) -> Array:
+	const READING_RATING := FacilityProxy.CreditReadings.READING_RATING
+	const READING_SPREAD := FacilityProxy.CreditReadings.READING_SPREAD
+	const READING_RATE := FacilityProxy.CreditReadings.READING_RATE
+	const READING_DEBT_RATE := FacilityProxy.CreditReadings.READING_DEBT_RATE
+	var rating := player.get_treasury_credit_reading(account, READING_RATING)
+	if is_nan(rating):
+		return []
+	return [rating, player.get_treasury_credit_reading(account, READING_SPREAD),
+			player.get_treasury_credit_reading(account, READING_RATE),
+			player.get_treasury_credit_reading(account, READING_DEBT_RATE)]
+
+
+# A borrower's [param rating], [rating, spread, rate, debt rate], in words: its credit rating, its
+# spread, the rate it borrows at and the rate its debt pays, each a percent a year.
+func _format_rating(rating: Array) -> String:
+	const LABELS: Array[StringName] = [&"", &"LABEL_SPREAD", &"LABEL_RATE", &"LABEL_DEBT_RATE"]
+	var grade: float = rating[0]
+	var grade_text := NO_VALUE
+	if is_finite(grade):
+		var key: String = Enums.CreditRatings.keys()[int(grade)]
+		grade_text = tr(key)
+	var parts: Array[String] = ["%s: %s" % [tr(&"LABEL_RATING"), grade_text]]
+	for i in range(1, LABELS.size()):
+		var value: float = rating[i]
+		var value_text := NO_VALUE
+		if absf(value) < 5e-6:
+			value_text = "0%"
+		elif is_finite(value):
+			value_text = IVQFormat.number(value * 100.0, 3) + "%"
+		parts.append("%s: %s" % [tr(LABELS[i]), value_text])
 	return "    ".join(parts)
 
 
@@ -1461,6 +1561,11 @@ func _update_funding_display(panels: Array) -> void:
 		var taxes: Array = panel[5] if panel.size() > 5 else []
 		if !taxes.is_empty():
 			_get_funding_row(n_rows, has_controls).set_section(_format_taxes(taxes))
+			n_rows += 1
+		var rating: Array = panel[6] if panel.size() > 6 else []
+		if !rating.is_empty():
+			_get_funding_row(n_rows, has_controls).set_section(_format_rating(rating),
+					tr(&"HINT_CREDIT_RATING"))
 			n_rows += 1
 		if !committed_rows.is_empty():
 			_get_funding_row(n_rows, has_controls).set_section(tr(&"LABEL_COMMITTED"))
@@ -1971,8 +2076,8 @@ class FundingRow extends HBoxContainer:
 			_total_edit.text = total_text
 
 
-	func set_section(section_text: String) -> void:
-		_set_texts(_indent, section_text, ["", ""])
+	func set_section(section_text: String, tooltip := "") -> void:
+		_set_texts(_indent, section_text, ["", ""], tooltip)
 		_set_control([])
 		_bar.hide()
 		_cells[1].show()
@@ -2007,8 +2112,11 @@ class FundingRow extends HBoxContainer:
 			_auto_box.set_pressed_no_signal(!is_held)
 
 
-	func _set_texts(row_indent: float, name_text: String, cell_texts: Array[String]) -> void:
+	func _set_texts(row_indent: float, name_text: String, cell_texts: Array[String],
+			tooltip := "") -> void:
 		_name_label.text = name_text
+		_name_label.tooltip_text = tooltip
+		_name_label.mouse_filter = MOUSE_FILTER_PASS if tooltip else MOUSE_FILTER_IGNORE
 		for i in _cells.size():
 			_cells[i].text = cell_texts[i]
 		if row_indent != _row_indent:
@@ -2056,7 +2164,7 @@ class FundingRow extends HBoxContainer:
 class FundingBar extends Control:
 	# A line as a horizontal bar: its share, from empty to the full width at 1.0, marked on the same
 	# scale where it drew last quarter and where its current trend, this quarter's pace, puts it. A
-	# line that funds all its counterparty lacks is an outline across the width. A
+	# line that funds all its counterparty lacks, an INF share, is an outline across the width. A
 	# draggable bar's share follows the mouse, up to its cap, while a button is held, and is set on
 	# release. Its tooltip is a legend of its colors with both draws.
 

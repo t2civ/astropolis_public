@@ -191,8 +191,9 @@ func has_inventory() -> bool:
 ## Returns the development "population" total, optionally of a specific [param population_type]
 ## (-1 for total), each person counted once, where they are: the residents but for those lent as
 ## staff and crew to the facilities their polity staffs from them, and the staff on loan and crew
-## who work here.
-func get_development_population(_population_type := -1) -> float:
+## who work here. A type the populations table labels [code]nonsentient[/code] counts only if
+## [param _include_nonsentient]; the development panel's total leaves those types out.
+func get_development_population(_population_type := -1, _include_nonsentient := true) -> float:
 	return 0.0
 
 
@@ -641,18 +642,23 @@ func get_financials_counterparty_keys(_line_item_type: int) -> Array[int]:
 # Population data (read-only). Default 0.0/empty; developed proxies override. A facility
 # answers for its residents, and a locus, player or join for those of the facilities it
 # aggregates, its rates and shares derived from their sums (POPULATION_MODEL.md, "What players
-# and AIs do"). Where population_type may be -1, the getter answers for all types together.
+# and AIs do"). Where population_type may be -1, the getter answers for all types together. A
+# getter that counts people takes include_nonsentient, true by default: a type the populations
+# table labels nonsentient counts only where it is true (POPULATION_MODEL.md, "Kinds of
+# population"), and the label is read nowhere else.
 
 ## Returns the population count for [param population_type], or the total across
-## all types if -1. Safe default on an out-of-range index.
-func get_population_number(_population_type := -1) -> float:
+## all types if -1, a nonsentient type's people only if [param _include_nonsentient]. Safe
+## default on an out-of-range index.
+func get_population_number(_population_type := -1, _include_nonsentient := true) -> float:
 	return 0.0
 
 
 ## Returns how many of [param population_type] are owned, or of all types if -1: an owned
 ## population's means are its owner's, and its treasuries' transfers pass it by
-## (POPULATION_MODEL.md, "Owned populations"). Safe default on an out-of-range index.
-func get_population_owned_number(_population_type := -1) -> float:
+## (POPULATION_MODEL.md, "Owned populations"). A nonsentient type's people count only if
+## [param _include_nonsentient]. Safe default on an out-of-range index.
+func get_population_owned_number(_population_type := -1, _include_nonsentient := true) -> float:
 	return 0.0
 
 
@@ -664,8 +670,10 @@ func get_population_age_group_number(_population_type: int, _age_group: int) -> 
 
 
 ## Returns how many of [param population_type] are in life [param stage], an
-## [enum Enums.LifeStages], or of all types if -1. Safe default on an out-of-range index.
-func get_population_stage_number(_population_type: int, _stage: int) -> float:
+## [enum Enums.LifeStages], or of all types if -1, a nonsentient type's people only if
+## [param _include_nonsentient]. Safe default on an out-of-range index.
+func get_population_stage_number(_population_type: int, _stage: int,
+		_include_nonsentient := true) -> float:
 	return 0.0
 
 
@@ -703,9 +711,18 @@ func get_population_knob(_population_type: int, _knob: int) -> float:
 	return NAN
 
 
-## Returns migration pressure for [param population_type] (positive = net immigration,
-## negative = net emigration); facility only. Safe default on an out-of-range index.
-func get_population_migration_pressure(_population_type: int) -> float:
+## Returns the movers who arrived per second at [param population_type], or of all types if -1,
+## from elsewhere at their locus, smoothed over about a quarter (POPULATION_MODEL.md, "Migration").
+## At an aggregate, its members' movers to one another count too. Safe default on an out-of-range
+## index.
+func get_population_arrival_rate(_population_type := -1) -> float:
+	return 0.0
+
+
+## Returns the movers who left [param population_type] per second, or of all types if -1, for
+## elsewhere at their locus, smoothed over about a quarter (see
+## [method get_population_arrival_rate]). Safe default on an out-of-range index.
+func get_population_departure_rate(_population_type := -1) -> float:
 	return 0.0
 
 
@@ -750,6 +767,24 @@ func get_population_participation(_population_type := -1) -> float:
 	return 0.0
 
 
+## Returns the share of [param population_type]'s hours that its [param kind] of work takes, its
+## kinds those its type's work_resources (populations.tsv) list, in their order: how its people are
+## spread over the trades it can work, moving toward those that pay better over years
+## (POPULATION_MODEL.md, "Kinds of work, as built"). A facility's own; NAN elsewhere, without a
+## population or on an out-of-range index.
+func get_population_work_share(_population_type: int, _kind: int) -> float:
+	return NAN
+
+
+## Returns the work an hour of [param population_type] makes at its [param kind] of work, its kinds
+## those its type's work_resources (populations.tsv) list, in their order: its type's factor on an
+## hour times what its workforce's schooling gives at that kind, each kind's returns by level of
+## school its own (POPULATION_MODEL.md, "Productivity and schooling"). A facility's own; NAN
+## elsewhere, without a population or on an out-of-range index.
+func get_population_work_productivity(_population_type: int, _kind: int) -> float:
+	return NAN
+
+
 ## Returns what [param population_type]'s wealth buys, or all types' if -1: the years of its
 ## wants it would pay for at local prices. The true measure of its wealth, which compares
 ## across places; 0.0 without a population.
@@ -788,19 +823,11 @@ func get_population_wage(_population_type := -1) -> float:
 
 
 ## Returns the work an hour of [param population_type] makes, its productivity, or of all types'
-## if -1: 1.0 is the hour its work resource's recipes assume. A facility's type holds its own;
+## if -1: 1.0 is the hour its work resources' recipes assume. A facility's type holds its own, at
+## its kinds of work at their shares of its hours ([method get_population_work_productivity]);
 ## elsewhere it is the work its residents' hours made in their last interval over those hours. NAN
 ## where no one worked or without a population.
 func get_population_productivity(_population_type := -1) -> float:
-	return NAN
-
-
-## Returns the work an hour of [param population_type] makes with a workforce of its type's
-## reference schooling, its know-how, 1.0 being the frontier's (POPULATION_MODEL.md, "Productivity
-## and schooling"). A facility's type holds its own; elsewhere it is the productivity over what
-## the workforce's schooling gives. NAN where no one worked, without a population or on an
-## out-of-range index.
-func get_population_know_how(_population_type: int) -> float:
 	return NAN
 
 

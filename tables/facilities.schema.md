@@ -6,16 +6,17 @@ Facilities are described in `facilities.descriptive.md`. Content of this table i
 ## Fields
 
 - name (1st column) — Constructed by joining locus name (with type prefix) and player name (without type prefix). Examples: PLANET_EARTH_CHINA, PLANET_EARTH_EU, SPACECRAFT_ISS_NASA.
-- start — Always TRUE (by default).
+- start — Whether a new game starts the facility, TRUE by default. A row with FALSE is a facility no game starts on its own, such as a lunar base, which a test may start (`arm_start_facilities` in `tests/astropolis_tests.gd`).
 - locus — The locus the facility stands at, by its body's name (`PLANET_EARTH`).
 - player — Owning or controlling player.
-- region — The region of its locus the facility stands in, or blank for none. It stands on the locus's strata in that region and those that span the locus, one of each stratum group (see `region` in strata.tsv). A space agency's ground facility stands in its polity's region.
+- region — The region of its locus the facility stands in, or blank for none. It stands on the locus's strata in that region and those that span the locus, at most one of each zone, where an area beside another in a zone is a zone of its own (see `region` in strata.tsv, `zone` in stratum_groups.tsv and Alt Zones in `zones.schema.md`). A space agency's ground facility stands in its polity's region.
 - unitary — True ("x") if the facility can be treated as one activity for economic accounting. If false, each operation is treated as a separate activity for internal mechanics like taxation and gross product calculation.
 - port — True ("x") if the facility is its locus's port: almost anything it deals in can be bought or sold there, at some price and in amounts that matter. It warehouses stock and keeps a bid and an ask standing on the resources it trades, each a lot that matters. The Earth nations are ports; a spaceport will be one, where remote facilities look for their imports and exports. See "Ports" in the development repository's `TRADE_MODEL.md`.
 - closed_cycle_ops — True ("x") if the facility runs operations in a "closed cycle"; i.e., resource streams are entirely from and to inventory.
 - public_sector — Fraction of economic activity that is public sector. For unitary facilities, this is usually 1 (agencies) or 0 (companies).
 - funding_share — Game-start value: the share of its owners' budget each treasury that owns it funds it at most, which the base AI seeds as their budget line (`FINANCIAL_MODEL.md`, "Budgets"). An agency's facilities' shares sum to one. Blank for all it lacks, as the nations' are until the credit market lends the residents' savings.
 - population — The residents in 2015, by population type: for a national polity, its total population. How each is spread over its age groups, and its vital rates, are in `facilities_populations.tsv`.
+- culture — Game-start value, by population type: the inventiveness its people bring to research, 1 for the most inventive, which their births inherit and their movers carry (`TECHNOLOGY_MODEL.md` in the development repository, "How players differ"). Seeded for each nation's base humans as the square root of its individualism over the USA's (Hofstede's), the measure Gorodnichenko and Roland tie to innovation. Blank, 1, for a type or a facility with none: an agency's facilities borrow their polity's people.
 - staff — The staff on loan in 2015, by population type: people who work at the facility and belong to its polity's population, which already counts them. For an agency, its direct employees and contractor/support workforce. Crew who live aboard come from the modules that house them (`crew` in `modules.tsv`), not from here.
 - constructions — Total mass of all existing buildings, infrastructure, and manufactured items. Includes "active" monuments (e.g., tourist destinations such as the Pyramids) but not inactive ruins or rubbish.
 - biomass — Total dry-weight mass (not carbon weight).

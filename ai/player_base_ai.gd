@@ -11,11 +11,17 @@ extends BaseAI
 ## Default AI for every player. A human player's runs too, and sets whatever its human leaves on
 ## auto (see [Proxy]).
 ##
-## A polity's is its government (AI_ARCHITECTURE.md, "Who each AI is"). Its first policy is its
-## taxes and transfers (FINANCIAL_MODEL.md, "A government's taxes and transfers"): once a year, on
-## the year past, it raises the line below which its reverse tax pays its residents' deciles by what
-## its poorest decile went without, and moves its wealth tax with what its residents offered the
-## credit market and it didn't lend.
+## Each interval, at every player, it sets its treasuries' budget lines at their table seeds, those
+## on auto filling what its human holds, a temporary patch until it weighs them, and has each
+## treasury spend what its revenue gives it (FINANCIAL_MODEL.md, "Budgets").
+##
+## A polity's is its government (AI_ARCHITECTURE.md, "Who each AI is"). Once a year, on the year
+## past, it decides its taxes and transfers (FINANCIAL_MODEL.md, "A government's taxes and
+## transfers"), raising the line below which its reverse tax pays its residents' deciles by what its
+## poorest decile went without and moving its wealth tax with what its residents offered the credit
+## market and it didn't lend; and its border (POPULATION_MODEL.md, "A government's border"), moving
+## its immigration openness toward what would bring the intake its levels plan sets by its
+## residents' work, its plan's share its law, players.tsv's immigration_most at the game's start.
 ##
 ## To implement a custom player AI, extend this class and add
 ## [code]const OVERRIDE_AI := true[/code].[br][br]
@@ -203,8 +209,11 @@ enum CounterpartyStrategies {
 }
 
 
-## Grand-strategy definitions; index = [enum GlobalStrategies] value. A polity's taxes and transfers
-## read five keys (FINANCIAL_MODEL.md, "A government's taxes and transfers"):
+## Grand-strategy definitions; index = [enum GlobalStrategies] value. A polity's border plans at
+## [code]immigration_most[/code], the most of its free people a year its levels plan takes in while
+## all the hours they offer are worked, where players.tsv seeds no law of its own
+## (POPULATION_MODEL.md, "A government's border"). Its taxes and transfers read five keys
+## (FINANCIAL_MODEL.md, "A government's taxes and transfers"):
 ## [code]reverse_tax_rate[/code], its reverse tax's rate a year, one closing a decile's shortfall
 ## within about a year; [code]reverse_tax_step[/code], how far a year its line rises, in years of
 ## its residents' wants, where its poorest decile met none of its needs;
@@ -215,7 +224,8 @@ enum CounterpartyStrategies {
 ## omitted key levies or pays none.
 static var global_strategy_defs: Array[Dictionary] = [
 	{&"reverse_tax_rate": 1.0, &"reverse_tax_step": 1.0, &"wealth_tax_most": 0.05,
-			&"wealth_tax_years": 3.0, &"wealth_tax_mean": 2.0}, # NEUTRAL
+			&"wealth_tax_years": 3.0, &"wealth_tax_mean": 2.0,
+			&"immigration_most": 0.005}, # NEUTRAL
 	{}, # HEGEMONY
 	{}, # BALANCING
 	{}, # AUTONOMY
@@ -300,15 +310,26 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 	&"_read_shortfall",
 	&"_read_offered",
 	&"_read_lent",
+	&"_immigration_most",
+	&"_read_span",
+	&"_read_people",
+	&"_read_arrived",
+	&"_read_offered_hours",
+	&"_read_worked_hours",
 ]
 
 ## The share of the way toward what a year's readings ask that a government's budget moves its
-## wealth tax, a legislature's step (FINANCIAL_MODEL.md, "A government's taxes and transfers").
-const WEALTH_TAX_PACE := 0.5
+## wealth tax and its border, a legislature's step (FINANCIAL_MODEL.md, "A government's taxes and
+## transfers").
+const LEGISLATIVE_PACE := 0.5
 ## Time between a government's budgets.
 const BUDGET_PERIOD := IVUnits.YEAR
 ## The ended quarters a government's budget reads its accounts over, a year.
 const BUDGET_QUARTERS := 4
+## The least time a government's readings of its people must span for its budget to move its
+## border: its arrivals are published smoothed over a quarter, from none at the game's start, so a
+## first budget that falls early in the first year would read too few.
+const BORDER_LEAST_READ := 0.75 * BUDGET_PERIOD
 ## The poorest decile, whose needs a government's reverse tax answers.
 const POOREST_DECILE := Proxy.N_DECILES - 1
 
@@ -347,6 +368,12 @@ var _read_time := 0.0 # what its readings since its last budget span, in seconds
 var _read_shortfall := 0.0 # its poorest decile's share of its needs gone without, times time
 var _read_offered := 0.0 # what its residents offered the credit market, in dollars
 var _read_lent := 0.0 # what the credit market lent of that, in dollars
+var _immigration_most := NAN # its levels plan's most a year, its law; NAN before its first init
+var _read_span := 0.0 # what its readings of its people since its last budget span, in seconds
+var _read_people := 0.0 # its free people times time, in person-seconds
+var _read_arrived := 0.0 # its free people's arrivals
+var _read_offered_hours := 0.0 # the hours its free residents offered
+var _read_worked_hours := 0.0 # the hours they worked
 
 # *****************************************************************************
 
@@ -373,7 +400,8 @@ func bind_proxy(proxy_: Proxy) -> void:
 
 
 func ai_init() -> void:
-	pass
+	if is_nan(_immigration_most):
+		_immigration_most = _get_seeded_immigration_most()
 
 
 func process_ai_interval(delta: float) -> void:
@@ -388,12 +416,14 @@ func process_ai_interval(delta: float) -> void:
 
 # Sets its treasuries' budget lines (FINANCIAL_MODEL.md, "Budgets"): a polity's government
 # treasury's appropriation of each of its agencies, the agency's appropriation_share in
-# players.tsv, and its residents' public provision, its own provision_share there, and its
+# players.tsv, its residents' public provision, its own provision_share there, and its public
+# research, its research_share there (TECHNOLOGY_MODEL.md, "Research"), and its
 # funding of each of its facilities from each treasury that owns it, the
 # facility's funding_share in facilities.tsv, those on auto filling what its human's held lines of
 # the same treasury leave, in proportion to their seeds, with the treasury's residual where it has
 # one. An agency's treasury has none, so its lines on auto fill its budget. A line no table seeds
-# funds all its counterparty lacks. TEMPORARY PATCH: each line is its table seed, read again each
+# has no share, so a nation's facility, which its tables give none, borrows for itself what it
+# lacks (PlayerProxy.budget_shares). TEMPORARY PATCH: each line is its table seed, read again each
 # interval so a line its human returns to auto goes back to it, until the AI weighs its lines.
 func _author_budget_shares() -> void:
 	const PLAYER_CLASS_AGENCY := Enums.PlayerClasses.PLAYER_CLASS_AGENCY
@@ -402,8 +432,11 @@ func _author_budget_shares() -> void:
 			Enums.UniqueLineItems.APPROPRIATIONS_PAID)
 	var public_provision_paid := IVTableData.db_find(&"line_items", &"unique_type",
 			Enums.UniqueLineItems.PUBLIC_PROVISION_PAID)
+	var public_research_paid := IVTableData.db_find(&"line_items", &"unique_type",
+			Enums.UniqueLineItems.PUBLIC_RESEARCH_PAID)
 	var appropriation_shares: Array[float] = IVTableData.db_tables[&"players"][&"appropriation_share"]
 	var provision_shares: Array[float] = IVTableData.db_tables[&"players"][&"provision_share"]
+	var research_shares: Array[float] = IVTableData.db_tables[&"players"][&"research_share"]
 	var funding_items: Array[int] = [
 		IVTableData.db_find(&"line_items", &"unique_type",
 				Enums.UniqueLineItems.GOVERNMENT_FUNDING_PAID),
@@ -428,6 +461,9 @@ func _author_budget_shares() -> void:
 			if own_type != -1 and provision_shares[own_type] >= 0.0:
 				keys.append(Utils.get_line_item_key(public_provision_paid))
 				seeds.append(provision_shares[own_type])
+			if own_type != -1 and research_shares[own_type] >= 0.0:
+				keys.append(Utils.get_line_item_key(public_research_paid))
+				seeds.append(research_shares[own_type])
 		for facility in proxy.facilities:
 			var facility_type := IVTableData.get_row(facility.name)
 			if facility_type == -1 or !(funding_shares[facility_type] >= 0.0):
@@ -460,35 +496,48 @@ func _author_budget_targets() -> void:
 		proxy.set_budget_target(account, NAN)
 
 
-# Reads, over [param delta], how much of their needs its residents' poorest decile went without
-# and what its residents offered the credit market and what it lent of that: the year's
-# statistics its budget answers ([method _decide_taxes]). A polity's at its administrative center.
+# Reads, over [param delta], how much of their needs its residents' poorest decile went without,
+# what its residents offered the credit market and what it lent of that, and its free people, their
+# arrivals and the hours they offered and worked: the year's statistics its budget answers
+# ([method _decide_taxes], [method _decide_border]). A polity's residents at every place it holds,
+# each place's poorest decile weighed by what its wants cost.
 func _read_residents(delta: float) -> void:
-	var center := proxy.administrative_center
-	if proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or !center:
+	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY
+			or !proxy.administrative_center):
 		return
 	var want := 0.0
 	var short := 0.0
-	for population_type in _table_n_rows[&"populations"]:
-		if !_is_free(center, population_type):
-			continue
-		for need in _table_n_rows[&"needs"]:
-			var value := center.get_population_want_value(population_type, need)
-			if !(value > 0.0):
+	for place in _get_places():
+		for population_type in _table_n_rows[&"populations"]:
+			if !_is_free(place, population_type):
 				continue
-			want += value
-			short += value * maxf(1.0 - center.get_population_decile_satisfaction(population_type,
-					need, POOREST_DECILE), 0.0)
+			for need in _table_n_rows[&"needs"]:
+				var value := place.get_population_want_value(population_type, need)
+				if !(value > 0.0):
+					continue
+				want += value
+				short += value * maxf(1.0 - place.get_population_decile_satisfaction(
+						population_type, need, POOREST_DECILE), 0.0)
+		_read_offered += place.get_population_saving_offered() * delta
+		_read_lent += place.get_population_saving_lent() * delta
+		for population_type in _table_n_rows[&"populations"]:
+			if !_is_free(place, population_type):
+				continue
+			_read_people += (place.get_population_number(population_type)
+					- place.get_population_owned_number(population_type)) * delta
+			_read_arrived += place.get_population_arrival_rate(population_type) * delta
+			_read_offered_hours += place.get_population_offered_hours(population_type) * delta
+			_read_worked_hours += place.get_population_worked_hours(population_type) * delta
 	if want > 0.0:
 		_read_time += delta
 		_read_shortfall += short / want * delta
-	_read_offered += center.get_population_saving_offered() * delta
-	_read_lent += center.get_population_saving_lent() * delta
+	_read_span += delta
 
 
-# Decides its taxes ([method _decide_taxes]) once a [constant BUDGET_PERIOD] at [param time], the
-# first a time in the period after its first interval: every polity's budget on a clock from the
-# game's start would move every polity's taxes in one interval each year, at a quarter's turn.
+# Decides its taxes and its border ([method _decide_taxes], [method _decide_border]) once a
+# [constant BUDGET_PERIOD] at [param time], the first a time in the period after its first
+# interval: every polity's budget on a clock from the game's start would move every polity's
+# policies in one interval each year, at a quarter's turn.
 func _run_budget(time: float) -> void:
 	if _next_budget == -INF:
 		_next_budget = time + randf_range(0.0, BUDGET_PERIOD)
@@ -498,6 +547,7 @@ func _run_budget(time: float) -> void:
 	while _next_budget <= time:
 		_next_budget += BUDGET_PERIOD
 	_decide_taxes()
+	_decide_border()
 
 
 # Moves a polity's taxes as its government's budget does once a year, on the year past
@@ -519,12 +569,36 @@ func _decide_taxes() -> void:
 			var most: float = def.get(&"wealth_tax_most", 0.0)
 			var idle := clampf(1.0 - _read_lent / _read_offered, 0.0, 1.0)
 			var rate := proxy.wealth_tax_rate
-			proxy.set_tax(TAX_WEALTH, rate + WEALTH_TAX_PACE * (most * idle - rate),
+			proxy.set_tax(TAX_WEALTH, rate + LEGISLATIVE_PACE * (most * idle - rate),
 					proxy.wealth_tax_threshold)
 	_read_time = 0.0
 	_read_shortfall = 0.0
 	_read_offered = 0.0
 	_read_lent = 0.0
+
+
+# Moves a polity's border as its government's levels plan does once a year, on the year past
+# (POPULATION_MODEL.md, "A government's border"): its immigration openness halfway toward what
+# would have brought the year's planned intake, its law's share of its free people a year times
+# the share of the hours they offered that were worked, arrivals rising with the openness.
+# Where no one arrived, or its readings span less than [constant BORDER_LEAST_READ], it holds its
+# law, and held at its seeds it moves nothing. Its emigration openness stays where it is.
+func _decide_border() -> void:
+	var center := proxy.administrative_center
+	if (proxy.player_class == Enums.PlayerClasses.PLAYER_CLASS_POLITY and center and !held_at_seeds
+			and _read_span >= BORDER_LEAST_READ and _read_arrived > 0.0
+			and _read_offered_hours > 0.0):
+		var planned := (_immigration_most * _read_worked_hours / _read_offered_hours
+				* _read_people / IVUnits.YEAR)
+		var openness := proxy.immigration_openness
+		var wanted := minf(openness * planned / _read_arrived, 1.0)
+		proxy.set_border(openness + LEGISLATIVE_PACE * (wanted - openness),
+				proxy.emigration_openness)
+	_read_span = 0.0
+	_read_people = 0.0
+	_read_arrived = 0.0
+	_read_offered_hours = 0.0
+	_read_worked_hours = 0.0
 
 
 # Sets a polity's taxes each interval, so that one its human returns to auto goes back to its AI's
@@ -550,7 +624,7 @@ func _author_taxes() -> void:
 		proxy.set_tax(TAX_WEALTH, wealth_tax_rates[row], wealth_tax_thresholds[row])
 		proxy.set_tax(TAX_REVERSE, reverse_tax_rates[row], reverse_tax_thresholds[row])
 		return
-	var years := _get_free_years_of_wants(center)
+	var years := _get_free_years_of_wants()
 	if !(years > 0.0):
 		return
 	var def := global_strategy_defs[global_strategy]
@@ -564,21 +638,33 @@ func _author_taxes() -> void:
 	proxy.set_tax(TAX_REVERSE, reverse_tax_rate, _reverse_tax_line / years)
 
 
-# What a head of [param center]'s free residents holds, in years of their wants: the means its
-# taxes' thresholds are set in. Nothing where none holds anything.
-func _get_free_years_of_wants(center: FacilityProxy) -> float:
+# What a head of its free residents at every place it holds has, in years of their wants: the means
+# its taxes' thresholds are set in. Nothing where none holds anything.
+func _get_free_years_of_wants() -> float:
 	var wealth := 0.0
 	var year_cost := 0.0
-	for population_type in _table_n_rows[&"populations"]:
-		if !_is_free(center, population_type):
-			continue
-		var years := center.get_population_years_of_wants(population_type)
-		if !(years > 0.0):
-			continue
-		var type_wealth := center.get_population_wealth(population_type)
-		wealth += type_wealth
-		year_cost += type_wealth / years
+	for place in _get_places():
+		for population_type in _table_n_rows[&"populations"]:
+			if !_is_free(place, population_type):
+				continue
+			var years := place.get_population_years_of_wants(population_type)
+			if !(years > 0.0):
+				continue
+			var type_wealth := place.get_population_wealth(population_type)
+			wealth += type_wealth
+			year_cost += type_wealth / years
 	return wealth / year_cost if year_cost > 0.0 else 0.0
+
+
+# Its facilities that house people: a polity's, the places its residents live
+# (FINANCIAL_MODEL.md, "Ownership, as built").
+func _get_places() -> Array[FacilityProxy]:
+	var places: Array[FacilityProxy] = []
+	for facility in proxy.facilities:
+		var place := facility as FacilityProxy
+		if place and place.get_population_number(-1) > 0.0:
+			places.append(place)
+	return places
 
 
 # The share of what [param center]'s government treasury passed on over the last year that its
@@ -595,6 +681,18 @@ func _get_reverse_tax_take(center: FacilityProxy) -> float:
 	if !(passed > 0.0):
 		return 1.0
 	return clampf(reverse / passed, 0.0, 1.0)
+
+
+# Its levels plan's most a year at the game's start (POPULATION_MODEL.md, "A government's border"):
+# its players.tsv seed, or its strategy's [code]immigration_most[/code] where the tables seed none.
+func _get_seeded_immigration_most() -> float:
+	var row := IVTableData.get_row(proxy.name)
+	if row != -1:
+		var seeds: Array[float] = IVTableData.db_tables[&"players"][&"immigration_most"]
+		if !is_nan(seeds[row]):
+			return seeds[row]
+	var def := global_strategy_defs[global_strategy]
+	return def.get(&"immigration_most", 0.0)
 
 
 # True if [param center] has free people of [param population_type], whose means are their own.

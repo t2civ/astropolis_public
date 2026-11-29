@@ -62,8 +62,9 @@ var human := false
 ## Its treasuries' budget lines, each kept under the key of the line item it funds by (see
 ## [method Utils.get_line_item_key]; FINANCIAL_MODEL.md, "Budgets"), each a share of the
 ## treasury's budget over a year: a facility's funding by facility, an agency's appropriation by
-## agency, and a polity's public provision. A line with no share funds all its counterparty lacks,
-## but provision, which a budget with no share for it doesn't buy.
+## agency, and a polity's public provision. A funding line with no share funds none of what its
+## facility lacks, which the facility borrows for itself; an appropriation with none funds all its
+## agency lacks; and provision with none buys nothing.
 ## Resizable container — not threadsafe! Use [method set_budget_share].
 var budget_shares: Dictionary[int, float] = {}
 ## What each of its treasuries is set to spend a year past its committed lines, by
@@ -75,11 +76,17 @@ var budget_targets := PackedFloat64Array()
 ## A polity's binds every player under it, and one on a polity reaches every player under that
 ## polity. Resizable container — not threadsafe! Use [method set_sanction].
 var sanctions: Dictionary[int, PackedByteArray] = {}
-## A polity's tariffs (FINANCIAL_MODEL.md, "Taxes"; TRADE_MODEL.md, "The costs of movement"): per
+## A polity's tariffs (FINANCIAL_MODEL.md, "Taxes"; TRADE_MODEL.md, "Tariffs"): per
 ## resource, a share of the price the cash leg pays that its players pay its government treasury on
 ## what a seller of another polity delivers them, the same whoever sells. Empty for a player that is
 ## not a polity, whose players pay their polity's. Not threadsafe! Use [method set_tariff].
 var tariffs := PackedFloat64Array()
+## A polity's border (POPULATION_MODEL.md, "Migration"): the share of an open border's flow of
+## movers it lets in, from nothing to one; [member emigration_openness] is the share it lets out.
+## A player that is not a polity has none, its places behind its polity's. Its AI's and its
+## player's: use [method set_border].
+var immigration_openness := 0.0
+var emigration_openness := 1.0 ## See [member immigration_openness].
 ## What each of its treasuries has to spend a year past what its committed lines take, what its
 ## discretionary lines share, by [code]Enums.Accounts[/code], as of its administrative center's last
 ## interval (FINANCIAL_MODEL.md, "Budgets"); empty where it has none. Server-authoritative.
@@ -88,9 +95,18 @@ var budgets := PackedFloat64Array()
 ## Its treasuries' lines a year, as of its administrative center's last interval, each kept under
 ## the key of the line item that books its use (see [method Utils.get_line_item_key]): each
 ## treasury's interest, a committed line, its funding by facility and appropriation by agency, and
-## a polity's public provision, INF where a line funds all its counterparty lacks. Server-authoritative.
+## a polity's public provision and its public research; INF where a line funds all its
+## counterparty lacks, as an appropriation with no share does, and nothing where a funding line has
+## none (see [member budget_shares]). Server-authoritative.
 ## Resizable container — not threadsafe! Use [method get_budget_line].
 var budget_lines: Dictionary[int, float] = {}
+## What each of its treasuries' lenders read of it, by [enum FacilityProxy.CreditReadings], one
+## block of them to a treasury by [code]Enums.Accounts[/code], as of its administrative center's
+## last settlement, NAN where a treasury has no such reading: neither the least that carried its
+## debt nor a debt capacity (FINANCIAL_MODEL.md, "Risk", a borrower's default); empty before it.
+## Server-authoritative. Resizable container — not threadsafe! Use
+## [method get_treasury_credit_reading].
+var treasury_credit_readings := PackedFloat64Array()
 
 # *****************************************************************************
 # persisted
@@ -110,6 +126,9 @@ var held_budget_targets: Dictionary[int, float] = {}
 ## The taxes held off auto, by [enum Taxes], each its rate and threshold (see [method hold_tax]).
 ## Resizable container — not threadsafe!
 var held_taxes: Dictionary[int, PackedFloat64Array] = {}
+## The border held off auto, its immigration and emigration openness, or empty where it is on auto
+## (see [method hold_border]). Not threadsafe!
+var held_border := PackedFloat64Array()
 
 # *****************************************************************************
 
@@ -152,7 +171,7 @@ func get_facilities() -> Array[Proxy]:
 
 
 ## Returns the share the budget line kept under [param key] has (see [member budget_shares]), or
-## INF where it has none and funds all its counterparty lacks. proxy thread only!
+## INF where it has none. proxy thread only!
 func get_budget_share(key: int) -> float:
 	return budget_shares.get(key, INF)
 
@@ -164,6 +183,17 @@ func get_budget(account: int) -> float:
 	if account < 0 or account >= budgets.size():
 		return NAN
 	return budgets[account]
+
+
+## Returns what the lenders of the treasury [param account], an [code]Enums.Accounts[/code], read
+## of it, [param reading], a [enum FacilityProxy.CreditReadings] (see
+## [member treasury_credit_readings]), or NAN where it has none. proxy thread only!
+func get_treasury_credit_reading(account: int, reading: int) -> float:
+	var index := account * FacilityProxy.CreditReadings.size() + reading
+	if account < 0 or reading < 0 or reading >= FacilityProxy.CreditReadings.size() \
+			or index >= treasury_credit_readings.size():
+		return NAN
+	return treasury_credit_readings[index]
 
 
 ## Returns the line a year kept under [param key] (see [member budget_lines]): INF where it funds
@@ -226,6 +256,12 @@ func is_tax_held(tax: int) -> bool:
 	return held_taxes.has(tax)
 
 
+## Returns true if this polity's border is held off auto (see [method hold_border]). proxy thread
+## only!
+func is_border_held() -> bool:
+	return !held_border.is_empty()
+
+
 ## Returns true if the budget line kept under [param key] is held off auto (see
 ## [method hold_budget_share]). proxy thread only!
 func is_budget_share_held(key: int) -> bool:
@@ -285,8 +321,28 @@ func release_tax(tax: int) -> void:
 	held_taxes.erase(tax)
 
 
+## Sets this polity's border to let in [param immigration] and let out [param emigration], each the
+## share of an open border's flow of movers, from 0.0, closed, to 1.0 (see
+## [member immigration_openness]). Its locus's migration step moves its people by them.
+## Proxy-authoritative: this change flows proxy -> server. No-op on a player that is not a polity,
+## on a share outside 0.0 to 1.0 or NAN, or where the border is held (see [method hold_border]).
+@abstract func set_border(immigration: float, emigration: float) -> void
+
+
+## Holds this polity's border off auto at [param immigration] and [param emigration], as
+## [method set_border] takes them, until [method release_border]. No-op where
+## [method set_border] would be but for a hold.
+@abstract func hold_border(immigration: float, emigration: float) -> void
+
+
+## Returns this polity's border to auto, where [method set_border] sets it again. It keeps its
+## openness until then.
+func release_border() -> void:
+	held_border = PackedFloat64Array()
+
+
 ## Sets the share of the budget line kept under [param key] (see [member budget_shares]) to
-## [param value] (>= 0.0), or INF to fund all its counterparty lacks.
+## [param value] (>= 0.0), or INF for no share (see [member budget_shares]).
 ## Proxy-authoritative: this change flows proxy -> server. No-op on a negative value or NAN, or
 ## where the line is held (see [method hold_budget_share]).
 @abstract func set_budget_share(key: int, value: float) -> void
