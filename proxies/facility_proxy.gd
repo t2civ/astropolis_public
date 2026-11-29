@@ -260,10 +260,12 @@ var flags := 0
 ## of each interval (FINANCIAL_MODEL.md, "Facilities as subsidiaries"). Its owners' payout policy;
 ## 0.0 by default. Use [method set_cash_reserve].
 var cash_reserve := 0.0
-## Its owners' required return: the least interest rate, a year, at which they lend the credit
-## market what the facility's build budget leaves unspent; below it they collect what it lent and
-## are paid it (FINANCIAL_MODEL.md, "The credit market"). Its owners' payout policy; 0.0 by default.
-## Use [method set_required_return].
+## Its owners' required return: what they require of their money, a year, lent or built. They lend
+## the credit market what the facility's build budget leaves unspent only at an interest rate that
+## meets it, and below it collect what it lent and are paid it; and a build is weighed at the
+## interest rate or it, whichever is more, so one that returns less asks nothing of the credit
+## market (FINANCIAL_MODEL.md, "Risk"). Its owners' policy; 0.0 by default. Use
+## [method set_required_return].
 var required_return := 0.0
 ## The share of what its budget leaves past its committed lines, its replacement of what wears out
 ## among them, that its owners leave in it for expansion, which its expansion buildouts spend
