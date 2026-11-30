@@ -778,10 +778,10 @@ func get_population_work_share(_population_type: int, _kind: int) -> float:
 
 
 ## Returns the work an hour of [param population_type] makes at its [param kind] of work, its kinds
-## those its type's work_resources (populations.tsv) list, in their order: its type's factor on an
-## hour times what its workforce's schooling gives at that kind, each kind's returns by level of
-## school its own (POPULATION_MODEL.md, "Productivity and schooling"). A facility's own; NAN
-## elsewhere, without a population or on an out-of-range index.
+## those its type's work_resources (populations.tsv) list, in their order: what its workforce's
+## schooling gives at that kind, each kind's returns by level of school its own
+## (POPULATION_MODEL.md, "Productivity and schooling"), a made type's at its owner's capability
+## there. A facility's own; NAN elsewhere, without a population or on an out-of-range index.
 func get_population_work_productivity(_population_type: int, _kind: int) -> float:
 	return NAN
 

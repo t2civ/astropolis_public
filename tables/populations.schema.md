@@ -96,7 +96,8 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   operation draws.
 - work_response_time — FLOAT in years, how long the type's people take to move their hours to a
   kind of work that pays better, as people change trades: a share moves at most its own size over
-  this time. Read only where the type makes more than one kind. Default `5 y`.
+  this time. Read only where the type makes more than one kind. Servitors' is a year, an android
+  being retasked faster than a person retrains. Default `5 y`.
 - work_share_floor — FLOAT from 0 to 1, the least share of the type's hours each kind keeps, so a
   kind newly wanted can always draw some. Read only where the type makes more than one kind.
   Default `0.002`.
@@ -130,19 +131,14 @@ that work at its owner's technology (`labor_saving` in `operations.tsv`).
   the last, which has no end; each kind of work it makes names its return to a year in each level
   (`schooling_returns` in `resources.tsv`), so one more return than these values. Default `6;12`:
   primary to six years, secondary to twelve and tertiary past it.
-- reference_schooling — FLOAT in years: the workforce's schooling at which an hour makes its
-  type's factor at every kind of work, its people weighted as `work_stage_weights` counts them.
+- reference_schooling — FLOAT in years: the workforce's schooling at which an hour makes an hour
+  of work at every kind, its people weighted as `work_stage_weights` counts them.
   Base humans' is where the hours the USA's plant draws of its workforce as seeded for 2015, its
   schooling spread over its deciles and its people sorted among the kinds of work by it, make an
   hour of work on average, what the recipes assume: above its mean of 13.57 years, since a return
   that compounds gives a spread more than its mean, and since the work done at a terminal, whose
   returns are steepest, makes more than an hour there. A made type holds no schooling and has none
-  for its reference, so its hour makes its factor whatever its kind. Default `14.72 y`.
-- productivity_factor — FLOAT: what an hour of the type does of a person's at its reference
-  schooling, so that its productivity is this times what its schooling gives, and for a made type
-  that names its parity levels, times its capability. For servitors it is a patch, until their
-  capability in person (`POPULATION_MODEL.md` in the development repository, "Placeholders").
-  Default `1`.
+  for its reference, so its hour makes its capability at each kind. Default `14.72 y`.
 
 The last columns are a made type's capability at each kind of work it makes, what its owner's
 technology lets an hour of it do there (`TECHNOLOGY_MODEL.md` in the development repository, "What
@@ -150,7 +146,7 @@ the made can do"): its owner's mean level in the technologies the kind rests on
 (`made_technologies` in `resources.tsv`) sets it along an S-curve, from almost nothing far short of
 its parity level, through a person's hour there, to its ceiling. At rate r, a mean level L, a
 parity level P and a ceiling C it is C / (1 + (C − 1) e^(−r (L − P))). Blank for a type that is
-born, or one whose hour does its factor wherever it works.
+born, and for a made type whose hour does a person's wherever it works.
 
 - parity_levels — ARRAY[FLOAT] in years, one for each of the type's `work_resources`: the level of
   the kind's technologies, in years past the frontier at the start, at which an hour of the type
