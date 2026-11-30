@@ -107,6 +107,18 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   hours are its weighted heads times these hours times its participation
   (`facilities_populations.tsv`), and staff on loan work them in full. Its deciles offer them
   down to their spending per hour lived. Default `1800 h/y`.
+- work_inputs — ARRAY[TABLE_ROW] `resources.tsv`, what a head of the type draws as it works past
+  what keeping it draws, its work's running cost, such as a machine's power at work and its wear
+  (`POPULATION_MODEL.md` in the development repository, "Owned populations"): each hour of its work
+  draws them where it is done, and its work is offered at what they cost there, past what its
+  people ask for their hours. None of them is a kind of work the type makes. Blank for a type
+  whose work draws nothing past its keep, as base humans'.
+- work_input_rates — ARRAY[FLOAT], what a head draws of each while it works, a rate as a want's is a
+  head's: default unit `t/y`; a service's in `h/y`, power in `MW` and compute in `Zflop/h`.
+- work_outputs — ARRAY[TABLE_ROW] `resources.tsv`, what a head gives off as it works, such as the
+  parts its refit replaces.
+- work_output_rates — ARRAY[FLOAT], what a head gives off of each while it works, default unit
+  `t/y`.
 
 The last columns are the type's schooling, the years of school its people hold, gained by the
 young and carried as they age, and what it makes of an hour (`POPULATION_MODEL.md`, "Productivity
