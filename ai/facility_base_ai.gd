@@ -289,6 +289,10 @@ static var required_return := 0.02
 ## AI that borrows nearer to what a bad year leaves sets less, and one that builds on its own income
 ## more (FINANCIAL_MODEL.md, "Risk", a borrower's default).
 static var interest_cover := 3.0
+## How long a span of its budget's income and funding the facility keeps as cash against what it
+## pays out before its income comes in (see [member FacilityProxy.cash_reserve]). Thirty days, from
+## recall of the month or so of outgoings a firm holds in cash; an AI that runs leaner keeps less.
+static var cash_reserve_span := 30.0 * IVUnits.DAY
 
 static var _table_n_rows := IVTableData.table_n_rows
 static var _tradable_resources: PackedInt32Array
@@ -585,12 +589,17 @@ func _reconcile_facility_strategy() -> int:
 ## and elsewhere none. Where its human holds one, the other, with the payouts that are their
 ## residual where it isn't an agency's, fills what the held one leaves, in proportion to their
 ## shares (FINANCIAL_MODEL.md, "Budgets"). Leaves what is held alone. Sets the owners' required
-## return, the posture's or [member required_return], and the facility's [member interest_cover].
+## return, the posture's or [member required_return], the facility's [member interest_cover], and
+## the cash it keeps, [member cash_reserve_span] of its budget's income and funding once it has one.
 func _apply_facility_knobs(strategy: int) -> void:
 	var def := facility_strategy_defs[strategy]
 	var owners_return: float = def.get(&"required_return", required_return)
 	proxy.set_required_return(owners_return)
 	proxy.set_interest_cover(interest_cover)
+	var total := (proxy.get_budget_line(FacilityProxy.BudgetLines.BUDGET_INCOME)
+			+ proxy.get_budget_line(FacilityProxy.BudgetLines.BUDGET_FUNDING))
+	if total > 0.0:
+		proxy.set_cash_reserve(total * cash_reserve_span / IVUnits.YEAR)
 	var expansion_share: float = def.get(&"expansion_share", NAN)
 	var is_agency := proxy.get_player_class() == Enums.PlayerClasses.PLAYER_CLASS_AGENCY
 	var research_share := 0.0
