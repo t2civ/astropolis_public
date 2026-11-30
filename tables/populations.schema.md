@@ -139,19 +139,38 @@ that work at its owner's technology (`labor_saving` in `operations.tsv`).
   returns are steepest, makes more than an hour there. A made type holds no schooling and has none
   for its reference, so its hour makes its factor whatever its kind. Default `14.72 y`.
 - productivity_factor — FLOAT: what an hour of the type does of a person's at its reference
-  schooling, so that its productivity is this times what its schooling gives. For a made type it is a patch, until the technology system sets what an hour of
-  each type does at each operation (`POPULATION_MODEL.md` in the development repository,
-  "Placeholders"). Default `1`.
+  schooling, so that its productivity is this times what its schooling gives, and for a made type
+  that names its parity levels, times its capability. For servitors it is a patch, until their
+  capability in person (`POPULATION_MODEL.md` in the development repository, "Placeholders").
+  Default `1`.
 
-The last columns are a made type's: the good its individuals are made of until they are
-commissioned where they will live (`POPULATION_MODEL.md`, "Owned populations"). Blank for a type
-that is born.
+The last columns are a made type's capability at each kind of work it makes, what its owner's
+technology lets an hour of it do there (`TECHNOLOGY_MODEL.md` in the development repository, "What
+the made can do"): its owner's mean level in the technologies the kind rests on
+(`made_technologies` in `resources.tsv`) sets it along an S-curve, from almost nothing far short of
+its parity level, through a person's hour there, to its ceiling. At rate r, a mean level L, a
+parity level P and a ceiling C it is C / (1 + (C − 1) e^(−r (L − P))). Blank for a type that is
+born, or one whose hour does its factor wherever it works.
 
-- good — TABLE_ROW `resources.tsv`, the manufactured good a made type's individuals are made of,
-  traded and moved as any good until its owner commissions them: capital commissions as many as
-  their work would pay for, as it builds plant. Blank for a type that is born.
-- good_qty — FLOAT in tonnes: how much of its good one individual is made of, what a
-  commissioning draws for each.
+- parity_levels — ARRAY[FLOAT] in years, one for each of the type's `work_resources`: the level of
+  the kind's technologies, in years past the frontier at the start, at which an hour of the type
+  does a person's of the reference schooling there.
+- capability_ceilings — ARRAY[FLOAT], one for each of the type's `work_resources`: the most an hour
+  of the type does at the kind, in persons' hours, the physical limit of that work for its body
+  and mind. Above one.
+- capability_rate — FLOAT a year: how fast its capability rises with its owner's level, its log
+  rising by this for a year of progress far short of its parity level.
+
+The last columns are a made type's: the good or service its individuals are made of until they
+are commissioned where they will live (`POPULATION_MODEL.md`, "Owned populations"). Blank for a
+type that is born.
+
+- good — TABLE_ROW `resources.tsv`, the good a made type's individuals are made of, traded and
+  moved as any good until its owner commissions them, or the service that instantiates one:
+  capital commissions as many as their work would pay for, as it builds plant. Blank for a type
+  that is born.
+- good_qty — FLOAT in tonnes, or hours of a service: how much of its good one individual is made
+  of, what a commissioning draws for each.
 - commissioning_time — FLOAT in years: how long a commissioning of a type's room takes on its
   schedule, as a module's `build_time` is for its buildouts.
 
