@@ -27,7 +27,8 @@ residents' draw, as built" there).
   one per unit its satisfiers come in.
 - stage_weights — ARRAY[FLOAT], three values: how much of the want an individual of each life
   stage (young, adults, elders; `Enums.LifeStages`) draws, relative to the rates. Default
-  `1;1;1`.
+  `1;1;1`, and always for a need its type names per hour worked (`hourly_needs` in
+  `populations.tsv`), whose rates are a working head's and whose hours weigh the life stages.
 - spending_share — FLOAT, the want's share of what a decile spends past its existence wants where
   it buys every want whole. Past its committed parts a decile spends what is left over its wants in
   these shares, each times the part of its want its committed share leaves, at whatever its inputs

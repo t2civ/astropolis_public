@@ -107,6 +107,13 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   hours are its weighted heads times these hours times its participation
   (`facilities_populations.tsv`), and staff on loan work them in full. Its deciles offer them
   down to their spending per hour lived. Default `1800 h/y`.
+- hourly_needs — ARRAY[TABLE_ROW] `needs.tsv`, the needs whose level follows the hours the type
+  works rather than its heads, such as a machine's power at work and the wear its refit makes good
+  (`POPULATION_MODEL.md` in the development repository, "Owned populations"). Their wants'
+  rates are a working head's, one working `work_hours`, and are wanted by those who worked in
+  the last interval, staff on loan at their full hours; where none did, the need counts as met.
+  An owner offers its people's work at what an hour adds to these needs. Blank: none, every need
+  following the heads, as base humans' do.
 
 The last columns are the type's schooling, the years of school its people hold, gained by the
 young and carried as they age, and what it makes of an hour (`POPULATION_MODEL.md`, "Productivity
