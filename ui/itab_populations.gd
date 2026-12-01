@@ -64,8 +64,8 @@ const TYPE_COLUMN_TOOLTIPS: Array[String] = [ # by TAB_
 	("The share of the want for each need that was met, smoothed over about a month for an"
 			+ "\nexistence need and a quarter for the others."),
 	"Wealth and what it buys, and the money that moves the wealth.",
-	("What an hour of work makes and the schooling behind it, the hours offered and worked,"
-			+ "\nand what an hour is paid."),
+	("What an hour of work makes and the schooling behind it, the hours the residents could work"
+			+ "\nand worked, and what an hour is paid."),
 ]
 const SINGLE_HEADERS: Array[String] = ["", "Met\n(%)", "", ""] # by TAB_
 const COMBINED_TEXT := "Combined"
@@ -616,10 +616,12 @@ func _get_work_lines(data: PopulationsData) -> Array[LineData]:
 			+ "their last interval.")
 	var participation := _make_line("Participation (%)",
 			"The most of their able hours the residents offer.")
-	var offered := _make_line("Offered (%s/d)" % unit,
-			"The hours the residents offered to work in their last interval, a day.")
-	var unemployment := _make_line("Unemployment (%)",
-			"The share of the hours offered that weren't worked in the last interval: those the\n"
+	var offered := _make_line("Able (%s/d)" % unit,
+			"The hours the residents could work in their last interval, a day: their able hours at\n"
+			+ "their participation, less those their people lent as staff work elsewhere.")
+	var unemployment := _make_line("Not worked (%)",
+			"The share of the hours the residents could work that they didn't in the last interval:\n"
+			+ "those they kept, worth more to them than what the wage brought, and those the\n"
 			+ "facility's work didn't draw at the wage.")
 	var wage := _make_line("Wage ($/%s)" % unit,
 			"What an hour of the residents' work was paid in their last interval: the price of\n"

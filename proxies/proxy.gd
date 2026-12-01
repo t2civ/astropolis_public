@@ -803,9 +803,11 @@ func get_population_inequality(_population_type := -1) -> float:
 	return 0.0
 
 
-## Returns the hours [param population_type]'s residents offered in their last interval, or
-## all types' if -1, in hours per second, the sim unit of an hour its work resource is counted in:
-## the number offering to work at once. 0.0 without a population.
+## Returns the hours [param population_type]'s residents could work in their last interval, or
+## all types' if -1: their able hours at their participation, less those their people lent as staff
+## work elsewhere, of which they offer at the wage those whose time they would rather give up. In
+## hours per second, the sim unit of an hour its work resource is counted in: the number able to
+## work at once. 0.0 without a population.
 func get_population_offered_hours(_population_type := -1) -> float:
 	return 0.0
 

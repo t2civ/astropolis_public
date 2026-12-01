@@ -372,7 +372,7 @@ var _immigration_most := NAN # its levels plan's most a year, its law; NAN befor
 var _read_span := 0.0 # what its readings of its people since its last budget span, in seconds
 var _read_people := 0.0 # its free people times time, in person-seconds
 var _read_arrived := 0.0 # its free people's arrivals
-var _read_offered_hours := 0.0 # the hours its free residents offered
+var _read_offered_hours := 0.0 # the hours its free residents could work
 var _read_worked_hours := 0.0 # the hours they worked
 
 # *****************************************************************************
@@ -580,7 +580,7 @@ func _decide_taxes() -> void:
 # Moves a polity's border as its government's levels plan does once a year, on the year past
 # (POPULATION_MODEL.md, "A government's border"): its immigration openness halfway toward what
 # would have brought the year's planned intake, its law's share of its free people a year times
-# the share of the hours they offered that were worked, arrivals rising with the openness.
+# the share of the hours they could work that they worked, arrivals rising with the openness.
 # Where no one arrived, or its readings span less than [constant BORDER_LEAST_READ], it holds its
 # law, and held at its seeds it moves nothing. Its emigration openness stays where it is.
 func _decide_border() -> void:
