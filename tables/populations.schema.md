@@ -82,11 +82,12 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   its level (`POPULATION_MODEL.md`, "What a want is worth"), holding money among them, its level a
   year of what its residents buy themselves. A decile pays no more than this times what its budget
   for a want would pay for a unit at its level, and buys past its level as the want costs less,
-  without end for a want and as far as its need's reach for a need; and what it holds is worth
-  most where it holds no more than this's inverse of a year of its levels. Read as at most
-  `100`, the most the step holds a bundle's first units to (`_FacilityPrices.CHOKE`), and at least
-  `4/3`, below which its draw would fall from all of it to nothing too sharply for the step to
-  follow. Default `100`.
+  without end for a want and as far as its need's reach for a need; what it holds is worth most
+  where it holds no more than this's inverse of a year of its levels; and its last able hour given
+  up to work asks this times its first (`facilities_populations.tsv`, the worth of time). Read as
+  at most `100`, the most the step holds a bundle's first units to (`_FacilityPrices.CHOKE`), and
+  at least `4/3`, below which its draw would fall from all of it to nothing too sharply for the
+  step to follow. Default `100`.
 - work_resources — ARRAY[TABLE_ROW] `resources.tsv`, the kinds of work the type makes, each a
   resource an operation's recipe or staffing draws. Its hours are shared among them, each kind
   offered and paid at its own price (`POPULATION_MODEL.md` in the development repository,
