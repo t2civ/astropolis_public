@@ -78,15 +78,12 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   participation no further. Default `0.01`.
 - participation_response_time — FLOAT in years, as `mortality_response_time`, for the
   participation. Default `5 y`.
-- spending_rate — FLOAT per year: the share of its wealth a population spends in a year on
-  its wants. Its deciles spend it on their existence wants first, all of it if they take
-  it, and the rest over their other wants in the shares `wants.tsv` sets
-  (`POPULATION_MODEL.md`, "Work and pay"). Its inverse is how many years of spending the
-  wealth seeded in `facilities_populations.tsv` holds. Default `1/y`.
 - premium — FLOAT, more than 1: what the first units of a want are worth to the type over a unit at
-  its level (`POPULATION_MODEL.md`, "What a want is worth"). A decile pays no more than this times
-  what its budget for a want would pay for a unit at its level, and buys past its level as the want
-  costs less, without end for a want and as far as its need's reach for a need. Read as at most
+  its level (`POPULATION_MODEL.md`, "What a want is worth"), holding money among them, its level a
+  year of what its residents buy themselves. A decile pays no more than this times what its budget
+  for a want would pay for a unit at its level, and buys past its level as the want costs less,
+  without end for a want and as far as its need's reach for a need; and what it holds is worth
+  most where it holds no more than this's inverse of a year of its levels. Read as at most
   `100`, the most the step holds a bundle's first units to (`_FacilityPrices.CHOKE`), and at least
   `4/3`, below which its draw would fall from all of it to nothing too sharply for the step to
   follow. Default `100`.

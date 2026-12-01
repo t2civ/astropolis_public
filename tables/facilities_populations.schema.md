@@ -27,11 +27,12 @@ The data type is ARRAY[FLOAT]; each cell holds 32 values delimited by semicolons
   (`POPULATION_MODEL.md`, "Productivity and schooling").
 - 1 value — the ownership spread: how unevenly its dividends reach its people, in the same
   measure.
-- 1 value, with an inline `$` — the wealth per head. Its deciles hold it as unevenly as its
-  inequality has it, and spend it at the type's `spending_rate` (`populations.tsv`).
-- 1 value — the saving rate: the share of what its residents are paid, wages, transfers and
-  dividends, that they save and offer the credit market, kept as the population's own
-  (`FINANCIAL_MODEL.md`, "Saving and borrowing").
+- 1 value, with an inline `$` — the wealth per head, its money. Its deciles hold it as unevenly as
+  its inequality has it.
+- 1 value, with an inline `y` — the thrift: how far its residents weigh holding their money against
+  buying, about how long what they hold lasts them at what they spend, kept as the population's
+  own (`POPULATION_MODEL.md`, "Holding money is a want"). What they are paid and don't spend they
+  offer the credit market (`FINANCIAL_MODEL.md`, "Saving and borrowing").
 - 8 values, with an inline `y` — the years of schooling each age group holds on average. An age
   group that gains schooling holds what its people will carry out of it (`schooling_rates` in
   `populations.tsv`).
@@ -61,8 +62,8 @@ must be present for every population that `facilities.tsv` seeds, and is empty o
    at start prices, public provision buying its share (`--wealth`); at every other polity, the
    USA's times what its households spent a head in 2015 against the USA's at market rates, from
    recall (`HOUSEHOLD_SPENDINGS`), since start prices price a poorer polity's in-person services at
-   the USA's wage. A saving rate
-   is what the polity's households saved in 2015, from recall (`SAVING_RATES`). The schooling is
+   the USA's wage. The thrift is a year at every polity, about a year of what its residents
+   spend, as the wealth is (`THRIFTS`). The schooling is
    the polity's attainment by age in 2015, and its spread from the shares holding each level of
    school, from recall (`SCHOOLINGS`, `SCHOOLING_SPREADS`), which `seed_demography.py --schooling`
    rewrites alone from the table's own shares; what an hour
