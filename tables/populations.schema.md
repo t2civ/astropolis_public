@@ -83,12 +83,13 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   it, and the rest over their other wants in the shares `wants.tsv` sets
   (`POPULATION_MODEL.md`, "Work and pay"). Its inverse is how many years of spending the
   wealth seeded in `facilities_populations.tsv` holds. Default `1/y`.
-- past_want_elasticity — FLOAT from 0 to 1, how a decile buys past a want. What each input's budget
-  would buy over the decile's part of it at the input's price is its reach, and past the part it
-  buys the part times its reach raised to this: at `0.5` a budget that would buy a hundred parts
-  buys ten, and what it doesn't spend it keeps, offered to the credit market. At `1` it spends its
-  budget at any price, and at `0` it buys its part and no more. One for every need for now
-  (`FINANCIAL_MODEL.md`, "A glut of saving"). Default `0.5`.
+- premium — FLOAT, more than 1: what the first units of a want are worth to the type over a unit at
+  its level (`POPULATION_MODEL.md`, "What a want is worth"). A decile pays no more than this times
+  what its budget for a want would pay for a unit at its level, and buys past its level as the want
+  costs less, without end for a want and as far as its need's reach for a need. Read as at most
+  `100`, the most the step holds a bundle's first units to (`_FacilityPrices.CHOKE`), and at least
+  `4/3`, below which its draw would fall from all of it to nothing too sharply for the step to
+  follow. Default `100`.
 - work_resources — ARRAY[TABLE_ROW] `resources.tsv`, the kinds of work the type makes, each a
   resource an operation's recipe or staffing draws. Its hours are shared among them, each kind
   offered and paid at its own price (`POPULATION_MODEL.md` in the development repository,
