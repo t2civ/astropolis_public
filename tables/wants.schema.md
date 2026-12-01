@@ -70,8 +70,9 @@ residents' draw, as built" there).
 2. Base humans' existence want is their sustenance: food, water and air. Its food is one
    substitution group, crops, animal products or packaged meals one for one by the kilogram,
    so they eat the cheapest. Animal products and packaged meals are also a want of their own
-   beyond subsistence, under goods, and the biowaste of the food is split between the two by
-   mass.
+   beyond subsistence, under nutrition, a need of wellbeing, so that past its level, the
+   best-served polity's diet, more food buys little more, over its need's reach; the biowaste of
+   the food is split between the two by mass.
 3. The rates are sizing, recorded in the development repository's `EARTH_CALIBRATION.md` ("Base
    humans' wants"): sustenance's food, water and air of the basket `URBAN_OPERATIONS` drew per
    person before the model; food beyond subsistence, goods, private cars and household electricity
