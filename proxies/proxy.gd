@@ -864,18 +864,18 @@ func get_population_dividends(_population_type := -1) -> float:
 	return 0.0
 
 
-## Returns what [param population_type]'s residents offered the credit market in their last
-## interval, or all types' if -1, in dollars per second: what they saved of what they were paid and
-## of their budgets (FINANCIAL_MODEL.md, "Saving and borrowing"). 0.0 without a population.
-func get_population_saving_offered(_population_type := -1) -> float:
+## Returns what [param population_type]'s residents saved in their last interval, or all types' if
+## -1, in dollars per second: what they were paid and passed past what they spent, which joins the
+## money they hold (FINANCIAL_MODEL.md, "Saving and borrowing"). 0.0 without a population.
+func get_population_saving(_population_type := -1) -> float:
 	return 0.0
 
 
-## Returns what the credit market lent of what [param population_type]'s residents offered it in
-## their last interval, or all types' if -1, in dollars per second: none where the interest rate
-## doesn't pay what holding their money earns them, and less than all where the borrowers took up
-## less than was offered (FINANCIAL_MODEL.md, "A glut of saving"). 0.0 without a population.
-func get_population_saving_lent(_population_type := -1) -> float:
+## Returns what the credit market lent of [param population_type]'s residents' money in their last
+## interval, or all types' if -1, in dollars per second: none where the interest rate doesn't pay
+## what holding their money earns them, and otherwise only what its borrowers drew
+## (FINANCIAL_MODEL.md, "A glut of saving"). 0.0 without a population.
+func get_population_lending(_population_type := -1) -> float:
 	return 0.0
 
 

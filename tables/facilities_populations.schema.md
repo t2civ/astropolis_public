@@ -31,8 +31,9 @@ The data type is ARRAY[FLOAT]; each cell holds 33 values delimited by semicolons
   its inequality has it.
 - 1 value, with an inline `y` — the thrift: how far its residents weigh holding their money against
   buying, about how long what they hold lasts them at what they spend, kept as the population's
-  own (`POPULATION_MODEL.md`, "Holding money is a want"). What they are paid and don't spend they
-  offer the credit market (`FINANCIAL_MODEL.md`, "Saving and borrowing").
+  own (`POPULATION_MODEL.md`, "Holding money is a want"). What they hold past what they will spend
+  before they are paid again they offer the credit market (`FINANCIAL_MODEL.md`, "Saving and
+  borrowing").
 - 1 value — the worth of time: what the hours its able people keep from work are worth to the
   population at their level, all of them kept, against what its wants are worth at theirs, kept as
   the population's own. A decile's first hour given up asks this share of what it spends an hour
