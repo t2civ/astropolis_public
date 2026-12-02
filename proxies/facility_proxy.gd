@@ -1018,8 +1018,8 @@ func release_expansion_share() -> void:
 ## Sets the share of what its budget leaves past its committed lines (see [member budget_lines])
 ## that the facility spends on [param type] each interval as research and development, an operating
 ## expense, before its builds take their share of the same: 0.0 spends none. It buys only what the
-## facility can trade or make. What it buys raises nothing yet: a patch until the
-## technology model, in which research raises what operations make (ROADMAP.md, "Technology").
+## facility can trade or make, and what it buys is its owner's research (TECHNOLOGY_MODEL.md,
+## "Research"): a patch for an agency's research by its allocation.
 ## Proxy-authoritative: this change flows proxy -> server. No-op on an out-of-range index or a value
 ## outside [0.0, 1.0], or where the share is held (see [method hold_inventory_research_share]).
 @abstract func set_inventory_research_share(type: int, value: float) -> void

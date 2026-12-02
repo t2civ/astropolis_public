@@ -414,16 +414,12 @@ func process_ai_interval(delta: float) -> void:
 
 # ***************************** INTERNAL PRIVATE ******************************
 
-# Sets its treasuries' budget lines (FINANCIAL_MODEL.md, "Budgets"): a polity's government
-# treasury's appropriation of each of its agencies, the agency's appropriation_share in
-# players.tsv, its residents' public provision, its own provision_share there, and its public
-# research, its research_share there (TECHNOLOGY_MODEL.md, "Research"), and its
-# funding of each of its facilities from each treasury that owns it, the
-# facility's funding_share in facilities.tsv, those on auto filling what its human's held lines of
-# the same treasury leave, in proportion to their seeds, with the treasury's residual where it has
-# one. An agency's treasury has none, so its lines on auto fill its budget. A line no table seeds
-# has no share, so a nation's facility, which its tables give none, borrows for itself what it
-# lacks (PlayerProxy.budget_shares). TEMPORARY PATCH: each line is its table seed, read again each
+# Sets its treasuries' budget lines from their table seeds (FINANCIAL_MODEL.md, "Budgets"): a
+# polity's government treasury's appropriation of each of its agencies, its residents' public
+# provision and its public research (TECHNOLOGY_MODEL.md, "Research"), and each treasury's funding
+# of each facility it owns, those on auto filling what its human's held lines of the same treasury
+# leave. A line no table seeds has no share, so a nation's facility borrows for itself what it lacks
+# (PlayerProxy.budget_shares). TEMPORARY PATCH: each line is its table seed, read again each
 # interval so a line its human returns to auto goes back to it, until the AI weighs its lines.
 func _author_budget_shares() -> void:
 	const PLAYER_CLASS_AGENCY := Enums.PlayerClasses.PLAYER_CLASS_AGENCY

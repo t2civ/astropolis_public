@@ -378,43 +378,18 @@ func process_ai_interval(_delta: float) -> void:
 
 ## Plans this interval's quotes for [param resource_type] under its strategy's [param def]. The
 ## trader contracts the coming window, the def's [code]contract_horizons[/code] of its facility's
-## time horizon, and the rest of the current quarter at least, toward the desired rate D: each
-## quarter the window spans wants D's flow, read off its curve over price at the price its order
-## would trade at, times what its facility foresees of the part of the window it holds, and the
-## current quarter D's step besides, once, net of the position there, in the current quarter with
-## those of quarters past that settlement still delivers, and of what its facility's transit buffer
-## holds, counted in the quarter it comes in: in the current quarter all it holds but what it will
-## still hold when the quarter ends ([method FacilityProxy.get_inventory_carried]), and that in the
-## next. It bids where its facility would take at the price its bid opens at, and otherwise asks
-## where it would give at the price its ask opens at (below). Each quarter's target
-## is held to the def's sides, never below what the facility could spare (-C, the critical rate,
-## its flow and step alike) and at least C where the facility must take.[br][br]
+## time horizon and the rest of the current quarter at least, toward its facility's desired rate,
+## net of its positions and of what its facility's transit buffer holds, and never past what the
+## facility could spare (TRADE_MODEL.md, "The facility trader", the window and contracted
+## flow).[br][br]
 ##
-## Each quote is priced in the facility's interest (TRADE_MODEL.md, "The facility trader", the
-## price). Its facility's price is its local price in the current quarter, and in a later one what
-## its curve says a lot more of that quarter's flow is worth, a lot its curve gives at no price on
-## it offered only back, as an exit. It takes another's quote within that price, and otherwise
-## opens a search where others trade, at the market price in the current quarter and a later
-## quarter's own price (see [method MarketProxy.get_instrument_unit_price]), held within the best
-## bid and ask other traders stand at there or in a sooner quarter, or where nothing has traded at
-## those quotes or its facility's price, and as long as the market leaves its want unanswered it
-## concedes toward its facility's price, evenly in ratio over the time until the quarter opens and
-## the facility's horizon past that; answered, it starts again where the market then stands. A bid
-## is no more than the facility's price unless it buys back a short, and an ask no less unless it
-## offers back a long, and each quote trades what its facility's curve wants at the price it
-## quotes.[br][br]
-##
-## No order is smaller than a lot, what its facility moves of the resource in an [constant INTERVAL]
+## Each quote is priced in the facility's interest: it takes another's quote within its facility's
+## price, and otherwise opens where others trade and concedes toward its facility's price as long as
+## the market leaves its want unanswered (TRADE_MODEL.md, "The facility trader", the price). No
+## order is smaller than a lot, what its facility moves of the resource in an [constant INTERVAL],
 ## and no less than the def's [code]min_lot[/code]. A two-sided posture, [param standing_quarters]
-## more than none, also keeps a lot standing on the side its gap doesn't ask for in each quarter
-## out to that many ahead, where the def trades that side: within the window, an ask where the
-## facility could spare a lot over the part of the quarter it foresees and a bid where it uses one,
-## each where this plan would trade that lot; past the window, where no gap is traded, an ask
-## where it could spare a lot over the quarter and a bid where it uses one, no more than a lot each
-## way, each where its facility's flow over the quarter would trade it and no better for the other
-## side than the market's price, where it has one. All are read off its facility's curve within the
-## curve's range, and an ask stands only where the curve gives its lot at some price on it
-## (TRADE_MODEL.md, "Ports, as built").
+## more than none, also keeps a lot standing on the side its gap doesn't ask for in each quarter out
+## to that many ahead, where the def trades that side (TRADE_MODEL.md, "Ports, as built").
 func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		standing_quarters: int) -> void:
 	var standing := standing_quarters > 0
@@ -441,9 +416,9 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	var use := _facility.get_inventory_use(resource_type)
 	var buffered := _facility.get_inventory_buffered(resource_type)
 	var carried := _facility.get_inventory_carried(resource_type)
-	# A lot is what its facility moves of the resource in an interval: one unit a lot, a trader
-	# kept thousands of orders standing at a millionth of its flow, and their fills moved prices
-	# and nothing else (TRADE_MODEL.md, "What was tried", ports and the floor).
+	# A lot is what its facility moves of the resource in an interval, so that its fills move what
+	# the facility trades and not prices alone (TRADE_MODEL.md, "What was tried", ports and the
+	# floor).
 	var min_lot: int = def.get(&"min_lot", MIN_LOT)
 	var lot := maxi(min_lot, roundi(maxf(use, _facility.get_inventory_production_rate(
 			resource_type)) * INTERVAL / multiplier))
@@ -494,14 +469,11 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			# Past the window, where a trader contracting far ahead looks for a lot and its facility
 			# foresees nothing, a lot stands where its facility could spare or use one over the
 			# quarter, no more than a lot each way, which its gap covers or unwinds as the window
-			# reaches the quarter: allowed within the window too, makers sold past what their
-			# facilities could spare there twice as often. It stands where its facility's flow over
-			# the whole quarter would trade it, and no better for the other side than the market's
-			# price, where the trader expects to cover what it sells or resell what it buys: held to
-			# a far quarter's own price, which nothing had traded since its book opened, a quarter of
-			# far asks stood past a thousand times what the market traded at. An ask stands only
-			# where that flow gives its lot at some price on the curve (the lots within the window,
-			# below).
+			# reaches the quarter. It stands where its facility's flow over the whole quarter would
+			# trade it, and no better for the other side than the market's price, where the trader
+			# expects to cover what it sells or resell what it buys, never at a far quarter's own
+			# price, which may not have traded since its book opened. An ask stands only where that
+			# flow gives its lot at some price on the curve (the lots within the window, below).
 			var far_position: PackedFloat64Array = _positions_by_instrument.get(key,
 					PackedFloat64Array())
 			var far_quantity := far_position[0] if far_position else 0.0
@@ -567,23 +539,19 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			must += critical_step
 		# What the market shows of this quarter and the sooner ones is in other traders' quotes: a
 		# trader's own bid lifts the price of a quarter no seller offers, and read back as the
-		# market's, an agency's bid climbed from it toward its stock-out price within weeks.
+		# market's, its bid would climb on itself.
 		var others_ask := _get_others_ask(market, key)
 		var others_bid := _get_others_bid(market, key)
 		if others_ask > 0 and (!sooner_ask or others_ask < sooner_ask):
 			sooner_ask = others_ask
 		sooner_bid = maxi(sooner_bid, others_bid)
 		# Its facility's own price is the most it would pay or the least it would take, never what
-		# it quotes: a seller takes a bid at the bid's price, and an agency out of power that bid
-		# toward its own paid ten thousand times power's worth. Bidding the market's price where its
-		# facility priced the good below it, every buyer carried a price one trader had lifted into
-		# the next contracts, and asking it where above, a seller sold what its own facility needed
-		# more (TRADE_MODEL.md, "What was tried", the price). For a later quarter its facility's
-		# price is what its curve says a lot more of that quarter's flow is worth, within the curve's
-		# range, not what its stock sets this week, which would buy months ahead of a passing
-		# shortage at the shortage's price. A position it closes trades at the market's price at
-		# least: a buy-back held to its facility's left a seller owing past what it could spare for
-		# longer.
+		# it quotes, since a seller takes a bid at the bid's price (TRADE_MODEL.md, "What was
+		# tried", the price). For a later quarter its facility's price is what its curve says a lot
+		# more of that quarter's flow is worth, within the curve's range, not what its stock sets
+		# this week, which would buy months ahead of a passing shortage at the shortage's price. A
+		# position it closes trades at the market's price at least, so that a buy-back is never held
+		# to its facility's.
 		var own_price := maxf(local_price, OWN_PRICE_FLOOR * quarter_price)
 		var lot_ask_price := _get_flow_price(desired_flows, curve_prices,
 				(netted - lot) * multiplier - step, foreseen, multiplier) + leg
@@ -594,13 +562,10 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# A quote opens where others trade: at the market price, its last real trade, or a later
 		# quarter's own, held within the best bid and ask other traders stand at there or in a
 		# sooner quarter, the prices a trade can be made at now; where nothing has traded, at those
-		# quotes, and where none stands, at its facility's price. Each quarter wants what its facility's flow would be at
-		# the price its quote opens at, the quarter's own: at the current quarter's, a later
-		# quarter's price moved and no quantity answered it. Read at the last sale alone, a price no
-		# trade could be made at, every trader of a market whose sale stood past all their
-		# facilities' prices quoted one side and nothing filled (TRADE_MODEL.md, "What was tried",
-		# the price moved only by fills); held within the best bid alone, a seller opened at the
-		# last sale above the asks it competed with.
+		# quotes, and where none stands, at its facility's price (TRADE_MODEL.md, "What was tried",
+		# the price moved only by fills). Each quarter wants what its facility's flow would be at
+		# the price its quote opens at, the quarter's own, so that a later quarter's price moves
+		# what it asks.
 		var open := float(quarter_price) if quarter_price > 0 else NAN
 		if sooner_ask and !(open <= sooner_ask):
 			open = sooner_ask

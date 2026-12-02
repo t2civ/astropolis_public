@@ -9,61 +9,48 @@
 class_name MarketProxy
 extends Proxy
 
-## A centrally cleared, physically-settled forward market for one locus.
+## A centrally cleared, physically-settled forward market for one locus (TRADE_MODEL.md).
 ##
-## An instrument is a [resource_type, ordinal_quarter] pair; the delivery locus is
-## implicit (always this market's locus). The current quarter is the near-immediate
-## ("spot") case, later quarters forward delivery. Each trader holds at most one
-## resting ask and one resting bid per instrument. Orders use SET semantics — a new
-## order replaces the resting one, quantity 0 cancels — and never expire, though an
-## order for a past quarter is dropped at quarter rollover. Orders wait for the market's
-## short interval, up to a day of game time, which places them as their traders last set
-## them, in the order they came: each is matched against the other side's book, each fill
-## at the resting order's price, as on an exchange, and what isn't filled rests.[br][br]
+## An instrument is a [resource_type, ordinal_quarter] pair; the delivery locus is implicit (always
+## this market's locus). The current quarter is the near-immediate ("spot") case, later quarters
+## forward delivery. Each trader holds at most one resting ask and one resting bid per instrument.
+## Orders use SET semantics — a new order replaces the resting one, quantity 0 cancels — and never
+## expire, though an order for a past quarter is dropped at quarter rollover. Orders wait for the
+## market's short interval, up to a day of game time, which places them as their traders last set
+## them, in the order they came (TRADE_MODEL.md, "The matching engine").[br][br]
 ##
-## A match moves no goods; it opens or adjusts a [b]position[/b]: the ask side goes
-## (more) short (owes delivery at the locus), the bid side (more) long (awaits
-## pickup). The quantity sign is the side (+ long, − short); a trader may hold
-## either side per instrument and may flip. Read positions on [TraderProxy] and
-## [LocusProxy].[br][br]
+## A match moves no goods; it opens or adjusts a [b]position[/b], + long and − short; read positions
+## on [TraderProxy] and [LocusProxy]. The short side settles physically, and the market, the central
+## counterparty, novates the cash leg (TRADE_MODEL.md, "Positions", "Central clearing and the cash
+## leg" and "Physical settlement").[br][br]
 ##
-## Physical settlement is bilateral, performed by the [b]short side[/b] over one or
-## more intervals: it delivers stock above its reserves to matched longs, and a
-## past-due short force-delivers from raw stock and may default on any shortfall.
-## The market is the central counterparty; only the cash leg would be centrally
-## novated, and cash is not implemented yet (TODO).[br][br]
+## Published per-resource values: [b]price[/b] — the market price, the price of the last real trade
+## of any quarter, none where nothing has traded (TRADE_MODEL.md, "Price discovery"); [b]ask[/b] /
+## [b]bid[/b] — the current-quarter top-of-book, 0 for an empty side. [member instruments] also
+## carries per-instrument top-of-book for every quarter, and [member price_index] what the market's
+## prices are worth against the game's start. What a locus's facilities buy and sell here is their
+## own, summed on [LocusProxy] (see [method Proxy.get_operations_bought_rate]).[br][br]
 ##
-## Published per-resource values: [b]price[/b] — the market price, the price of the last real
-## trade of any quarter, which no quote moves and no calendar period turns, none where nothing has
-## traded (see TRADE_MODEL.md, "Price discovery"); [b]ask[/b] / [b]bid[/b] — the current-quarter
-## top-of-book, 0 for an empty side.
-## [member instruments] also carries per-instrument top-of-book for every quarter, and
-## [member price_index] what the market's prices are worth against the game's start. What a
-## locus's facilities buy and sell here is their own, summed on [LocusProxy] (see
-## [method Proxy.get_operations_bought_rate]).[br][br]
+## Prices and order quantities are integer "ticks": price in integer cents, the sim's money unit
+## ([code]IVUnits.USD[/code] is 100), per trade unit, quantity in integer "trade units"
+## ([code]trade_unit[/code] in [code]resources.tsv[/code]) — not the "sim units" used elsewhere
+## ([IVUnits]). Quantities need 64 bits — a quarter's flow of a large resource passes 2^31 trade
+## units — so hold them in [PackedInt64Array], never [PackedInt32Array]. A [code]get_*_price[/code]
+## getter returns sim units; "unit" in the name ([method get_unit_price]) returns the
+## market-internal trade-unit value. A stored 0 price means none, as NAN does in sim units.[br][br]
 ##
-## Prices and order quantities are integer "ticks": price in integer cents, the sim's money
-## unit ([code]IVUnits.USD[/code] is 100), per trade unit, quantity in integer "trade units"
-## ([code]trade_unit[/code] in [code]resources.tsv[/code]) — not the "sim units"
-## used elsewhere ([IVUnits]). Quantities need 64 bits — a quarter's flow of a large
-## resource passes 2^31 trade units — so hold them in [PackedInt64Array], never
-## [PackedInt32Array]. A [code]get_*_price[/code] getter returns sim units; "unit" in
-## the name ([method get_unit_price]) returns the market-internal trade-unit value. A stored
-## 0 price means none, as NAN does in sim units.[br][br]
+## Under a sanction, a player reads the market as it can trade in it: its getters given the player's
+## [param player_id] read the best orders it may take and the price at which each resource moved
+## among the traders it may deal with (TRADE_MODEL.md, "Sanctions and the screened book"). With no
+## sanction touching the player, and with -1, they read the book's own.[br][br]
 ##
-## Under a sanction, a player reads the market as it can trade in it: its getters given the
-## player's [param player_id] read the best orders it may take and the price at which each resource
-## moved among the traders it may deal with (TRADE_MODEL.md, "Sanctions and the screened book").
-## With no sanction touching the player, and with -1, they read the book's own.[br][br]
-##
-## The read side: AI and GUI read prices and [member instruments] here, and
-## place or change orders via [method TraderProxy.set_ask] /
-## [method TraderProxy.set_bid]. Indexed getters are defensive — an out-of-range
-## index returns a safe default (see AI_ARCHITECTURE.md, "Trust the server; guard
+## The read side: AI and GUI read prices and [member instruments] here, and place or change orders
+## via [method TraderProxy.set_ask] / [method TraderProxy.set_bid]. Indexed getters are defensive —
+## an out-of-range index returns a safe default (see AI_ARCHITECTURE.md, "Trust the server; guard
 ## against AI").[br][br]
 ##
-## WARNING: lives on the proxy thread; resizable containers and their methods are
-## not threadsafe, non-container properties are safe.
+## WARNING: lives on the proxy thread; resizable containers and their methods are not threadsafe,
+## non-container properties are safe.
 
 
 var market_id := -1  ## Index into [member ProxyBus.market_proxies].
