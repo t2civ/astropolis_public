@@ -2,6 +2,7 @@
 
 [General Notes](#General-Notes)  
 [Units](#Units)  
+[Editing Tables](#Editing-Tables)  
 [achievements.tsv](#achievementstsv)  
 [areas.tsv](#areastsv)  
 [asset_adjustments_mod.tsv](#asset_adjustments_modtsv)  
@@ -70,6 +71,21 @@ Modified or fictional:
 * 'Q' is short for QSPNINDC, or the Quantum-Safe, Programmatically Non-Inflationary/Non-Deflationary Coin. It takes standard metric prefixes. It's value is roughly $1M USD circa 2050. _Dev note: We'll have a currency switch from USD to the Q based on in-game events and/or player advancements, probably a few decades after start._
 
 Money appears in the tables only as a game-start value: `start_price` in `resources.tsv` and the wealth per head in `facilities_populations.tsv`. A cost that holds through the game is a share of something the game prices, as `reconfig_cost` in `modules.tsv` is a share of what building the module costs, since what anything costs at a later stage, or in which currency, can't be known.
+
+A value takes its column's `Unit` unless it carries a unit of its own, which in an array cell applies to that element alone. Rate columns default to `t/h`, so a bare number on a resource not counted in mass is read as a mass rate: write `1 MW`, `0.0002 Zflop/h` or `0.952 h/h` (`operations.schema.md`, "Flow Fields"). Money is entered in dollars; the sim counts it in cents.
+
+## Editing Tables
+
+The file format is the Tables plugin's (`addons/ivoyager_tables/README.md`). A table's `*.schema.md` rider defines its columns, and its `*.descriptive.md` rider, where it has one, says what its entities are.
+
+* **Entity names** are capitals, digits and underscores, with `&`, `+` and other symbols dropped; the table's `Prefix` header adds the type prefix (`RESOURCE_`, `OPERATION_`, ...). Helium-3 is `HELIUM_3`. Take the abbreviations the tables already use: `INDUST`, `MANUF`, `SYNTH`, `RECYC`, `FAB`, `ENV`, `PROD`, `LIQ`. Every new entity needs a display name in `public/text/entities.csv`, keyed by its prefixed name.
+* **Match the rows around it** in format and precision: three significant digits, with exponent notation at or above 1e6 and below 0.001.
+* **Count the tabs.** In a table with empty cells, a row has no more tab delimiters than its header, and each value sits under its column. Leave a new row's untouched columns empty, or follow the rows around it.
+* **Be sparing with present-day Earth and generous with the future and off Earth.** This is a game of the solar system, not an input-output table of Earth.
+* **Descriptive riders describe the world, not the model:** briefly, in real-world or speculative real-world terms, never naming a model entity or the code. Their groupings are for the reader only.
+* **No provenance in the tables:** no year or source columns or comments. A seed's sources and Earth's targets are in the development repository's `EARTH_CALIBRATION.md`.
+* **Add a simplification** a change makes to the list under [General Notes](#General-Notes).
+* **Reimport after editing.** A run started from the command line reads the last import, so open the project in the editor and let it reimport first.
 
 
 ## achievements.tsv
