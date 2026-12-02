@@ -27,8 +27,8 @@ The data type is ARRAY[FLOAT]; each cell holds 33 values delimited by semicolons
   (`POPULATION_MODEL.md`, "Productivity and schooling").
 - 1 value — the ownership spread: how unevenly its dividends reach its people, in the same
   measure.
-- 1 value, with an inline `$` — the wealth per head, its money. Its deciles hold it as unevenly as
-  its inequality has it.
+- 1 value, with an inline `$` — the wealth per head, all of it money at the start; what of it they
+  lend stays their wealth. Its deciles hold it as unevenly as its inequality has it.
 - 1 value, with an inline `y` — the thrift: how far its residents weigh holding their money against
   buying, about how long what they hold lasts them at what they spend, kept as the population's
   own (`POPULATION_MODEL.md`, "Holding money is a want"). What they hold past their liquidity they

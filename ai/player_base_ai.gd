@@ -220,8 +220,8 @@ enum CounterpartyStrategies {
 ## [code]wealth_tax_most[/code], the most a year its wealth tax levies, where the credit market lends
 ## none of what its residents save; and the wealth tax's threshold, past both
 ## [code]wealth_tax_years[/code] of a decile's wants and [code]wealth_tax_mean[/code] times their
-## mean wealth, so that it falls on the better off's idle money however rich all of them are. An
-## omitted key levies or pays none.
+## mean wealth, so that it falls on the better off however rich all of them are. An omitted key
+## levies or pays none.
 static var global_strategy_defs: Array[Dictionary] = [
 	{&"reverse_tax_rate": 1.0, &"reverse_tax_step": 1.0, &"wealth_tax_most": 0.05,
 			&"wealth_tax_years": 3.0, &"wealth_tax_mean": 2.0,

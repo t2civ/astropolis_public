@@ -755,8 +755,9 @@ func get_population_want_value(_population_type: int, _need: int) -> float:
 	return 0.0
 
 
-## Returns [param population_type]'s wealth, or all types' if -1, in dollars; a facility's
-## deciles hold it as unevenly as they are served. 0.0 without a population.
+## Returns [param population_type]'s wealth, or all types' if -1, in dollars: all its residents
+## hold, the money they spend from and what they have lent the credit market; a facility's deciles
+## hold it as unevenly as they are served. 0.0 without a population.
 func get_population_wealth(_population_type := -1) -> float:
 	return 0.0
 
