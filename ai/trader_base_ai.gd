@@ -186,6 +186,11 @@ static var resource_strategy_defs: Array[Dictionary] = [
 	{&"sell": true}, # WIND_DOWN
 ]
 
+## A test's recorder of each instrument a trader plans, called on the AI thread with its trader's
+## id, the instrument's key, the current quarter, the time and the plan's values (see
+## [method _trace_plan]). Set only while the threads are stopped.
+static var plan_trace: Callable
+
 
 ## Member names persisted by save/load (interval timing inherited from BaseAI).
 const PERSIST_PROPERTIES: Array[StringName] = [
@@ -505,6 +510,12 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 				far_bid_price = mini(far_bid_price, far_ask_price - 1)
 			if far_bid_price < 1:
 				far_bid = 0
+			if plan_trace.is_valid():
+				_trace_plan(key, current_quarter, now, [far_quantity, far_netted, 0.0, spare, 0.0,
+						lot, local_price, reference_price, 0.0, 0.0, 0.0, 0.0, NAN, NAN,
+						far_bid_flow_price, far_ask_flow_price, NAN, NAN, NAN, NAN, NAN, NAN, NAN,
+						0.0, NAN, NAN, NAN, NAN, NAN, 0.0, far_ask, far_bid, far_ask_price,
+						far_bid_price, critical, use])
 			_plan_keys.append(key)
 			_plan_asks.append(0)
 			_plan_bids.append(0)
@@ -608,6 +619,8 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		var time_span := maxf(opens_in + horizon, INTERVAL)
 		var bid_price := 1
 		var ask_price := 1
+		var traced_bid := [NAN, NAN, NAN, NAN, NAN] # opened, span, start, reservation, limit
+		var traced_ask := [NAN, NAN, NAN, NAN, NAN]
 		if bid:
 			var search := _get_search(_bid_searches, key, now, time_span, position_quantity, 1.0,
 					lot)
@@ -621,6 +634,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			if others_ask > 0 and others_ask <= reservation:
 				limit = maxf(limit, others_ask) # it is offered within what its facility would pay
 			bid_price = maxi(floori(limit), 1)
+			traced_bid = [search[0], search[1], search[2], reservation, limit]
 			bid = maxi(roundi(_get_wanted(desired_flows, curve_prices,
 					bid_price * landed / multiplier, foreseen, step, must, buys, sells) / multiplier
 					- netted), 0)
@@ -639,6 +653,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			if others_bid > 0 and others_bid >= reservation:
 				limit = minf(limit, others_bid)
 			ask_price = maxi(ceili(limit), 1)
+			traced_ask = [search[0], search[1], search[2], reservation, limit]
 			ask = maxi(-roundi(_get_wanted(desired_flows, curve_prices,
 					(ask_price - leg) / multiplier, foreseen, step, must, buys, sells) / multiplier
 					- netted), 0)
@@ -661,6 +676,12 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 				bid_price = mini(bid_price, ask_price - 1)
 			if bid_price < 1:
 				standing_bid = 0
+		if plan_trace.is_valid():
+			_trace_plan(key, current_quarter, now, [position_quantity, netted, must, spare, foreseen,
+					lot, local_price, quarter_price, sooner_ask, sooner_bid, others_ask, others_bid,
+					bid_reservation, ask_reservation, lot_bid_price, lot_ask_price, bid_open, ask_open]
+					+ traced_bid + [bid] + traced_ask + [ask, standing_ask, standing_bid, ask_price,
+					bid_price, critical, use])
 		_plan_keys.append(key)
 		_plan_asks.append(ask)
 		_plan_bids.append(bid)
@@ -855,6 +876,16 @@ static func _get_flow_price(desired_flows: PackedFloat64Array, curve_prices: Pac
 		quantity: float, span: float, multiplier: float) -> float:
 	return (FacilityProxy.get_curve_price(desired_flows, curve_prices, quantity / maxf(span, 1.0))
 			* multiplier)
+
+
+# Hands [member plan_trace] the plan of the instrument of [param key] at [param now], its
+# [param values] in the order [code]position, netted, must, spare, foreseen, lot, local_price,
+# quarter_price, sooner_ask, sooner_bid, others_ask, others_bid, bid_reservation, ask_reservation,
+# lot_bid_price, lot_ask_price, bid_open, ask_open, bid_opened, bid_span, bid_start,
+# bid_held_reservation, bid_limit, bid, ask_opened, ask_span, ask_start, ask_held_reservation,
+# ask_limit, ask, standing_ask, standing_bid, ask_price, bid_price, critical, use[/code].
+func _trace_plan(key: PackedInt32Array, current_quarter: int, now: float, values: Array) -> void:
+	plan_trace.call(proxy.trader_id, key, current_quarter, now, PackedFloat64Array(values))
 
 
 # Whether its facility's desired flow over [param span] comes to [param quantity] at some price on
