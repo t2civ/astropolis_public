@@ -274,8 +274,8 @@ var required_return := 0.0
 ## (FINANCIAL_MODEL.md, "Budgets"; see [member budget_lines]); the server holds it below one. 0.0
 ## by default. Use [method set_expansion_share].
 var expansion_share := 0.0
-## Its interest cover: how many times over what carried its debt at its least must cover a year's
-## interest on what it owes, which sets its debt capacity and so what its builds may borrow
+## Its interest cover: how many times over what carried its debt through the cycle must cover a
+## year's interest on what it owes, which sets its debt capacity and so what its builds may borrow
 ## (FINANCIAL_MODEL.md, "Risk", a borrower's default; see [enum CreditReadings]). Its management's
 ## preference; 1.0 by default. Use [method set_interest_cover].
 var interest_cover := 1.0

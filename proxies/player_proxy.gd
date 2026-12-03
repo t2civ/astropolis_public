@@ -102,8 +102,8 @@ var budgets := PackedFloat64Array()
 var budget_lines: Dictionary[int, float] = {}
 ## What each of its treasuries' lenders read of it, by [enum FacilityProxy.CreditReadings], one
 ## block of them to a treasury by [code]Enums.Accounts[/code], as of its administrative center's
-## last settlement, NAN where a treasury has no such reading: neither the least that carried its
-## debt nor a debt capacity (FINANCIAL_MODEL.md, "Risk", a borrower's default); empty before it.
+## last settlement, NAN where a treasury has no such reading, as it has no debt capacity
+## (FINANCIAL_MODEL.md, "Risk", a borrower's default); empty before it.
 ## Server-authoritative. Resizable container — not threadsafe! Use
 ## [method get_treasury_credit_reading].
 var treasury_credit_readings := PackedFloat64Array()

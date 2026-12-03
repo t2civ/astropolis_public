@@ -36,7 +36,7 @@ extends MarginContainer
 ## spread and the rate the credit market lends to it at, and at a facility its own budget, below its
 ## owners' lines for it where it isn't its player's center and its credit, what its lenders read of
 ## it: its rating, spread and rate, what it owes as a share of its debt capacity, and the income
-## that carries its debt, now and at its ten-year low (FINANCIAL_MODEL.md, "Risk"). Each bar is its
+## that carries its debt, now and through the cycle (FINANCIAL_MODEL.md, "Risk"). Each bar is its
 ## line's share, marked on the same scale where the line drew last quarter and where its current
 ## trend, this quarter's pace, puts it. The bar's tooltip gives both draws, beside a legend of its
 ## colors. A line its owner sets, a treasury's funding of a facility, a polity's appropriation of an
@@ -923,9 +923,8 @@ func _collect_credit(facility: FacilityProxy) -> Array:
 	# What [param facility]'s lenders read of its own account as one panel, or empty before its
 	# first interval or where it neither owes nor could: its rating, its spread and the rate its
 	# debt pays; what it owes on the scale of its debt capacity, that capacity at its interest
-	# cover, and what carries its debt a year, now and through the cycle; and
-	# what the credit market remembers writing off it. What it owes and could are sums, not rates a
-	# year.
+	# cover, and what carries its debt a year, now and through the cycle; and what the credit
+	# market remembers writing off it. What it owes and could are sums, not rates a year.
 	const READING_DEBT := FacilityProxy.CreditReadings.READING_DEBT
 	const READING_CARRIED := FacilityProxy.CreditReadings.READING_CARRIED
 	const READING_CARRIED_MEAN := FacilityProxy.CreditReadings.READING_CARRIED_MEAN

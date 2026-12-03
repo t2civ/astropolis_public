@@ -250,9 +250,10 @@ enum Counterparties {
 }
 
 ## A borrower's credit rating, best first: how likely it is to fail what it owes, read by its
-## lenders on what it owes over what carries its debt, what they remember writing off it counted
-## among it. BBB and better is investment grade, and D is default. Debt at a rating is lent at the
-## spread that debt at it has gone on to lose (FINANCIAL_MODEL.md, "Risk", a borrower's default).
+## lenders on what it owes over what carries its debt through the cycle, what they remember writing
+## off it counted among it. BBB and better is investment grade, and D is default. Debt at a rating
+## is lent at the spread that debt at it has gone on to lose (FINANCIAL_MODEL.md, "Risk", a
+## borrower's default).
 enum CreditRatings {
 	RATING_AAA,
 	RATING_AA,

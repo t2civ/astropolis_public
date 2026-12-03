@@ -283,11 +283,12 @@ static var operation_strategy_defs: Array[Dictionary] = [
 ## its cost of capital; an AI that builds for more than its return asks less, and one that holds out
 ## for its margins more (FINANCIAL_MODEL.md, "Risk").
 static var required_return := 0.02
-## The facility's interest cover: how many times over what carried its debt at its least must cover
-## a year's interest on what it owes before its builds borrow nothing more (see
+## The facility's interest cover: how many times over what carried its debt through the cycle must
+## cover a year's interest on what it owes before its builds borrow nothing more (see
 ## [member FacilityProxy.interest_cover]). Three, from recall, what lenders ask of a sound firm; an
-## AI that borrows nearer to what a bad year leaves sets less, and one that builds on its own income
-## more (FINANCIAL_MODEL.md, "Risk", a borrower's default).
+## AI that borrows nearer to where its lenders would write its debt down sets less, and one that
+## keeps room for a bust or builds on its own income more (FINANCIAL_MODEL.md, "Risk", a borrower's
+## default).
 static var interest_cover := 3.0
 ## How long a span of its budget's income and funding the facility keeps as cash against what it
 ## pays out before its income comes in (see [member FacilityProxy.cash_reserve]). Thirty days, from
