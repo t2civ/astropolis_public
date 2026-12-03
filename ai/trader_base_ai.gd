@@ -550,8 +550,10 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# tried", the price). For a later quarter its facility's price is what its curve says a lot
 		# more of that quarter's flow is worth, within the curve's range, not what its stock sets
 		# this week, which would buy months ahead of a passing shortage at the shortage's price. A
-		# position it closes trades at the market's price at least, so that a buy-back is never held
-		# to its facility's.
+		# position it closes trades at the market's price at least, the quarter's own, so that a
+		# buy-back is never held to its facility's; held instead to where its search opened, which
+		# reads the best quotes others stand at whatever their size, a short bought back all it owed
+		# at a sliver's price (TRADE_MODEL.md, "Where it stands", a nation's month of deep loss).
 		var own_price := maxf(local_price, OWN_PRICE_FLOOR * quarter_price)
 		var lot_ask_price := _get_flow_price(desired_flows, curve_prices,
 				(netted - lot) * multiplier - step, foreseen, multiplier) + leg
@@ -611,8 +613,8 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 					lot)
 			var reservation := bid_reservation
 			search[2] = minf(search[2], bid_open) if search[2] else bid_open
-			if position_quantity < 0.0:
-				reservation = maxf(reservation, search[2])
+			if position_quantity < 0.0 and quarter_price > 0:
+				reservation = maxf(reservation, quarter_price)
 			var limit := reservation
 			if reservation > search[2]:
 				limit = _concede(search[2], reservation, (now - search[0]) / search[1])
@@ -629,8 +631,8 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 					lot)
 			var reservation := ask_reservation
 			search[2] = maxf(search[2], ask_open)
-			if position_quantity > 0.0:
-				reservation = minf(reservation, search[2])
+			if position_quantity > 0.0 and quarter_price > 0:
+				reservation = minf(reservation, quarter_price)
 			var limit := reservation
 			if reservation < search[2]:
 				limit = _concede(search[2], reservation, (now - search[0]) / search[1])
