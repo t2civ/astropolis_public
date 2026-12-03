@@ -160,7 +160,9 @@ enum BudgetLines {
 enum CreditReadings {
 	READING_DEBT, ## What it owes, its builds' loans among it.
 	READING_CARRIED, ## What carries its debt a year: its income past its other committed lines.
-	READING_CARRIED_LOW, ## The least that carried its debt a year over the ten years before.
+	## The least that carried its debt a year over the ten years before, a month below what carried
+	## it through the cycle, as its lenders read it, read at that.
+	READING_CARRIED_LOW,
 	READING_WRITTEN_OFF, ## What the credit market remembers writing off it.
 	READING_RATING, ## Its credit rating, by [enum Enums.CreditRatings].
 	READING_SPREAD, ## Its spread over the interest rate, a year: what debt at its rating has lost.
