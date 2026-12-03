@@ -156,8 +156,8 @@ LABEL_SYSTEM_FACILITIES,System Facilities
 LABEL_SYSTEM_SPACE,System Space
 LABEL_TAX_PAST_MEAN,%s a year past %s× mean wealth
 LABEL_TAX_SHORT_OF_MEAN,%s a year short of %s× mean wealth
-LABEL_TEN_YEAR_LOW,Its Ten-year Low
 LABEL_TERRITORIAL,Territorial
+LABEL_THROUGH_THE_CYCLE,Through the Cycle
 LABEL_UNCERTAINTY,Uncertainty
 LABEL_UNCERTAINTY_SH,Uncert
 LABEL_UNKNOWN_RESOURCES_PARENTHESIS,(Unknown Resources)
