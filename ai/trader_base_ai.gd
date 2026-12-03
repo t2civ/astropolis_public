@@ -551,7 +551,10 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# more of that quarter's flow is worth, within the curve's range, not what its stock sets
 		# this week, which would buy months ahead of a passing shortage at the shortage's price. A
 		# position it closes trades at the market's price at least, so that a buy-back is never held
-		# to its facility's.
+		# to its facility's: where its search opened, which never chases the market, or the quarter's
+		# own price where that stands nearer, since a search opens within the best quotes others
+		# stand at whatever their size, and a short bought back at a sliver's price (TRADE_MODEL.md,
+		# "Where it stands", a nation's month of deep loss).
 		var own_price := maxf(local_price, OWN_PRICE_FLOOR * quarter_price)
 		var lot_ask_price := _get_flow_price(desired_flows, curve_prices,
 				(netted - lot) * multiplier - step, foreseen, multiplier) + leg
@@ -612,7 +615,8 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			var reservation := bid_reservation
 			search[2] = minf(search[2], bid_open) if search[2] else bid_open
 			if position_quantity < 0.0:
-				reservation = maxf(reservation, search[2])
+				reservation = maxf(reservation, minf(search[2], quarter_price)
+						if quarter_price > 0 else search[2])
 			var limit := reservation
 			if reservation > search[2]:
 				limit = _concede(search[2], reservation, (now - search[0]) / search[1])
@@ -630,7 +634,8 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			var reservation := ask_reservation
 			search[2] = maxf(search[2], ask_open)
 			if position_quantity > 0.0:
-				reservation = minf(reservation, search[2])
+				reservation = minf(reservation, maxf(search[2], quarter_price)
+						if quarter_price > 0 else search[2])
 			var limit := reservation
 			if reservation < search[2]:
 				limit = _concede(search[2], reservation, (now - search[0]) / search[1])
