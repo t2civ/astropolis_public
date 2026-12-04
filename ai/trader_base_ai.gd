@@ -578,9 +578,14 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			open = sooner_bid
 		var bid_open := open if open > 0.0 else bid_reservation
 		var ask_open := open if open > 0.0 else ask_reservation
+		# What its facility must have this quarter past what it holds and has contracted is bought
+		# in whole trade units, rounded up: rounded to the nearest, a facility that must have less
+		# than half a unit a quarter was never bought for, and its price climbed to its ceiling
+		# (TRADE_MODEL.md, "Where it stands", an agency's prices).
+		var must_bid := maxi(ceili(must / multiplier - netted), 0) if is_current and buys else 0
 		var bid := maxi(roundi(_get_wanted(desired_flows, curve_prices,
 				bid_open * landed / multiplier, foreseen, step, must, buys, sells) / multiplier
-				- netted), 0)
+				- netted), must_bid)
 		var ask := 0
 		if !bid:
 			ask = maxi(-roundi(_get_wanted(desired_flows, curve_prices,
@@ -626,7 +631,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			bid_price = maxi(floori(limit), 1)
 			bid = maxi(roundi(_get_wanted(desired_flows, curve_prices,
 					bid_price * landed / multiplier, foreseen, step, must, buys, sells) / multiplier
-					- netted), 0)
+					- netted), must_bid)
 		else:
 			_bid_searches.erase(key)
 		if ask:
