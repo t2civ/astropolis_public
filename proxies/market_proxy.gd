@@ -27,9 +27,14 @@ extends Proxy
 ## Published per-resource values: [b]price[/b] — the market price, the price of the last real trade
 ## of any quarter, none where nothing has traded (TRADE_MODEL.md, "Price discovery"); [b]ask[/b] /
 ## [b]bid[/b] — the current-quarter top-of-book, 0 for an empty side. [member instruments] also
-## carries per-instrument top-of-book for every quarter, and [member price_index] what the market's
-## prices are worth against the game's start. What a locus's facilities buy and sell here is their
-## own, summed on [LocusProxy] (see [method Proxy.get_operations_bought_rate]).[br][br]
+## carries each instrument's price and depth for every quarter, and [member price_index] what the
+## market's prices are worth against the game's start. What a locus's facilities buy and sell here is
+## their own, summed on [LocusProxy] (see [method Proxy.get_operations_bought_rate]).[br][br]
+##
+## What can be traded now is read at the reader's own scale: a quote's price is where the depth of
+## other traders' orders reaches what the reader trades, so that an order too small to matter to it,
+## under [constant SLIVER_SHARE] of its scale, passes, and many small orders count by their sum
+## ([method get_instrument_ask_unit_price]; TRADE_MODEL.md, "Price discovery").[br][br]
 ##
 ## Prices and order quantities are integer "ticks": price in integer cents, the sim's money unit
 ## ([code]IVUnits.USD[/code] is 100), per trade unit, quantity in integer "trade units"
@@ -53,6 +58,17 @@ extends Proxy
 ## non-container properties are safe.
 
 
+## How many of each side's best orders an instrument's value holds (see [member instruments]): a
+## side whose first QUOTE_DEPTH orders but a reader's own come to less than it reads at reads as none
+## to it.
+const QUOTE_DEPTH := 16
+## A quantity under this share of the scale it is read at is a sliver: an order or a trade too small
+## to say, at that scale, what can be traded or where the resource moved. A reader's scale is what it
+## trades, a trader's what its facility moves in an interval
+## ([method TraderProxy.get_interval_flow]); the market price's is the size of the trades that carry
+## the market's volume (TRADE_MODEL.md, "Price discovery").
+const SLIVER_SHARE := 0.01
+
 var market_id := -1  ## Index into [member ProxyBus.market_proxies].
 var locus_id := -1  ## [member LocusProxy.locus_id] of [member locus].
 var cyber_market_id := -1  ## [member market_id] of the system cyber market (self if this is it).
@@ -69,15 +85,13 @@ var cyber_market: MarketProxy ## The one system-wide cyber market (self if this 
 
 # *****************************************************************************
 
-## Top-of-book per instrument, keyed by [resource_type, ordinal_quarter] (delivery
-## at this market's locus). Value is [lowest_ask_price, lowest_ask_quantity,
-## highest_bid_price, highest_bid_quantity, price] in trade units; an empty side reads 0.
-## The price is the market price for the current quarter, and a later quarter's own (see
-## [method get_instrument_unit_price]). An instrument is present while it has a resting
-## order or a price of its own. Server-set;
-## read-only here. WARNING: resizable container maintained on the proxy thread —
-## access on the proxy thread only (directly or via the
-## [code]get_instrument_*[/code] getters).
+## Each instrument's price and depth, keyed by [resource_type, ordinal_quarter] (delivery at this
+## market's locus), in trade units: the price, the market price for the current quarter and a later
+## quarter's own (see [method get_instrument_unit_price]); then the best asks, lowest first, and the
+## best bids, highest first, [constant QUOTE_DEPTH] of each, each a price, a quantity and its trader's
+## id, 0, 0 and -1 past the last. An instrument is present while it has a resting order or a price of
+## its own. Server-set; read-only here. WARNING: resizable container maintained on the proxy thread —
+## access on the proxy thread only (directly or via the [code]get_instrument_*[/code] getters).
 var instruments: Dictionary[PackedInt32Array, PackedInt64Array]
 
 # ************************* VIRTUAL & IMPLEMENTATION **************************
@@ -127,14 +141,17 @@ func get_market() -> MarketProxy:
 ## current bid.
 @abstract func get_bid_unit_price(type: int) -> int
 
-# Call on proxy thread. Per-instrument top-of-book reads onto [member instruments];
-# any quarter >= the current one is a legitimate query (an absent instrument
-# reads 0). Each reads as the player [param player_id] can trade (see the class doc).
+# Call on proxy thread. Per-instrument reads onto [member instruments]; any quarter >= the current
+# one is a legitimate query (an absent instrument reads 0). Each reads as the player
+# [param player_id] can trade (see the class doc).
 
-## Returns the lowest resting ask price in trade units for the instrument
-## [param type] at [param ordinal_quarter], or 0 if no resting ask.
-@abstract func get_instrument_ask_unit_price(type: int, ordinal_quarter: int, player_id := -1
-		) -> int
+## Returns the ask in trade units at which [param depth] trade units of the instrument [param type]
+## at [param ordinal_quarter] could be bought: the price of the ask at which the asks, lowest first,
+## all but trader [param trader_id]'s, come to [param depth], so that a sliver at the top passes and
+## small asks count by their sum; 0 where the asks published come to less. With [param depth] 0, the
+## lowest ask but the trader's own.
+@abstract func get_instrument_ask_unit_price(type: int, ordinal_quarter: int, player_id := -1,
+		depth := 0.0, trader_id := -1) -> int
 
 
 ## Returns the quantity in trade units at the lowest resting ask for the
@@ -143,10 +160,11 @@ func get_market() -> MarketProxy:
 		player_id := -1) -> int
 
 
-## Returns the highest resting bid price in trade units for the instrument
-## [param type] at [param ordinal_quarter], or 0 if no resting bid.
-@abstract func get_instrument_bid_unit_price(type: int, ordinal_quarter: int, player_id := -1
-		) -> int
+## Returns the bid in trade units at which [param depth] trade units of the instrument [param type]
+## at [param ordinal_quarter] could be sold, read as [method get_instrument_ask_unit_price] reads the
+## ask.
+@abstract func get_instrument_bid_unit_price(type: int, ordinal_quarter: int, player_id := -1,
+		depth := 0.0, trader_id := -1) -> int
 
 
 ## Returns the quantity in trade units at the highest resting bid for the

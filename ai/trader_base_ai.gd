@@ -385,9 +385,11 @@ func process_ai_interval(_delta: float) -> void:
 ##
 ## Each quote is priced in the facility's interest: it takes another's quote within its facility's
 ## price, and otherwise opens where others trade and concedes toward its facility's price as long as
-## the market leaves its want unanswered (TRADE_MODEL.md, "The facility trader", the price). No
-## order is smaller than a lot, what its facility moves of the resource in an [constant INTERVAL],
-## and no less than the def's [code]min_lot[/code]. A two-sided posture, [param standing_quarters]
+## the market leaves its want unanswered (TRADE_MODEL.md, "The facility trader", the price), reading
+## others' quotes at its own scale, past orders under [constant MarketProxy.SLIVER_SHARE] of its
+## lot. No order is smaller than a lot, what its facility moves of the resource in an
+## [constant INTERVAL] ([method TraderProxy.get_interval_flow]), and no less than the def's
+## [code]min_lot[/code]. A two-sided posture, [param standing_quarters]
 ## more than none, also keeps a lot standing on the side its gap doesn't ask for in each quarter out
 ## to that many ahead, where the def trades that side (TRADE_MODEL.md, "Ports, as built").
 func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
@@ -420,8 +422,12 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	# the facility trades and not prices alone (TRADE_MODEL.md, "What was tried", ports and the
 	# floor).
 	var min_lot: int = def.get(&"min_lot", MIN_LOT)
-	var lot := maxi(min_lot, roundi(maxf(use, _facility.get_inventory_production_rate(
-			resource_type)) * INTERVAL / multiplier))
+	var lot := maxi(min_lot, roundi(TraderProxy.get_interval_flow(use,
+			_facility.get_inventory_production_rate(resource_type), multiplier)))
+	# What can be traded now is read at its own scale, past orders too small to matter to it: a
+	# sliver's bid opened an ask for all a nation could spare at the sliver's price, and every other
+	# nation read that ask (TRADE_MODEL.md, "Price discovery").
+	var depth := MarketProxy.SLIVER_SHARE * lot
 	if !standing:
 		use = 0.0
 	var now := _last_interval
@@ -543,8 +549,8 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# What the market shows of this quarter and the sooner ones is in other traders' quotes: a
 		# trader's own bid lifts the price of a quarter no seller offers, and read back as the
 		# market's, its bid would climb on itself.
-		var others_ask := _get_others_ask(market, key)
-		var others_bid := _get_others_bid(market, key)
+		var others_ask := _get_others_ask(market, key, depth)
+		var others_bid := _get_others_bid(market, key, depth)
 		if others_ask > 0 and (!sooner_ask or others_ask < sooner_ask):
 			sooner_ask = others_ask
 		sooner_bid = maxi(sooner_bid, others_bid)
@@ -553,10 +559,9 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# tried", the price). For a later quarter its facility's price is what its curve says a lot
 		# more of that quarter's flow is worth, within the curve's range, not what its stock sets
 		# this week, which would buy months ahead of a passing shortage at the shortage's price. A
-		# position it closes trades at the market's price at least, the quarter's own, so that a
-		# buy-back is never held to its facility's; held instead to where its search opened, which
-		# reads the best quotes others stand at whatever their size, a short bought back all it owed
-		# at a sliver's price (TRADE_MODEL.md, "Where it stands", a nation's month of deep loss).
+		# position it closes trades at the market's price at least, the quarter's own, where trade
+		# of real size last moved, so that a buy-back is never held to its facility's (TRADE_MODEL.md,
+		# "Where it stands", a nation's month of deep loss).
 		var own_price := maxf(horizon_price, OWN_PRICE_FLOOR * quarter_price)
 		var lot_ask_price := _get_flow_price(desired_flows, curve_prices,
 				(netted - lot) * multiplier - step, foreseen, multiplier) + leg
@@ -565,10 +570,10 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		var bid_reservation := own_price / landed if is_current else lot_bid_price
 		var ask_reservation := own_price + leg if is_current else lot_ask_price
 		# A quote opens where others trade: at the market price, its last real trade, or a later
-		# quarter's own, held within the best bid and ask other traders stand at there or in a
-		# sooner quarter, the prices a trade can be made at now; where nothing has traded, at those
-		# quotes, and where none stands, at its facility's price (TRADE_MODEL.md, "What was tried",
-		# the price moved only by fills). Each quarter wants what its facility's flow would be at
+		# quarter's own, held within the bid and ask at which other traders' orders there or in a
+		# sooner quarter come to a sliver of its lot, the prices a trade at its scale can be made at
+		# now; where nothing has traded, at those quotes, and where none stands, at its facility's
+		# price (TRADE_MODEL.md, "What was tried", the price moved only by fills). Each quarter wants what its facility's flow would be at
 		# the price its quote opens at, the quarter's own, so that a later quarter's price moves
 		# what it asks.
 		var open := float(quarter_price) if quarter_price > 0 else NAN
@@ -885,22 +890,18 @@ static func _get_wanted(desired_flows: PackedFloat64Array, curve_prices: PackedF
 	return wanted
 
 
-# The lowest ask resting on the instrument of [param key] but this trader's own, or 0 where none
-# shows: the book shows only its best, so none where that may be this trader's.
-func _get_others_ask(market: MarketProxy, key: PackedInt32Array) -> int:
-	var price := market.get_instrument_ask_unit_price(key[0], key[1], proxy.player_id)
-	if price > 0 and _asks.has(key) and _asks[key][1] <= price:
-		return 0
-	return price
+# The ask at which other traders' asks resting on the instrument of [param key], lowest first,
+# come to [param depth] trade units, or 0 where they come to less.
+func _get_others_ask(market: MarketProxy, key: PackedInt32Array, depth: float) -> int:
+	return market.get_instrument_ask_unit_price(key[0], key[1], proxy.player_id, depth,
+			proxy.trader_id)
 
 
-# The highest bid resting on the instrument of [param key] but this trader's own, read as
-# [method _get_others_ask] reads the ask.
-func _get_others_bid(market: MarketProxy, key: PackedInt32Array) -> int:
-	var price := market.get_instrument_bid_unit_price(key[0], key[1], proxy.player_id)
-	if price > 0 and _bids.has(key) and _bids[key][1] >= price:
-		return 0
-	return price
+# The bid at which other traders' bids resting on the instrument of [param key], highest first,
+# come to [param depth] trade units, read as [method _get_others_ask] reads the ask.
+func _get_others_bid(market: MarketProxy, key: PackedInt32Array, depth: float) -> int:
+	return market.get_instrument_bid_unit_price(key[0], key[1], proxy.player_id, depth,
+			proxy.trader_id)
 
 
 # The search for a quote on [param key] in [param searches], opened at [param now] with
