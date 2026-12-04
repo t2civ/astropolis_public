@@ -102,8 +102,9 @@ func get_market() -> MarketProxy:
 ## is the locus of [param delivery_market_id]. Cancels if [param quantity] is
 ## 0. Placing an order in a resource with no trade class (see
 ## [constant FacilityProxy.InventoryFlags.TRADABLE]) is a no-op. [param price], a
-## finite price above 0, is in the sim's own units, as [param quantity] is, which a
-## finite quantity of 0 or more must be (see [MarketProxy]). The
+## finite price above 0 unless the order cancels, is in the sim's own units, as
+## [param quantity] is, which a finite quantity of 0 or more must be (see
+## [MarketProxy]). The
 ## resulting position side (long/short) follows from matching; a trader may hold
 ## either side at any delivery locus and may flip. The current quarter is the
 ## near-immediate ("spot") case; later quarters are forward delivery, accepted

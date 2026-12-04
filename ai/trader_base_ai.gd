@@ -139,12 +139,14 @@ const STANDING_QUARTERS := 12
 ## cost less what its open shorts will earn (def key [code]credit_share[/code] overrides per
 ## posture).
 const CREDIT_SHARE := 0.5
-## Minimum order size in trade units; smaller wants are not quoted.
-const MIN_LOT := 1
 ## Re-quote a standing order when its price drifts beyond this fraction of its price.
 const PRICE_TOLERANCE := 0.005
 ## Re-quote a standing order when its desired quantity drifts beyond this fraction.
 const QTY_TOLERANCE := 0.1
+## How far below its own ask a trader's own bid stands, and its ask above its own bid, as a share of
+## the price: 2^-52, the least step a float can take, where a trader quotes to the cent
+## (TRADE_MODEL.md, "A trader crossing itself").
+const PRICE_STEP := 2.220446049250313e-16
 
 
 ## Trader-posture strategy definitions; index = [enum TraderStrategies] value.
@@ -167,9 +169,9 @@ static var trader_strategy_defs: Array[Dictionary] = [
 ## Per-resource strategy definitions; index = [enum ResourceStrategies] value. The switches
 ## [code]buy[/code] and [code]sell[/code] select the sides on which the trader contracts toward its
 ## facility's desired rate; an entry with neither trades nothing. Tuning keys:
-## [code]contract_horizons[/code] (see [constant CONTRACT_HORIZONS]), [code]min_lot[/code],
-## [code]price_tol[/code] and [code]qty_tol[/code]. A stockpile or a
-## shortage reaches the trader through the desired rate, which the facility's levels move.
+## [code]contract_horizons[/code] (see [constant CONTRACT_HORIZONS]), [code]price_tol[/code] and
+## [code]qty_tol[/code]. A stockpile or a shortage reaches the trader through the desired rate,
+## which the facility's levels move.
 static var resource_strategy_defs: Array[Dictionary] = [
 	{&"buy": true, &"sell": true}, # NEUTRAL
 	{}, # JUST_IN_TIME
@@ -201,7 +203,6 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 
 
 static var _table_n_rows := IVTableData.table_n_rows
-static var _trade_unit_multipliers := ThreadsafeGlobal.resource_trade_unit_multipliers
 ## Per-resource 0/1; trade_class == CYBER (orders route to the cyber market). Built once.
 static var _cyber_resource: PackedByteArray
 
@@ -387,8 +388,8 @@ func process_ai_interval(_delta: float) -> void:
 ## the market leaves its want unanswered (TRADE_MODEL.md, "The facility trader", the price), reading
 ## others' quotes at its own scale, past orders under [constant MarketProxy.SLIVER_SHARE] of its
 ## lot. No order is smaller than a lot, what its facility moves of the resource in an
-## [constant INTERVAL] ([method TraderProxy.get_interval_flow]), and no less than the def's
-## [code]min_lot[/code]. A two-sided posture, [param standing_quarters]
+## [constant INTERVAL] ([method TraderProxy.get_interval_flow]). A two-sided posture,
+## [param standing_quarters]
 ## more than none, also keeps a lot standing on the side its gap doesn't ask for in each quarter out
 ## to that many ahead, where the def trades that side (TRADE_MODEL.md, "Ports, as built").
 func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
@@ -412,7 +413,6 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	var contract_horizons: float = def.get(&"contract_horizons", CONTRACT_HORIZONS)
 	var horizon := _facility.time_horizon
 	var window := maxf(horizon * contract_horizons, 0.0)
-	var multiplier := _trade_unit_multipliers[resource_type]
 	var spare := maxf(-critical, 0.0) # the most its facility could spare
 	var use := _facility.get_inventory_use(resource_type)
 	var buffered := _facility.get_inventory_buffered(resource_type)
@@ -420,9 +420,8 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	# A lot is what its facility moves of the resource in an interval, so that its fills move what
 	# the facility trades and not prices alone (TRADE_MODEL.md, "What was tried", ports and the
 	# floor).
-	var min_lot_units: int = def.get(&"min_lot", MIN_LOT)
-	var lot := maxf(min_lot_units * multiplier, _round_to_units(TraderProxy.get_interval_flow(use,
-			_facility.get_inventory_production_rate(resource_type)), multiplier))
+	var lot := TraderProxy.get_interval_flow(use,
+			_facility.get_inventory_production_rate(resource_type))
 	# What can be traded now is read at its own scale, past orders too small to matter to it: a
 	# sliver's bid opened an ask for all a nation could spare at the sliver's price, and every other
 	# nation read that ask (TRADE_MODEL.md, "Price discovery").
@@ -506,21 +505,17 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			if reference_price > 0.0:
 				far_bid_flow_price = minf(far_bid_flow_price, reference_price)
 				far_ask_flow_price = maxf(far_ask_flow_price, reference_price)
-			# In whole cents a trade unit, as the book counted before.
-			var far_bid_ticks := floorf(far_bid_flow_price * multiplier)
-			var far_ask_ticks := maxf(maxf(ceilf(far_ask_flow_price * multiplier),
-					far_bid_ticks + 1.0), 1.0)
+			var far_ask_price := maxf(far_ask_flow_price, _get_price_above(far_bid_flow_price))
+			var far_bid_price := far_bid_flow_price
 			if far_ask:
-				far_bid_ticks = minf(far_bid_ticks, far_ask_ticks - 1.0)
-			if far_bid_ticks < 1.0:
-				far_bid = 0.0
+				far_bid_price = minf(far_bid_price, _get_price_below(far_ask_price))
 			_plan_keys.append(key)
 			_plan_asks.append(0.0)
 			_plan_bids.append(0.0)
 			_plan_standing_asks.append(far_ask)
 			_plan_standing_bids.append(far_bid)
-			_plan_ask_prices.append(far_ask_ticks / multiplier)
-			_plan_bid_prices.append(far_bid_ticks / multiplier)
+			_plan_ask_prices.append(far_ask_price)
+			_plan_bid_prices.append(far_bid_price)
 			_plan_defs.append(def)
 			_plan_lots.append(lot)
 			continue
@@ -586,12 +581,12 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			open = sooner_bid
 		var bid_open := open if open > 0.0 else bid_reservation
 		var ask_open := open if open > 0.0 else ask_reservation
-		var bid := maxf(_round_to_units(_get_wanted(desired_flows, curve_prices, bid_open * landed,
-				foreseen, step, must, buys, sells) - netted, multiplier), 0.0)
+		var bid := maxf(_get_wanted(desired_flows, curve_prices, bid_open * landed, foreseen, step,
+				must, buys, sells) - netted, 0.0)
 		var ask := 0.0
 		if !bid:
-			ask = maxf(-_round_to_units(_get_wanted(desired_flows, curve_prices, ask_open - leg,
-					foreseen, step, must, buys, sells) - netted, multiplier), 0.0)
+			ask = maxf(netted - _get_wanted(desired_flows, curve_prices, ask_open - leg, foreseen,
+					step, must, buys, sells), 0.0)
 		# A lot its facility's curve gives at no price on it is offered only back, as an exit: quoted
 		# at the curve's top, a price at which its facility still wouldn't give it, it was taken by a
 		# buyer whose curve takes at every price, and a dormant market's price doubled each round
@@ -614,9 +609,8 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 				standing_bid = lot
 				bid = 0.0
 		var time_span := maxf(opens_in + horizon, INTERVAL)
-		# Each price in whole cents a trade unit, as the book counted before.
-		var bid_ticks := 1.0
-		var ask_ticks := 1.0
+		var bid_price := 0.0 # none, where it bids nothing
+		var ask_price := 0.0
 		if bid:
 			var search := _get_search(_bid_searches, key, now, time_span, position_quantity, 1.0,
 					lot)
@@ -629,10 +623,9 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 				limit = _concede(search[2], reservation, (now - search[0]) / search[1])
 			if others_ask > 0.0 and others_ask <= reservation:
 				limit = maxf(limit, others_ask) # it is offered within what its facility would pay
-			bid_ticks = maxf(floorf(limit * multiplier), 1.0)
-			bid = maxf(_round_to_units(_get_wanted(desired_flows, curve_prices,
-					bid_ticks * landed / multiplier, foreseen, step, must, buys, sells) - netted,
-					multiplier), 0.0)
+			bid_price = limit
+			bid = maxf(_get_wanted(desired_flows, curve_prices, bid_price * landed, foreseen, step,
+					must, buys, sells) - netted, 0.0)
 		else:
 			_bid_searches.erase(key)
 		if ask:
@@ -647,10 +640,9 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 				limit = _concede(search[2], reservation, (now - search[0]) / search[1])
 			if others_bid > 0.0 and others_bid >= reservation:
 				limit = minf(limit, others_bid)
-			ask_ticks = maxf(ceilf(limit * multiplier), 1.0)
-			ask = maxf(-_round_to_units(_get_wanted(desired_flows, curve_prices,
-					ask_ticks / multiplier - leg, foreseen, step, must, buys, sells) - netted,
-					multiplier), 0.0)
+			ask_price = limit
+			ask = maxf(netted - _get_wanted(desired_flows, curve_prices, ask_price - leg, foreseen,
+					step, must, buys, sells), 0.0)
 		else:
 			_ask_searches.erase(key)
 		# Quoted off the reference alone, a market whose traders' gaps had closed held its last
@@ -660,23 +652,19 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# on the other side, every other interval where nothing stores the resource (TRADE_MODEL.md,
 		# "Ports, as built"). A standing quote stays clear of the trader's own on the other side,
 		# which wouldn't trade.
-		var standing_ask_ticks := maxf(ceilf(lot_ask_price * multiplier), 1.0)
-		var standing_bid_ticks := floorf(lot_bid_price * multiplier)
 		if standing_ask:
-			ask_ticks = maxf(standing_ask_ticks, (bid_ticks if bid else standing_bid_ticks) + 1.0)
+			ask_price = maxf(lot_ask_price, _get_price_above(bid_price if bid else lot_bid_price))
 		if standing_bid:
-			bid_ticks = standing_bid_ticks
+			bid_price = lot_bid_price
 			if ask or standing_ask:
-				bid_ticks = minf(bid_ticks, ask_ticks - 1.0)
-			if bid_ticks < 1.0:
-				standing_bid = 0.0
+				bid_price = minf(bid_price, _get_price_below(ask_price))
 		_plan_keys.append(key)
 		_plan_asks.append(ask)
 		_plan_bids.append(bid)
 		_plan_standing_asks.append(standing_ask)
 		_plan_standing_bids.append(standing_bid)
-		_plan_ask_prices.append(ask_ticks / multiplier)
-		_plan_bid_prices.append(bid_ticks / multiplier)
+		_plan_ask_prices.append(ask_price)
+		_plan_bid_prices.append(bid_price)
 		_plan_defs.append(def)
 		_plan_lots.append(lot)
 
@@ -709,11 +697,8 @@ func _bound_commitments(posture_def: Dictionary) -> void:
 	if standing_value > 0.0:
 		standing_share = clampf((room - bid_value) / standing_value, 0.0, 1.0)
 	for i in _plan_keys.size():
-		# In whole trade units, as the book counted before.
-		var multiplier := _trade_unit_multipliers[_plan_keys[i][0]]
-		_plan_bids[i] = floorf(roundf(_plan_bids[i] / multiplier) * share) * multiplier
-		_plan_standing_bids[i] = (floorf(roundf(_plan_standing_bids[i] / multiplier)
-				* standing_share) * multiplier)
+		_plan_bids[i] *= share
+		_plan_standing_bids[i] *= standing_share
 
 
 ## Places this interval's planned quotes, each side re-quoted only where it drifted past its def's
@@ -730,21 +715,17 @@ func _place_quotes() -> void:
 		_maintain_ask(key, _plan_asks[i] + _plan_standing_asks[i], _plan_ask_prices[i], min_lot,
 				price_tol, qty_tol)
 		var bid_quantity := _plan_bids[i] + _plan_standing_bids[i]
-		var multiplier := _trade_unit_multipliers[key[0]] # whole cents a trade unit, as before
-		var bid_ticks := roundf(_plan_bid_prices[i] * multiplier)
+		var bid_price := _plan_bid_prices[i]
 		var bid_price_tol := price_tol
 		if _asks.has(key):
 			# An ask kept within its tolerance can stand below the price planned for it, and a bid
 			# of its own at or above it would stand crossed with it, never matched (TRADE_MODEL.md,
 			# "A trader crossing itself").
 			var ask_price := _asks[key][1]
-			bid_ticks = minf(bid_ticks, roundf(ask_price * multiplier) - 1.0)
-			if bid_ticks < 1.0:
-				bid_quantity = 0.0
+			bid_price = minf(bid_price, _get_price_below(ask_price))
 			if _bids.has(key) and _bids[key][1] >= ask_price:
 				bid_price_tol = 0.0
-		_maintain_bid(key, bid_quantity, maxf(bid_ticks, 1.0) / multiplier, min_lot, bid_price_tol,
-				qty_tol)
+		_maintain_bid(key, bid_quantity, bid_price, min_lot, bid_price_tol, qty_tol)
 		_planned[key] = true
 	_cancel_unplanned()
 
@@ -809,8 +790,8 @@ func _set_bid(instrument: PackedInt32Array, quantity: float, price: float,
 # ****************************** INTERNAL LOGIC *******************************
 
 ## Brings our resting ask for [param instrument] in line with the desired quantity
-## and price under SET semantics: a want below [param min_lot] clears any resting
-## ask (the 0-set is sent only when memory holds one); otherwise posts if absent,
+## and price under SET semantics: a want of nothing or below [param min_lot] clears any
+## resting ask (the 0-set is sent only when memory holds one); otherwise posts if absent,
 ## or re-quotes on material divergence (see [method _is_quote_stale]). The delivery
 ## market is resolved per resource (see [method _delivery_market_id]).
 func _maintain_ask(instrument: PackedInt32Array,
@@ -836,12 +817,12 @@ func _maintain_bid(instrument: PackedInt32Array,
 
 ## True when our resting order in [param orders] ([member _asks] or [member _bids]) for
 ## [param instrument] is out of line with the desired quantity and price: one rests
-## against a want below [param min_lot], none rests for a real want, or the resting
-## order has drifted past the tolerances (see [method _needs_requote]).
+## against a want of nothing or below [param min_lot], none rests for a real want, or the
+## resting order has drifted past the tolerances (see [method _needs_requote]).
 func _is_quote_stale(orders: Dictionary[PackedInt32Array, PackedFloat64Array],
 		instrument: PackedInt32Array, want_quantity: float, want_price: float, min_lot: float,
 		price_tol: float, qty_tol: float) -> bool:
-	if want_quantity < min_lot:
+	if !(want_quantity > 0.0) or want_quantity < min_lot:
 		return orders.has(instrument)
 	if !orders.has(instrument):
 		return true
@@ -911,8 +892,8 @@ func _get_others_bid(market: MarketProxy, key: PackedInt32Array, depth: float) -
 
 # The search for a quote on [param key] in [param searches], opened at [param now] with
 # [param time_span] to run where none is open, or anew where the market answered the last quote
-# with a lot or more: [param side] is 1.0 for a bid, whose position a fill grows, and -1.0 for an
-# ask. Its start price is the caller's to set, 0.0 in a search just opened.
+# with a fill of a lot or more: [param side] is 1.0 for a bid, whose position a fill grows, and
+# -1.0 for an ask. Its start price is the caller's to set, 0.0 in a search just opened.
 func _get_search(searches: Dictionary[PackedInt32Array, PackedFloat64Array],
 		key: PackedInt32Array, now: float, time_span: float, position_quantity: float, side: float,
 		lot: float) -> PackedFloat64Array:
@@ -920,7 +901,7 @@ func _get_search(searches: Dictionary[PackedInt32Array, PackedFloat64Array],
 		var open_search := searches[key]
 		var filled := (position_quantity - open_search[3]) * side
 		open_search[3] = position_quantity # in-place write-back into the dict entry
-		if filled < lot:
+		if !(filled > 0.0 and filled >= lot):
 			return open_search
 	var search := PackedFloat64Array([now, time_span, 0.0, position_quantity])
 	searches[key] = search
@@ -933,9 +914,14 @@ static func _concede(start_price: float, reservation: float, share: float) -> fl
 	return start_price * pow(reservation / start_price, clampf(share, 0.0, 1.0))
 
 
-# [param quantity] in whole trade units of [param multiplier], as the book counted before.
-static func _round_to_units(quantity: float, multiplier: float) -> float:
-	return roundf(quantity / multiplier) * multiplier
+# The nearest price below [param price], where a trader's own bid stands clear of its own ask.
+static func _get_price_below(price: float) -> float:
+	return price * (1.0 - PRICE_STEP)
+
+
+# The nearest price above [param price], where a trader's own ask stands clear of its own bid.
+static func _get_price_above(price: float) -> float:
+	return price * (1.0 + PRICE_STEP)
 
 
 # The market purges old-quarter resting orders at rollover without echoes; drop
@@ -997,9 +983,9 @@ func _cancel_unplanned() -> void:
 	for key in _expired_keys: # duplicates fine; the has() checks make this idempotent
 		var market_id := _delivery_market_id(key[0])
 		if _asks.has(key):
-			_set_ask(key, 0.0, 1.0, market_id) # placeholder price: the proxy rejects price <= 0
+			_set_ask(key, 0.0, 0.0, market_id) # a cancel takes no price
 		if _bids.has(key):
-			_set_bid(key, 0.0, 1.0, market_id)
+			_set_bid(key, 0.0, 0.0, market_id)
 		_ask_searches.erase(key)
 		_bid_searches.erase(key)
 	_expired_keys.clear()
