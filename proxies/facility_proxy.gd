@@ -690,7 +690,10 @@ func is_inventory_research_share_held(resource_type: int) -> bool:
 
 ## Returns the prices, rising and in [method MarketProxy.get_price] units, that the desired flow's
 ## curve of [param resource_type] is given at (see [method get_inventory_desired_flow_curve]): half
-## the facility's own price, that price and twice it. NANs where the facility has no price at all;
+## the facility's price over its time horizon, that price and twice it. That price is its local
+## price (see [method get_inventory_local_price]) averaged in ratio over the horizon, as the curve
+## is, the price at which its trader values a contract, which delivers over weeks or quarters
+## (TRADE_MODEL.md, "The facility trader", the price). NANs where the facility has no price at all;
 ## empty for an index out of range.
 @abstract func get_inventory_curve_prices(resource_type: int) -> PackedFloat64Array
 

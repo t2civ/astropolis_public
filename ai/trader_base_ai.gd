@@ -431,7 +431,10 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	# them.
 	var end := maxf(now + window, Utils.get_time_at_ordinal_quarter(current_quarter + 1))
 	_windows[resource_type] = TraderProxy.get_foreseen_span(end - now, horizon)
-	var local_price := _facility.get_inventory_local_price(resource_type) * multiplier
+	# What a contract delivers comes from the next interval on, over weeks or quarters, so it is
+	# valued at its facility's price over its horizon, about which its curve is given, never at one
+	# interval's price (TRADE_MODEL.md, "The facility trader", the price).
+	var horizon_price := curve_prices[1] * multiplier
 	# What an ask comes to at its facility is what its leg to the border leaves of it, so the curve
 	# is read there, and an ask stands that much above what its facility would take (TRADE_MODEL.md,
 	# "The costs of movement, as built", the trader's accounting).
@@ -554,7 +557,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# buy-back is never held to its facility's; held instead to where its search opened, which
 		# reads the best quotes others stand at whatever their size, a short bought back all it owed
 		# at a sliver's price (TRADE_MODEL.md, "Where it stands", a nation's month of deep loss).
-		var own_price := maxf(local_price, OWN_PRICE_FLOOR * quarter_price)
+		var own_price := maxf(horizon_price, OWN_PRICE_FLOOR * quarter_price)
 		var lot_ask_price := _get_flow_price(desired_flows, curve_prices,
 				(netted - lot) * multiplier - step, foreseen, multiplier) + leg
 		var lot_bid_price := _get_flow_price(desired_flows, curve_prices,
