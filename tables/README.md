@@ -400,8 +400,8 @@ Categories for GUI sub-subpanel tabs in the Markets subpanel: Energy, Ores, Vola
 Fields:
 * `resource_class` GUI only. Sets the resource subtab under the markets tab.
 * `trade_class` Where a resource trades: its locus's market or the cyber market.
-* `trade_unit` Sets display unit in GUI. (May in the future affect trade mechanics.)   
-* `start_price` Estimated 2015 Earth price in USD per `trade_unit` at sim start (an integer derived from a float estimate, so small values round).
+* `trade_unit` The unit the GUI shows a resource's quantities and prices in, which `start_price` is given per and a facility's price ceiling is counted in; trade itself counts in the sim's own units.
+* `start_price` Estimated 2015 Earth price in USD per `trade_unit` at sim start.
 * `mass_err_mult` Mulitiplyer for surveys.tsv `mass_error`.
 
 Price targets for 2015 / 2025 / 2035 and their sources are kept in the development repository's `EARTH_CALIBRATION.md`.
