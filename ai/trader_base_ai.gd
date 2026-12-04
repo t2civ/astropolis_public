@@ -560,8 +560,8 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# more of that quarter's flow is worth, within the curve's range, not what its stock sets
 		# this week, which would buy months ahead of a passing shortage at the shortage's price. A
 		# position it closes trades at the market's price at least, the quarter's own, where trade
-		# of real size last moved, so that a buy-back is never held to its facility's (TRADE_MODEL.md,
-		# "Where it stands", a nation's month of deep loss).
+		# of real size last moved, so that a buy-back is never held to its facility's
+		# (TRADE_MODEL.md, "Where it stands", a nation's month of deep loss).
 		var own_price := maxf(horizon_price, OWN_PRICE_FLOOR * quarter_price)
 		var lot_ask_price := _get_flow_price(desired_flows, curve_prices,
 				(netted - lot) * multiplier - step, foreseen, multiplier) + leg
@@ -571,11 +571,11 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		var ask_reservation := own_price + leg if is_current else lot_ask_price
 		# A quote opens where others trade: at the market price, its last real trade, or a later
 		# quarter's own, held within the bid and ask at which other traders' orders there or in a
-		# sooner quarter come to a sliver of its lot, the prices a trade at its scale can be made at
-		# now; where nothing has traded, at those quotes, and where none stands, at its facility's
-		# price (TRADE_MODEL.md, "What was tried", the price moved only by fills). Each quarter wants what its facility's flow would be at
-		# the price its quote opens at, the quarter's own, so that a later quarter's price moves
-		# what it asks.
+		# sooner quarter come to a sliver of its lot, the prices a trade at its scale can be made
+		# at now; where nothing has traded, at those quotes, and where none stands, at its
+		# facility's price (TRADE_MODEL.md, "What was tried", the price moved only by fills). Each
+		# quarter wants what its facility's flow would be at the price its quote opens at, the
+		# quarter's own, so that a later quarter's price moves what it asks.
 		var open := float(quarter_price) if quarter_price > 0 else NAN
 		if sooner_ask and !(open <= sooner_ask):
 			open = sooner_ask

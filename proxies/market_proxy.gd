@@ -28,8 +28,8 @@ extends Proxy
 ## of any quarter, none where nothing has traded (TRADE_MODEL.md, "Price discovery"); [b]ask[/b] /
 ## [b]bid[/b] — the current-quarter top-of-book, 0 for an empty side. [member instruments] also
 ## carries each instrument's price and depth for every quarter, and [member price_index] what the
-## market's prices are worth against the game's start. What a locus's facilities buy and sell here is
-## their own, summed on [LocusProxy] (see [method Proxy.get_operations_bought_rate]).[br][br]
+## market's prices are worth against the game's start. What a locus's facilities buy and sell here
+## is their own, summed on [LocusProxy] (see [method Proxy.get_operations_bought_rate]).[br][br]
 ##
 ## What can be traded now is read at the reader's own scale: a quote's price is where the depth of
 ## other traders' orders reaches what the reader trades, so that an order too small to matter to it,
@@ -59,12 +59,12 @@ extends Proxy
 
 
 ## How many of each side's best orders an instrument's value holds (see [member instruments]): a
-## side whose first QUOTE_DEPTH orders but a reader's own come to less than it reads at reads as none
-## to it.
+## side whose first QUOTE_DEPTH orders but a reader's own come to less than it reads at reads as
+## none to it.
 const QUOTE_DEPTH := 16
-## A quantity under this share of the scale it is read at is a sliver: an order or a trade too small
-## to say, at that scale, what can be traded or where the resource moved. A reader's scale is what it
-## trades, a trader's what its facility moves in an interval
+## A quantity under this share of the scale it is read at is a sliver: an order or a trade too
+## small to say, at that scale, what can be traded or where the resource moved. A reader's scale is
+## what it trades, a trader's what its facility moves in an interval
 ## ([method TraderProxy.get_interval_flow]); the market price's is the size of the trades that carry
 ## the market's volume (TRADE_MODEL.md, "Price discovery").
 const SLIVER_SHARE := 0.01
@@ -88,10 +88,11 @@ var cyber_market: MarketProxy ## The one system-wide cyber market (self if this 
 ## Each instrument's price and depth, keyed by [resource_type, ordinal_quarter] (delivery at this
 ## market's locus), in trade units: the price, the market price for the current quarter and a later
 ## quarter's own (see [method get_instrument_unit_price]); then the best asks, lowest first, and the
-## best bids, highest first, [constant QUOTE_DEPTH] of each, each a price, a quantity and its trader's
-## id, 0, 0 and -1 past the last. An instrument is present while it has a resting order or a price of
-## its own. Server-set; read-only here. WARNING: resizable container maintained on the proxy thread —
-## access on the proxy thread only (directly or via the [code]get_instrument_*[/code] getters).
+## best bids, highest first, [constant QUOTE_DEPTH] of each, each a price, a quantity and its
+## trader's id, 0, 0 and -1 past the last. An instrument is present while it has a resting order or
+## a price of its own. Server-set; read-only here. WARNING: resizable container maintained on the
+## proxy thread — access on the proxy thread only (directly or via the
+## [code]get_instrument_*[/code] getters).
 var instruments: Dictionary[PackedInt32Array, PackedInt64Array]
 
 # ************************* VIRTUAL & IMPLEMENTATION **************************
@@ -161,8 +162,8 @@ func get_market() -> MarketProxy:
 
 
 ## Returns the bid in trade units at which [param depth] trade units of the instrument [param type]
-## at [param ordinal_quarter] could be sold, read as [method get_instrument_ask_unit_price] reads the
-## ask.
+## at [param ordinal_quarter] could be sold, read as [method get_instrument_ask_unit_price] reads
+## the ask.
 @abstract func get_instrument_bid_unit_price(type: int, ordinal_quarter: int, player_id := -1,
 		depth := 0.0, trader_id := -1) -> int
 

@@ -81,9 +81,9 @@ static func get_foreseen_span(ahead: float, horizon: float) -> float:
 
 ## Returns, in trade units of [param multiplier] sim units each, what a facility that uses
 ## [param use] and makes [param made] of a resource, rates in sim units, moves of it in an
-## [constant Proxy.INTERVAL]: its trader's lot before its strategy's floor, and the scale at which it
-## reads the market's quotes, where an order under [constant MarketProxy.SLIVER_SHARE] of it is a
-## sliver (TRADE_MODEL.md, "Price discovery").
+## [constant Proxy.INTERVAL]: its trader's lot before its strategy's floor, and the scale at which
+## it reads the market's quotes, where an order under [constant MarketProxy.SLIVER_SHARE] of it is
+## a sliver (TRADE_MODEL.md, "Price discovery").
 static func get_interval_flow(use: float, made: float, multiplier: float) -> float:
 	return maxf(maxf(use, made), 0.0) * INTERVAL / multiplier
 
