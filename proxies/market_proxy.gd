@@ -26,23 +26,20 @@ extends Proxy
 ##
 ## Published per-resource values: [b]price[/b] — the market price, the price of the last real trade
 ## of any quarter, none where nothing has traded (TRADE_MODEL.md, "Price discovery"); [b]ask[/b] /
-## [b]bid[/b] — the current-quarter top-of-book, 0 for an empty side. [member instruments] also
-## carries each instrument's price and depth for every quarter, and [member price_index] what the
-## market's prices are worth against the game's start. What a locus's facilities buy and sell here
-## is their own, summed on [LocusProxy] (see [method Proxy.get_operations_bought_rate]).[br][br]
+## [b]bid[/b] — the current-quarter top-of-book. [member instruments] also carries each
+## instrument's price and depth for every quarter, and [member price_index] what the market's prices
+## are worth against the game's start. What a locus's facilities buy and sell here is their own,
+## summed on [LocusProxy] (see [method Proxy.get_operations_bought_rate]).[br][br]
 ##
 ## What can be traded now is read at the reader's own scale: a quote's price is where the depth of
 ## other traders' orders reaches what the reader trades, so that an order too small to matter to it,
 ## under [constant SLIVER_SHARE] of its scale, passes, and many small orders count by their sum
-## ([method get_instrument_ask_unit_price]; TRADE_MODEL.md, "Price discovery").[br][br]
+## ([method get_instrument_ask_price]; TRADE_MODEL.md, "Price discovery").[br][br]
 ##
-## Prices and order quantities are integer "ticks": price in integer cents, the sim's money unit
-## ([code]IVUnits.USD[/code] is 100), per trade unit, quantity in integer "trade units"
-## ([code]trade_unit[/code] in [code]resources.tsv[/code]) — not the "sim units" used elsewhere
-## ([IVUnits]). Quantities need 64 bits — a quarter's flow of a large resource passes 2^31 trade
-## units — so hold them in [PackedInt64Array], never [PackedInt32Array]. A [code]get_*_price[/code]
-## getter returns sim units; "unit" in the name ([method get_unit_price]) returns the
-## market-internal trade-unit value. A stored 0 price means none, as NAN does in sim units.[br][br]
+## The market counts as the sim does, in its own units ([IVUnits]) and continuously: a quantity in
+## sim units, a price in the sim's money, cents ([code]IVUnits.USD[/code] is 100), a sim unit, with
+## no tick and no contract size (TRADE_MODEL.md, "Orders: bids and asks"). A getter returns NAN for
+## a price where there is none.[br][br]
 ##
 ## Under a sanction, a player reads the market as it can trade in it: its getters given the player's
 ## [param player_id] read the best orders it may take and the price at which each resource moved
@@ -86,14 +83,14 @@ var cyber_market: MarketProxy ## The one system-wide cyber market (self if this 
 # *****************************************************************************
 
 ## Each instrument's price and depth, keyed by [resource_type, ordinal_quarter] (delivery at this
-## market's locus), in trade units: the price, the market price for the current quarter and a later
-## quarter's own (see [method get_instrument_unit_price]); then the best asks, lowest first, and the
-## best bids, highest first, [constant QUOTE_DEPTH] of each, each a price, a quantity and its
+## market's locus): the price, the market price for the current quarter and a later quarter's own
+## (see [method get_instrument_price]), 0 where it has none; then the best asks, lowest first, and
+## the best bids, highest first, [constant QUOTE_DEPTH] of each, each a price, a quantity and its
 ## trader's id, 0, 0 and -1 past the last. An instrument is present while it has a resting order or
 ## a price of its own. Server-set; read-only here. WARNING: resizable container maintained on the
 ## proxy thread — access on the proxy thread only (directly or via the
 ## [code]get_instrument_*[/code] getters).
-var instruments: Dictionary[PackedInt32Array, PackedInt64Array]
+var instruments: Dictionary[PackedInt32Array, PackedFloat64Array]
 
 # ************************* VIRTUAL & IMPLEMENTATION **************************
 
@@ -113,70 +110,52 @@ func get_market() -> MarketProxy:
 
 # All threadsafe. Abstract here; the concrete proxy implements.
 
-## Returns the market price of [param type], the price of its last real trade, in sim units, or
-## NAN where none, as the player [param player_id] reads it (see the class doc).
+## Returns the market price of [param type], the price of its last real trade, or NAN where none,
+## as the player [param player_id] reads it (see the class doc).
 @abstract func get_price(type: int, player_id := -1) -> float
 
 
-## Returns the current ask price for [param type] in sim units, or 0.0 if no
-## current ask.
+## Returns the current ask price for [param type], or NAN if no current ask.
 @abstract func get_ask_price(type: int) -> float
 
 
-## Returns the current bid price for [param type] in sim units, or 0.0 if no
-## current bid.
+## Returns the current bid price for [param type], or NAN if no current bid.
 @abstract func get_bid_price(type: int) -> float
 
-
-## Returns the Market-internal unit market price for [param type], or 0 if none, as the player
-## [param player_id] reads it (see the class doc).
-@abstract func get_unit_price(type: int, player_id := -1) -> int
-
-
-## Returns the Market-internal ask unit price for [param type], or 0 if no
-## current ask.
-@abstract func get_ask_unit_price(type: int) -> int
-
-
-## Returns the Market-internal bid unit price for [param type], or 0 if no
-## current bid.
-@abstract func get_bid_unit_price(type: int) -> int
-
 # Call on proxy thread. Per-instrument reads onto [member instruments]; any quarter >= the current
-# one is a legitimate query (an absent instrument reads 0). Each reads as the player
+# one is a legitimate query (an absent instrument reads none). Each reads as the player
 # [param player_id] can trade (see the class doc).
 
-## Returns the ask in trade units at which [param depth] trade units of the instrument [param type]
-## at [param ordinal_quarter] could be bought: the price of the ask at which the asks, lowest first,
-## all but trader [param trader_id]'s, come to [param depth], so that a sliver at the top passes and
-## small asks count by their sum; 0 where the asks published come to less. With [param depth] 0, the
-## lowest ask but the trader's own.
-@abstract func get_instrument_ask_unit_price(type: int, ordinal_quarter: int, player_id := -1,
-		depth := 0.0, trader_id := -1) -> int
+## Returns the ask at which [param depth] of the instrument [param type] at [param ordinal_quarter]
+## could be bought: the price of the ask at which the asks, lowest first, all but trader
+## [param trader_id]'s, come to [param depth], so that a sliver at the top passes and small asks
+## count by their sum; NAN where the asks published come to less. With [param depth] 0, the lowest
+## ask but the trader's own.
+@abstract func get_instrument_ask_price(type: int, ordinal_quarter: int, player_id := -1,
+		depth := 0.0, trader_id := -1) -> float
 
 
-## Returns the quantity in trade units at the lowest resting ask for the
-## instrument [param type] at [param ordinal_quarter], or 0 if no resting ask.
-@abstract func get_instrument_ask_unit_quantity(type: int, ordinal_quarter: int,
-		player_id := -1) -> int
+## Returns the quantity at the lowest resting ask for the instrument [param type] at
+## [param ordinal_quarter], or 0.0 if no resting ask.
+@abstract func get_instrument_ask_quantity(type: int, ordinal_quarter: int,
+		player_id := -1) -> float
 
 
-## Returns the bid in trade units at which [param depth] trade units of the instrument [param type]
-## at [param ordinal_quarter] could be sold, read as [method get_instrument_ask_unit_price] reads
-## the ask.
-@abstract func get_instrument_bid_unit_price(type: int, ordinal_quarter: int, player_id := -1,
-		depth := 0.0, trader_id := -1) -> int
+## Returns the bid at which [param depth] of the instrument [param type] at [param ordinal_quarter]
+## could be sold, read as [method get_instrument_ask_price] reads the ask.
+@abstract func get_instrument_bid_price(type: int, ordinal_quarter: int, player_id := -1,
+		depth := 0.0, trader_id := -1) -> float
 
 
-## Returns the quantity in trade units at the highest resting bid for the
-## instrument [param type] at [param ordinal_quarter], or 0 if no resting bid.
-@abstract func get_instrument_bid_unit_quantity(type: int, ordinal_quarter: int,
-		player_id := -1) -> int
+## Returns the quantity at the highest resting bid for the instrument [param type] at
+## [param ordinal_quarter], or 0.0 if no resting bid.
+@abstract func get_instrument_bid_quantity(type: int, ordinal_quarter: int,
+		player_id := -1) -> float
 
 
-## Returns the price in trade units of the instrument [param type] at [param ordinal_quarter]:
-## for the current quarter [method get_unit_price], and for a later one its own last real trade, its
-## point on the forward curve, or where it has none the nearest sooner quarter's, or the market
-## price, as its book last changed. 0 where it has none, nor any order (TRADE_MODEL.md, "Price
-## discovery, as built").
-@abstract func get_instrument_unit_price(type: int, ordinal_quarter: int, player_id := -1) -> int
+## Returns the price of the instrument [param type] at [param ordinal_quarter]: for the current
+## quarter [method get_price], and for a later one its own last real trade, its point on the
+## forward curve, or where it has none the nearest sooner quarter's, or the market price, as its
+## book last changed. NAN where it has none, nor any order (TRADE_MODEL.md, "Price discovery, as
+## built").
+@abstract func get_instrument_price(type: int, ordinal_quarter: int, player_id := -1) -> float
