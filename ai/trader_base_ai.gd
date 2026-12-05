@@ -344,8 +344,9 @@ func ai_init() -> void:
 ## Each interval contracts every resource its facility flags
 ## [constant FacilityProxy.InventoryFlags.TRADABLE] toward the facility's desired rate, as its
 ## strategy's def directs, a two-sided posture quoting both sides of each one its facility deals in
-## (see [method _plan_resource]); cuts what it would bid to what its facility's credit allows (see
-## [method _bound_commitments]); then places the quotes and cancels any order resting outside them.
+## (see [method _plan_resource]); cuts the lots it would keep standing to what its facility's credit
+## allows (see [method _bound_commitments]); then places the quotes and cancels any order resting
+## outside them.
 func process_ai_interval(_delta: float) -> void:
 	const TRADABLE := FacilityProxy.InventoryFlags.TRADABLE
 	var market := proxy.market
