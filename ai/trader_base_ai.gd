@@ -388,10 +388,10 @@ func process_ai_interval(_delta: float) -> void:
 ## the market leaves its want unanswered (TRADE_MODEL.md, "The facility trader", the price), reading
 ## others' quotes at its own scale, past orders under [constant MarketProxy.SLIVER_SHARE] of its
 ## lot. No order is smaller than a lot, what its facility moves of the resource in an
-## [constant INTERVAL] ([method TraderProxy.get_interval_flow]). A two-sided posture,
-## [param standing_quarters]
-## more than none, also keeps a lot standing on the side its gap doesn't ask for in each quarter out
-## to that many ahead, where the def trades that side (TRADE_MODEL.md, "Ports, as built").
+## [constant INTERVAL] but no less than an amount that matters ([method TraderProxy.get_lot]). A
+## two-sided posture, [param standing_quarters] more than none, also keeps a lot standing on the
+## side its gap doesn't ask for in each quarter out to that many ahead, where the def trades that
+## side (TRADE_MODEL.md, "Ports, as built").
 func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		standing_quarters: int) -> void:
 	var standing := standing_quarters > 0
@@ -419,8 +419,9 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	var carried := _facility.get_inventory_carried(resource_type)
 	# A lot is what its facility moves of the resource in an interval, so that its fills move what
 	# the facility trades and not prices alone (TRADE_MODEL.md, "What was tried", ports and the
-	# floor).
-	var lot := TraderProxy.get_interval_flow(use,
+	# floor), and never dust, which priced nothing and moved prices with nothing behind them
+	# (TRADE_MODEL.md, "Where it stands", the book counted in the sim's own units).
+	var lot := TraderProxy.get_lot(resource_type, use,
 			_facility.get_inventory_production_rate(resource_type))
 	# What can be traded now is read at its own scale, past orders too small to matter to it: a
 	# sliver's bid opened an ask for all a nation could spare at the sliver's price, and every other

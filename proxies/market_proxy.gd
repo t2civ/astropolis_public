@@ -59,11 +59,10 @@ extends Proxy
 ## side whose first QUOTE_DEPTH orders but a reader's own come to less than it reads at reads as
 ## none to it.
 const QUOTE_DEPTH := 16
-## A quantity under this share of the scale it is read at is a sliver: an order or a trade too
-## small to say, at that scale, what can be traded or where the resource moved. A reader's scale is
-## what it trades, a trader's what its facility moves in an interval
-## ([method TraderProxy.get_interval_flow]); the market price's is the size of the trades that carry
-## the market's volume (TRADE_MODEL.md, "Price discovery").
+## A quantity under this share of the scale it is read at is a sliver: an order or a trade too small
+## to say, at that scale, what can be traded or where the resource moved. A reader's scale is what
+## it trades, a trader's its lot ([method TraderProxy.get_lot]); the market price's is the size of
+## the trades that carry the market's volume (TRADE_MODEL.md, "Price discovery").
 const SLIVER_SHARE := 0.01
 
 var market_id := -1  ## Index into [member ProxyBus.market_proxies].

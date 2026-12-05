@@ -401,7 +401,7 @@ Fields:
 * `resource_class` GUI only. Sets the resource subtab under the markets tab.
 * `trade_class` Where a resource trades: its locus's market or the cyber market.
 * `quantity_kind` What a quantity of the resource is: matter, energy, hours, compute, or mass or energy moved over a distance or held over a time. The GUI shows each kind in units of its own.
-* `trade_unit` The unit a facility's price ceiling is counted in.
+* `min_quantity` The least amount of the resource that matters at the smallest facility, a rough magnitude, in kilograms or the unit the cell gives (`0.1 h`). Less is dust, which no trader quotes or reads as a price.
 * `start_price` Estimated 2015 Earth price at sim start, in USD per tonne or in the unit the cell gives (`2722 USD/kg`).
 * `mass_err_mult` Mulitiplyer for surveys.tsv `mass_error`.
 

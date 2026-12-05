@@ -31,7 +31,6 @@ func _init() -> void:
 	print("USE_THREADS = %s" % USE_THREADS)
 	
 	IVStateManager.core_init_object_instantiated.connect(_on_init_object_instantiated)
-	IVGlobal.data_tables_postprocessed.connect(_on_data_tables_postprocessed)
 	IVStateManager.core_init_program_objects_instantiated.connect(_on_program_objects_instantiated)
 
 	# properties
@@ -143,12 +142,6 @@ func _on_table_initializer_instantiated(_table_initializer: IVTableInitializer) 
 	tables.strata_capacities = path_format % "strata_capacities"
 	tables.strata_modules = path_format % "strata_modules"
 	tables.strata_resources = path_format % "strata_resources"
-
-
-func _on_data_tables_postprocessed() -> void:
-	for trade_unit: StringName in IVTableData.db_tables[&"resources"][&"trade_unit"]:
-		# Add all trade_unit strings to unit_multipliers for subsequent direct access.
-		IVQConvert.include_compound_unit(trade_unit)
 
 
 func _on_program_objects_instantiated() -> void:
