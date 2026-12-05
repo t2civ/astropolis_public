@@ -149,6 +149,20 @@ enum TradeClasses {
 	TRADE_CLASS_CYBER, ## Traded at the solar-system-wide cyber market.
 }
 
+## What a resource's quantity is (the [code]quantity_kind[/code] column of
+## [code]resources.tsv[/code]): matter, or what is gone once it is not used. The GUI shows each
+## kind in units of its own.
+enum QuantityKinds {
+	QUANTITY_KIND_MASS, ## Matter, counted by mass.
+	QUANTITY_KIND_ENERGY, ## Energy, as electricity.
+	QUANTITY_KIND_TIME, ## Hours of work, service or habitation.
+	QUANTITY_KIND_COMPUTE, ## Operations of compute.
+	QUANTITY_KIND_MASS_DISTANCE, ## Mass moved over a distance, as freight.
+	QUANTITY_KIND_MASS_TIME, ## Mass held over a time, as storage space.
+	QUANTITY_KIND_ENERGY_DISTANCE, ## Energy moved over a distance, as transmission.
+	QUANTITY_KIND_ENERGY_TIME, ## Energy held over a time, as electricity storage.
+}
+
 ## Locus stratum that receives a resource's disposed-of surplus (the
 ## [code]disposal_sink[/code] column of [code]resources.tsv[/code]).
 enum DisposalSinks {

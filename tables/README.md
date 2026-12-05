@@ -362,7 +362,7 @@ Fields:
 * `operation_group` decides how the process code resolves the operation's run; see `operations.schema.md`. (Leave blank to safely disable.)
 * The driver lists (`driver_in_inventory` and its siblings) hold the energy an operation runs on and what that source becomes: in most cases an ELECTRICITY input, or a generator's fuel and its products. A generator lists its ELECTRICITY output in `out_inventory`. See General Notes, simplifications, and "Flow Fields" in `operations.schema.md`.
 * `dev_xxxx` fields correspond to total values that contribute to the major dev metrics: Energy, Manufacturing, Computation and Bioproduction.
-* `in_inventory`, `input_quantities`, `out_inventory` and `output_quantities` refer to the target resources: what the operation processes or produces. Quantities are specified in resource `trade_unit` (see [resources.tsv](#resourcestsv)) _per hour_.
+* `in_inventory`, `in_inventory_rates`, `out_inventory` and `out_inventory_rates` refer to the target resources: what the operation processes or produces, and how much an hour, in `t/h` or the unit an element gives (`operations.schema.md`, "Rate units").
 
 Notes:
 * Extractable resources in differentiated solids (which have variance > 0.0) are assumed to have a log-normal abundance distribution. In most cases, it's only the upper tail of that distribution that is economically accessible for extraction. We use a formula that combines abundance, variance, and a 'survey factor' to obtain a 'deposits' fraction (expressed as 0 - 100% in GUI). The deposits fraction determines extraction efficiency, which is the total extracted resource divided by input energy. Ongoing extraction reduces both abundance and variance, reducing deposits much faster than reducing abundance alone. This can be countered, albeit with diminishing returns, by increasing 'survey factor'. In most cases, the economical usefulness of a resource will be exhausted long before the resource abundance reaches zero.
@@ -400,8 +400,9 @@ Categories for GUI sub-subpanel tabs in the Markets subpanel: Energy, Ores, Vola
 Fields:
 * `resource_class` GUI only. Sets the resource subtab under the markets tab.
 * `trade_class` Where a resource trades: its locus's market or the cyber market.
-* `trade_unit` The unit the GUI shows a resource's quantities and prices in, which `start_price` is given per and a facility's price ceiling is counted in; trade itself counts in the sim's own units.
-* `start_price` Estimated 2015 Earth price in USD per `trade_unit` at sim start.
+* `quantity_kind` What a quantity of the resource is: matter, energy, hours, compute, or mass or energy moved over a distance or held over a time. The GUI shows each kind in units of its own.
+* `trade_unit` The unit a facility's price ceiling is counted in.
+* `start_price` Estimated 2015 Earth price at sim start, in USD per tonne or in the unit the cell gives (`2722 USD/kg`).
 * `mass_err_mult` Mulitiplyer for surveys.tsv `mass_error`.
 
 Price targets for 2015 / 2025 / 2035 and their sources are kept in the development repository's `EARTH_CALIBRATION.md`.

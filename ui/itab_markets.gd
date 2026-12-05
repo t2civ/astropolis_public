@@ -18,7 +18,9 @@ extends MarginContainer
 ## levels as a percent of one time horizon's outflow, and the share of the horizon's wanted trade
 ## it has contracted. A locus with one facility shows as that facility. A facility lists the
 ## resources it deals in or holds; an aggregate, those any of its facilities deal in. Unfolding a
-## resource lists its quarters: forward prices and what is contracted for each. Header tooltips
+## resource lists its quarters: forward prices and what is contracted for each. Each resource
+## reads in a unit of its own, named in its title: the one at which its market's price, or its
+## local price where it has none, reads from 1.00 to 999 dollars ([ResourceUnits]). Header tooltips
 ## define the columns.[br][br]
 ##
 ## The desired rate is read at the locus market's price, which stands at its seed where nothing
@@ -186,12 +188,11 @@ var _suppress_tab_listener := true
 var _db_tables := IVTableData.db_tables
 var _resource_names: Array[StringName] = _db_tables[&"resources"][&"name"]
 var _trade_classes: Array[int] = _db_tables[&"resources"][&"trade_class"]
-var _trade_units: Array[StringName] = _db_tables[&"resources"][&"trade_unit"]
+var _quantity_kinds: Array[int] = _db_tables[&"resources"][&"quantity_kind"]
 var _resource_resource_classes: Array[int] = _db_tables[&"resources"][&"resource_class"]
 var _resource_classes_resources: Array[PackedInt32Array] = (
 		Utils.invert_many_to_one_indexing_to_packed(_resource_resource_classes,
 		IVTableData.table_n_rows[&"resource_classes"]))
-var _trade_unit_multipliers := ThreadsafeGlobal.resource_trade_unit_multipliers
 var _times: Array = IVGlobal.times
 
 # Blank icon used as the fold-arrow override for a resource with no quarters; keeps the
@@ -628,11 +629,18 @@ func _get_columns(kind: int, shown_view: int) -> Array[int]:
 
 
 func _set_group(group: MarketsGroup, row: RowData, columns: Array[int], horizon: float) -> void:
+	# The row reads in the unit at which its market's price, or its local price where it has none,
+	# reads from 1.00 to 999 dollars.
+	var kind := _quantity_kinds[row.resource_type]
+	var step := ResourceUnits.get_step(kind, row.price if row.price > 0.0 else row.local_price)
+	var multiplier := ResourceUnits.get_multiplier(kind, step)
+	var symbol := ResourceUnits.get_symbol(kind, step)
+	var unit := " " + symbol if symbol else ""
 	var cells := PackedStringArray()
 	var tooltips := PackedStringArray()
 	var tones := PackedByteArray()
 	for column in columns:
-		var cell := _get_row_cell(column, row, horizon)
+		var cell := _get_row_cell(column, row, horizon, multiplier, unit)
 		var text: String = cell[0]
 		var tooltip: String = cell[1]
 		var tone: int = cell[2]
@@ -645,7 +653,7 @@ func _set_group(group: MarketsGroup, row: RowData, columns: Array[int], horizon:
 		var quarter_tooltips := PackedStringArray()
 		var quarter_tones := PackedByteArray()
 		for column in columns:
-			var cell := _get_quarter_cell(column, row, quarter)
+			var cell := _get_quarter_cell(column, quarter, multiplier, unit)
 			var text: String = cell[0]
 			var tooltip: String = cell[1]
 			quarter_cells.append(text)
@@ -656,20 +664,19 @@ func _set_group(group: MarketsGroup, row: RowData, columns: Array[int], horizon:
 			label += "  ›H"
 		quarter_rows.append([label, quarter_cells, quarter_tooltips, quarter_tones])
 	var memory_key := "MKT_" + _resource_names[row.resource_type]
-	group.set_group(memory_key, _get_row_title(row.resource_type), cells, tooltips, tones,
+	group.set_group(memory_key, _get_row_title(row.resource_type, symbol), cells, tooltips, tones,
 			quarter_rows)
 
 
-# A resource row's cell in [param column], as [text, tooltip, tone].
-func _get_row_cell(column: int, row: RowData, horizon: float) -> Array:
-	var resource_type := row.resource_type
-	var multiplier := _trade_unit_multipliers[resource_type]
-	var unit := _get_unit_text(resource_type)
+# A resource row's cell in [param column], as [text, tooltip, tone], in a row unit of
+# [param multiplier] sim units, [param unit] its symbol after a space.
+func _get_row_cell(column: int, row: RowData, horizon: float, multiplier: float, unit: String
+		) -> Array:
 	var horizon_need := (row.use + row.sold_rate) * horizon
 	match column:
 		COLUMN_LOCAL:
-			return [_format_price(row.local_price * multiplier), _get_local_tooltip(row, unit),
-					TONE_NORMAL]
+			return [_format_price(row.local_price * multiplier),
+					_get_local_tooltip(row, multiplier, unit), TONE_NORMAL]
 		COLUMN_PRICE:
 			if !row.tradable:
 				return [NOT_APPLICABLE, "Not traded: it can't be carried.", TONE_NORMAL]
@@ -742,10 +749,9 @@ func _get_row_cell(column: int, row: RowData, horizon: float) -> Array:
 	return ["", "", TONE_NORMAL]
 
 
-# A quarter row's cell in [param column], as [text, tooltip].
-func _get_quarter_cell(column: int, row: RowData, quarter: QuarterData) -> Array:
-	var multiplier := _trade_unit_multipliers[row.resource_type]
-	var unit := _get_unit_text(row.resource_type)
+# A quarter row's cell in [param column], as [text, tooltip], in its resource row's unit.
+func _get_quarter_cell(column: int, quarter: QuarterData, multiplier: float, unit: String
+		) -> Array:
 	match column:
 		COLUMN_LOCAL, COLUMN_PRICE:
 			return [_format_price(quarter.price * multiplier),
@@ -768,8 +774,7 @@ func _get_quarter_cell(column: int, row: RowData, quarter: QuarterData) -> Array
 	return ["", ""]
 
 
-func _get_local_tooltip(row: RowData, unit: String) -> String:
-	var multiplier := _trade_unit_multipliers[row.resource_type]
+func _get_local_tooltip(row: RowData, multiplier: float, unit: String) -> String:
 	var lines := PackedStringArray()
 	if !row.tradable:
 		lines.append("Not traded: it can't be carried.")
@@ -806,17 +811,9 @@ func _get_market_count_text(market_count: float) -> String:
 	return "%d facilities deal in it." % n_facilities
 
 
-func _get_row_title(resource_type: int) -> String:
+func _get_row_title(resource_type: int, symbol: String) -> String:
 	var title := tr(_resource_names[resource_type])
-	var trade_unit := _trade_units[resource_type]
-	if trade_unit == &"1":
-		return title
-	return "%s (%s)" % [title, trade_unit]
-
-
-func _get_unit_text(resource_type: int) -> String:
-	var trade_unit := _trade_units[resource_type]
-	return "" if trade_unit == &"1" else " " + trade_unit
+	return "%s (%s)" % [title, symbol] if symbol else title
 
 
 # Stock or a level as a share of one horizon's outflow: INF where nothing flows out of a stock
@@ -827,14 +824,15 @@ func _get_cover_share(quantity: float, horizon_need: float) -> float:
 	return INF if quantity > 0.0 else NAN
 
 
-# Formats [param price], money per trade unit, in dollars.
+# Formats [param price], money per row unit, in dollars.
 func _format_price(price: float) -> String:
 	if !(price > 0.0):
 		return NO_VALUE
 	return IVQFormat.metric_number(price / IVUnits.USD)
 
 
-# Formats [param rate], in sim units per second, as trade units per day.
+# Formats [param rate], in sim units per second, as row units of [param multiplier] sim units per
+# day.
 func _format_rate(rate: float, multiplier: float, is_signed := false) -> String:
 	return _format_per_day(rate * IVUnits.DAY / multiplier, is_signed)
 
@@ -846,7 +844,7 @@ func _format_per_day(per_day: float, is_signed := false) -> String:
 	return "+" + text if is_signed and per_day > 0.0 else text
 
 
-# Formats [param quantity], in sim units, in trade units.
+# Formats [param quantity], in sim units, in row units of [param multiplier] sim units.
 func _format_quantity(quantity: float, multiplier: float, unit: String) -> String:
 	return _format_amount(quantity / multiplier, unit)
 
@@ -870,8 +868,8 @@ func _format_spread(bid_price: float, ask_price: float) -> String:
 	return IVQFormat.number(200.0 * (ask_price - bid_price) / (ask_price + bid_price), 2)
 
 
-# Formats [param bid_price] and [param ask_price], in sim units, per trade unit of
-# [param multiplier].
+# Formats [param bid_price] and [param ask_price], in sim units, per row unit of
+# [param multiplier] sim units.
 func _format_book(bid_price: float, ask_price: float, multiplier: float) -> String:
 	return "Bid %s / ask %s" % [_format_price(bid_price * multiplier),
 			_format_price(ask_price * multiplier)]
