@@ -135,9 +135,9 @@ const CONTRACT_HORIZONS := 12.0
 ## [constant TraderProxy.MAX_FORWARD_QUARTERS]: three years, so that a transport contracting a
 ## resupply a voyage ahead finds a lot to take.
 const STANDING_QUARTERS := 12
-## Share of its facility's credit a trader may commit: what its open longs and resting bids will
-## cost less what its open shorts will earn (def key [code]credit_share[/code] overrides per
-## posture).
+## Share of its facility's credit a trader may commit past its facility's own flow, in the lots a
+## two-sided posture keeps standing: what its open longs and resting bids will cost less what its
+## open shorts will earn (def key [code]credit_share[/code] overrides per posture).
 const CREDIT_SHARE := 0.5
 ## Re-quote a standing order when its price drifts beyond this fraction of its price.
 const PRICE_TOLERANCE := 0.005
@@ -670,11 +670,12 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		_plan_lots.append(lot)
 
 
-## Cuts this interval's planned bids in proportion so that what the trader commits, its open
-## positions net (longs to pay less shorts to be paid) and the bids, stays within its posture's
+## Cuts this interval's planned standing bids, the lots a two-sided posture keeps standing past what
+## its facility's gaps ask for, in proportion so that what the trader commits, its open positions
+## net (longs to pay less shorts to be paid) and the bids, stays within its posture's
 ## [code]credit_share[/code] of its facility's credit (see [member FacilityProxy.credit]). The bids
-## its gaps ask for come first; the standing bids of a two-sided posture take what room they
-## leave.
+## its gaps ask for are never cut: they are its facility's own flow, which its budgets bound
+## (FINANCIAL_MODEL.md, "Credit"; TRADE_MODEL.md, "The facility trader", bounds).
 func _bound_commitments(posture_def: Dictionary) -> void:
 	var payable := 0.0
 	for key in _positions_by_instrument:
@@ -685,20 +686,14 @@ func _bound_commitments(posture_def: Dictionary) -> void:
 	for i in _plan_keys.size():
 		bid_value += _plan_bids[i] * _plan_bid_prices[i]
 		standing_value += _plan_standing_bids[i] * _plan_bid_prices[i]
-	if !(bid_value + standing_value > 0.0):
+	if !(standing_value > 0.0):
 		return
 	var credit_share: float = posture_def.get(&"credit_share", CREDIT_SHARE)
-	var room := credit_share * _facility.credit - payable
-	if bid_value + standing_value <= room:
+	var room := credit_share * _facility.credit - payable - bid_value
+	if standing_value <= room:
 		return
-	var share := 1.0
-	if bid_value > 0.0:
-		share = clampf(room / bid_value, 0.0, 1.0)
-	var standing_share := 1.0
-	if standing_value > 0.0:
-		standing_share = clampf((room - bid_value) / standing_value, 0.0, 1.0)
+	var standing_share := clampf(room / standing_value, 0.0, 1.0)
 	for i in _plan_keys.size():
-		_plan_bids[i] *= share
 		_plan_standing_bids[i] *= standing_share
 
 
