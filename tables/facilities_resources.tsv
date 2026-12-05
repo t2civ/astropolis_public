@@ -95,6 +95,6 @@ BIOWASTE	6.01e5,6.68e4	1.01e5,1.12e4	1.71e6,1.9e5	9.87e5,1.06e5	5.26e5,5.84e4	4.
 @DATA_UNIT=t																		
 @TRANSPOSE																		
 # (reserve, for_sale)																		
-# in trade_unit from resources.tsv																		
+# in tonnes where a cell writes no unit																		
 # transposed on import to:																		
 # table[facility_type][resource_type]																		
