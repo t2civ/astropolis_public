@@ -89,9 +89,9 @@ static func get_interval_flow(use: float, made: float) -> float:
 ## [param made] of it: what its facility moves of it in an interval ([method get_interval_flow]),
 ## but never less than the least amount of it that matters at the smallest facility
 ## ([code]min_quantity[/code] in [code]resources.tsv[/code]), so that dust is neither quoted nor read
-## as a price. No order is smaller, and it is the scale at which the trader reads the market's
-## quotes, where an order under [constant MarketProxy.SLIVER_SHARE] of it is a sliver
-## (TRADE_MODEL.md, "Lots", and "Price discovery"). Any thread.
+## as a price. A port's trader places no order smaller, and it is the scale at which any
+## trader reads the market's quotes, where an order under [constant MarketProxy.SLIVER_SHARE] of it
+## is a sliver (TRADE_MODEL.md, "Lots", and "Price discovery"). Any thread.
 static func get_lot(resource_type: int, use: float, made: float) -> float:
 	return maxf(get_interval_flow(use, made), ThreadsafeGlobal.resource_min_quantities[resource_type])
 
