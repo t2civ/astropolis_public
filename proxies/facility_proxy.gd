@@ -689,6 +689,14 @@ func is_inventory_research_share_held(resource_type: int) -> bool:
 @abstract func get_inventory_desired_flow_curve(resource_type: int) -> PackedFloat64Array
 
 
+## Returns the flow in the desired rate of [param resource_type] as the facility's last interval
+## found it: [method get_inventory_desired_flow_curve] before it is smoothed over the time horizon,
+## at the same prices. What the facility wants now, which a trader reads for the quarter delivering
+## now (TRADE_MODEL.md, "The facility trader", the window). NANs where the facility has no price at
+## all; empty for an index out of range.
+@abstract func get_inventory_spot_flow_curve(resource_type: int) -> PackedFloat64Array
+
+
 ## Returns the prices, rising and in [method MarketProxy.get_price] units, that the desired flow's
 ## curve of [param resource_type] is given at (see [method get_inventory_desired_flow_curve]): half
 ## the facility's price over its time horizon or, lower, what it would pay for a unit at its market

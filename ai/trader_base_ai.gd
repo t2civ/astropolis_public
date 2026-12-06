@@ -407,6 +407,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		return
 	var critical_step := _facility.get_inventory_critical_step(resource_type)
 	var desired_flows := _facility.get_inventory_desired_flow_curve(resource_type)
+	var spot_flows := _facility.get_inventory_spot_flow_curve(resource_type)
 	# The market price, its last real trade of any quarter, NAN where none, among the traders this
 	# one may deal with.
 	var reference_price := market.get_price(resource_type, proxy.player_id)
@@ -472,7 +473,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		var opens_in := start - now # until the quarter's delivery begins; nothing in the current
 		# A buyer takes all it contracted, and a need contracted at once for a year held a spike
 		# of a month's use for all of it. What a quarter holds counts as far as its facility
-		# foresees it, but what it holds as it opens delivers evenly over the quarter, so what is
+		# foresees it, but a quarter's position delivers evenly over the quarter's rest, so what is
 		# delivering now counts whole, and the next quarter comes to its whole over the quarter
 		# before it opens: counted as far as foreseen, the current quarter's contract delivered a
 		# third less than its facility wanted as the quarter opened (TRADE_MODEL.md, "Where it
@@ -539,6 +540,11 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			var own := market.get_instrument_price(resource_type, key[1], proxy.player_id)
 			if own > 0.0:
 				quarter_price = own
+		# The quarter delivering now is bought from what its facility wants now, a later one from that
+		# want moved over its horizon, so that a passing want is not contracted for a year: bought
+		# from the want moved over the horizon, what is delivering now came a horizon behind it, half
+		# a year at a station (TRADE_MODEL.md, "Where it stands", the far goods' loops inventoried).
+		var flows := spot_flows if is_current else desired_flows
 		var position: PackedFloat64Array = _positions_by_instrument.get(key, PackedFloat64Array())
 		var position_quantity := position[0] if position else 0.0
 		# What the buffer holds is its facility's, to come into its stock or to go out for what is
@@ -575,9 +581,9 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		var own_price := horizon_price
 		if quarter_price > 0.0:
 			own_price = maxf(own_price, OWN_PRICE_FLOOR * quarter_price)
-		var lot_ask_price := _get_flow_price(desired_flows, curve_prices, netted - lot - step,
+		var lot_ask_price := _get_flow_price(flows, curve_prices, netted - lot - step,
 				foreseen) + leg
-		var lot_bid_price := _get_flow_price(desired_flows, curve_prices, netted + lot - step,
+		var lot_bid_price := _get_flow_price(flows, curve_prices, netted + lot - step,
 				foreseen) / landed
 		var bid_reservation := own_price / landed if is_current else lot_bid_price
 		var ask_reservation := own_price + leg if is_current else lot_ask_price
@@ -595,17 +601,17 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			open = sooner_bid
 		var bid_open := open if open > 0.0 else bid_reservation
 		var ask_open := open if open > 0.0 else ask_reservation
-		var bid := maxf(_get_wanted(desired_flows, curve_prices, bid_open * landed, foreseen, step,
+		var bid := maxf(_get_wanted(flows, curve_prices, bid_open * landed, foreseen, step,
 				must, buys, sells) - netted, 0.0)
 		var ask := 0.0
 		if !bid:
-			ask = maxf(netted - _get_wanted(desired_flows, curve_prices, ask_open - leg, foreseen,
+			ask = maxf(netted - _get_wanted(flows, curve_prices, ask_open - leg, foreseen,
 					step, must, buys, sells), 0.0)
 		# A lot its facility's curve gives at no price on it is offered only back, as an exit: quoted
 		# at the curve's top, a price at which its facility still wouldn't give it, it was taken by a
 		# buyer whose curve takes at every price, and a dormant market's price doubled each round
 		# (TRADE_MODEL.md, "Where it stands", a dormant market's price).
-		var lot_given := _is_given_on_curve(desired_flows, netted - lot - step, foreseen)
+		var lot_given := _is_given_on_curve(flows, netted - lot - step, foreseen)
 		if !(lot_given or is_current or position_quantity > 0.0):
 			ask = 0.0
 		var standing_ask := 0.0
@@ -644,7 +650,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			if others_ask > 0.0 and others_ask <= reservation:
 				limit = others_ask
 			bid_price = limit
-			bid = maxf(_get_wanted(desired_flows, curve_prices, bid_price * landed, foreseen, step,
+			bid = maxf(_get_wanted(flows, curve_prices, bid_price * landed, foreseen, step,
 					must, buys, sells) - netted, 0.0)
 		else:
 			_bid_searches.erase(key)
@@ -661,7 +667,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			if others_bid > 0.0 and others_bid >= reservation:
 				limit = others_bid # taken at its price, as a bid takes what is offered
 			ask_price = limit
-			ask = maxf(netted - _get_wanted(desired_flows, curve_prices, ask_price - leg, foreseen,
+			ask = maxf(netted - _get_wanted(flows, curve_prices, ask_price - leg, foreseen,
 					step, must, buys, sells), 0.0)
 		else:
 			_ask_searches.erase(key)
