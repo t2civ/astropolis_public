@@ -571,8 +571,9 @@ func get_credit_reading(reading: int) -> float:
 
 
 ## Returns the rate at which this facility's stock gave [param resource_type] to its transit
-## buffer over its last interval: what the step drew for what is owed at the market's bid, and the
-## surplus taken off for what is contracted to go out; the trade flow out.
+## buffer over its last interval: what the step drew for what is owed, worth what it was sold at and
+## the bond its default would forfeit, and the surplus taken off for what is contracted to go out;
+## the trade flow out.
 @abstract func get_inventory_trade_out_rate(resource_type: int) -> float
 
 
@@ -690,9 +691,10 @@ func is_inventory_research_share_held(resource_type: int) -> bool:
 
 ## Returns the prices, rising and in [method MarketProxy.get_price] units, that the desired flow's
 ## curve of [param resource_type] is given at (see [method get_inventory_desired_flow_curve]): half
-## the facility's price over its time horizon, that price and twice it. That price is its local
-## price (see [method get_inventory_local_price]) averaged in ratio over the horizon, as the curve
-## is, the price at which its trader values a contract, which delivers over weeks or quarters
+## the facility's price over its time horizon or, lower, what it would pay for a unit at its market
+## now, then that price and twice it. That price is its local price (see
+## [method get_inventory_local_price]) averaged in ratio over the horizon, as the curve is, the
+## price at which its trader values a contract, which delivers over weeks or quarters
 ## (TRADE_MODEL.md, "The facility trader", the price). NANs where the facility has no price at all;
 ## empty for an index out of range.
 @abstract func get_inventory_curve_prices(resource_type: int) -> PackedFloat64Array
