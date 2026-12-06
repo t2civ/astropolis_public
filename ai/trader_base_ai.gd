@@ -232,7 +232,7 @@ var _bids: Dictionary[PackedInt32Array, PackedFloat64Array] = {}
 
 ## The searches for a buyer for what this trader would sell, keyed like [member _asks]: when its
 ## want opened or the market last answered it, the time it gives itself to find one, the price it
-## started from, and its position as it last quoted (see [method _plan_resource]).
+## started from, and what its order left resting as it last quoted (see [method _plan_resource]).
 var _ask_searches: Dictionary[PackedInt32Array, PackedFloat64Array] = {}
 
 ## The searches for a seller of what this trader would buy, as [member _ask_searches].
@@ -631,8 +631,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		var bid_price := 0.0 # none, where it bids nothing
 		var ask_price := 0.0
 		if bid:
-			var search := _get_search(_bid_searches, key, now, time_span, position_quantity, 1.0,
-					lot)
+			var search := _get_search(_bid_searches, key, now, time_span, lot, _bids)
 			var reservation := bid_reservation
 			search[2] = minf(search[2], bid_open) if search[2] else bid_open
 			if position_quantity < 0.0 and quarter_price > 0.0:
@@ -640,22 +639,21 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			var limit := reservation
 			if reservation > search[2]:
 				limit = _concede(search[2], reservation, (now - search[0]) / search[1])
-			# What is offered within what its facility would pay it takes at the offer's price, and
-			# wants there what its facility's curve wants there. Quoted above an offer, at where its
-			# search had conceded to, it wanted what the curve wanted at that price, which fell under a
-			# lot: nothing was bid, nothing answered, and its search ran on to its facility's own price,
-			# where the curve wants only what the facility already gets (TRADE_MODEL.md, "Where it
-			# stands", what a facility can't get bought, traced).
+			# What is offered within what its facility would pay lifts the bid to the offer's price, to
+			# take it, and wants there what its facility's curve wants there; it never lowers the bid
+			# below where its search stands, since an offer below it fills at the offer's own price.
+			# Quoted at the offer's price wherever its search stood, a bid missed the offer wherever it
+			# moved before the bid came and stood under it until its trader's next interval
+			# (TRADE_MODEL.md, "Where it stands", a bid under an ask within its reservation).
 			if others_ask > 0.0 and others_ask <= reservation:
-				limit = others_ask
+				limit = maxf(limit, others_ask)
 			bid_price = limit
 			bid = maxf(_get_wanted(flows, curve_prices, bid_price * landed, foreseen, step,
 					must, buys, sells) - netted, 0.0)
 		else:
 			_bid_searches.erase(key)
 		if ask:
-			var search := _get_search(_ask_searches, key, now, time_span, position_quantity, -1.0,
-					lot)
+			var search := _get_search(_ask_searches, key, now, time_span, lot, _asks)
 			var reservation := ask_reservation
 			search[2] = maxf(search[2], ask_open)
 			if position_quantity > 0.0 and quarter_price > 0.0:
@@ -664,7 +662,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			if reservation < search[2]:
 				limit = _concede(search[2], reservation, (now - search[0]) / search[1])
 			if others_bid > 0.0 and others_bid >= reservation:
-				limit = others_bid # taken at its price, as a bid takes what is offered
+				limit = minf(limit, others_bid) # taken as a bid takes what is offered
 			ask_price = limit
 			ask = maxf(netted - _get_wanted(flows, curve_prices, ask_price - leg, foreseen,
 					step, must, buys, sells), 0.0)
@@ -746,6 +744,7 @@ func _place_quotes() -> void:
 			if _bids.has(key) and _bids[key][1] >= ask_price:
 				bid_price_tol = 0.0
 		_maintain_bid(key, bid_quantity, bid_price, min_lot, bid_price_tol, qty_tol)
+		_mark_searches(key)
 		_planned[key] = true
 	_cancel_unplanned()
 
@@ -911,21 +910,36 @@ func _get_others_bid(market: MarketProxy, key: PackedInt32Array, depth: float) -
 
 
 # The search for a quote on [param key] in [param searches], opened at [param now] with
-# [param time_span] to run where none is open, or anew where the market answered the last quote
-# with a fill of a lot or more: [param side] is 1.0 for a bid, whose position a fill grows, and
-# -1.0 for an ask. Its start price is the caller's to set, 0.0 in a search just opened.
+# [param time_span] to run where none is open, or anew where the market answered the last quote:
+# filled a lot or more of it, or all of it, so that no order of it rests in [param orders]
+# ([member _bids] or [member _asks]). Its start price is the caller's to set, 0.0 in a search just
+# opened.
 func _get_search(searches: Dictionary[PackedInt32Array, PackedFloat64Array],
-		key: PackedInt32Array, now: float, time_span: float, position_quantity: float, side: float,
-		lot: float) -> PackedFloat64Array:
+		key: PackedInt32Array, now: float, time_span: float, lot: float,
+		orders: Dictionary[PackedInt32Array, PackedFloat64Array]) -> PackedFloat64Array:
 	if searches.has(key):
 		var open_search := searches[key]
-		var filled := (position_quantity - open_search[3]) * side
-		open_search[3] = position_quantity # in-place write-back into the dict entry
-		if !(filled > 0.0 and filled >= lot):
+		# What the market filled of the order the quote left resting: read off the position, it was
+		# netted of what settlement delivered, and a buyer topping up what was delivered each week
+		# was never answered while its search conceded on past the offers that filled it.
+		var resting := orders[key][0] if orders.has(key) else 0.0
+		var filled := open_search[3] - resting
+		if !(filled > 0.0 and (filled >= lot or !(resting > 0.0))):
 			return open_search
-	var search := PackedFloat64Array([now, time_span, 0.0, position_quantity])
+	var search := PackedFloat64Array([now, time_span, 0.0, 0.0])
 	searches[key] = search
 	return search
+
+
+# Marks in each open search on [param key] what its quote left resting, from which
+# [method _get_search] reads what the market filled of it by the next interval.
+func _mark_searches(key: PackedInt32Array) -> void:
+	if _bid_searches.has(key):
+		var search := _bid_searches[key]
+		search[3] = _bids[key][0] if _bids.has(key) else 0.0 # in-place write-back
+	if _ask_searches.has(key):
+		var search := _ask_searches[key]
+		search[3] = _asks[key][0] if _asks.has(key) else 0.0
 
 
 # The price a search that started at [param start_price] has conceded to, [param share] of its
