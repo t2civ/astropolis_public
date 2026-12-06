@@ -472,7 +472,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		var opens_in := start - now # until the quarter's delivery begins; nothing in the current
 		# A buyer takes all it contracted, and a need contracted at once for a year held a spike
 		# of a month's use for all of it. What a quarter holds counts as far as its facility
-		# foresees it, but a quarter's contract delivers evenly over the quarter, so what is
+		# foresees it, but what it holds as it opens delivers evenly over the quarter, so what is
 		# delivering now counts whole, and the next quarter comes to its whole over the quarter
 		# before it opens: counted as far as foreseen, the current quarter's contract delivered a
 		# third less than its facility wanted as the quarter opened (TRADE_MODEL.md, "Where it
