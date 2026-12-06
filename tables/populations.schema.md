@@ -208,7 +208,7 @@ polities' borders let them (`players.tsv`, `immigration_openness` and
 3. Base humans' response columns are fitted on the 2017 cross-section of countries by
    `tests/calibration/seed_demography.py --fit`, as a person's curve over each country's ten
    deciles, each holding what its governments pay alike and the rest at its inequality
-   (`EARTH_CALIBRATION.md`, "Population"). The floors and response times are not fitted, and
+   (`docs/earth/population.md`). The floors and response times are not fitted, and
    neither are the fertility's response to crowding, the participation's response and the
    schooling's, whose values are from recall, or the catch-up time, a guess.
 4. What a type needs, and where it can live, are its wants (`wants.tsv`): room is the want of its

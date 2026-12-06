@@ -73,8 +73,8 @@ residents' draw, as built" there).
    beyond subsistence, under nutrition, a need of wellbeing, so that past its level, the
    best-served polity's diet, more food buys little more, over its need's reach; the biowaste of
    the food is split between the two by mass.
-3. The rates are sizing, recorded in the development repository's `EARTH_CALIBRATION.md` ("Base
-   humans' wants"): sustenance's food, water and air of the basket `URBAN_OPERATIONS` drew per
+3. The rates are sizing, recorded in the development repository's `docs/earth/wants.md`:
+   sustenance's food, water and air of the basket `URBAN_OPERATIONS` drew per
    person before the model; food beyond subsistence, goods, private cars and household electricity
    at the USA's consumption a head, the best-served polity's, since a want is a saturation level;
    healthcare and education at the flat of the cross-section of countries, where more stops buying
@@ -91,4 +91,4 @@ residents' draw, as built" there).
    of each want per head in 2015, in volume, over the want: from the International Comparison
    Program's consumption by purpose against the USA's, and household electricity and private
    cars, which its purposes don't part from housing and transport, from their quantities (the
-   development repository's `EARTH_CALIBRATION.md`, "Base humans' wants").
+   development repository's `docs/earth/wants.md`).

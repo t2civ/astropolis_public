@@ -59,10 +59,10 @@ must be present for every population that `facilities.tsv` seeds, and is empty o
    it from UN World Population Prospects 2024 for 2015, reading the type's age groups and birth
    weights from `populations.tsv`, so it follows them when they change. An inequality is a
    lognormal's with the polity's survey Gini, a polity of many countries its countries' combined
-   by the Theil index with their consumption per head (`EARTH_CALIBRATION.md`, "Population"). The
+   by the Theil index with their consumption per head (`docs/earth/population.md`). The
    labor spread holds each population nearest its inequality over the game's first five years,
    read from games at several spreads, and the ownership spread's Gini is a multiple of what the
-   wages' was seeded at before, from recall (`SPREADS`; `EARTH_CALIBRATION.md`, "Population").
+   wages' was seeded at before, from recall (`SPREADS`; `docs/earth/population.md`).
    A wealth is, at the USA, the one at which its residents' deciles buy their wants whole a year
    at start prices, public provision buying its share (`--wealth`); at every other polity, the
    USA's times what its households spent a head in 2015 against the USA's at market rates, from
