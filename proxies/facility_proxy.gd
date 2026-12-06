@@ -571,9 +571,9 @@ func get_credit_reading(reading: int) -> float:
 
 
 ## Returns the rate at which this facility's stock gave [param resource_type] to its transit
-## buffer over its last interval: what the step drew for what is owed, worth what it was sold at and
-## the bond its default would forfeit, and the surplus taken off for what is contracted to go out;
-## the trade flow out.
+## buffer over its last interval: what the step drew for what is owed, worth what not delivering it
+## would cost, what it was sold at and its default's damages, and the surplus taken off for what is
+## contracted to go out; the trade flow out.
 @abstract func get_inventory_trade_out_rate(resource_type: int) -> float
 
 
