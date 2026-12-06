@@ -256,8 +256,8 @@ var _cyber_market_id := -1
 # facility trader ([resource, quarter]), 3 for a transport trader ([resource, quarter,
 # locus_id]). Set in ai_init.
 var _key_width := 2
-# Per resource, the span of its flow this interval's quotes contract, what its facility foresees of
-# how far ahead they reach, in sim time; 0.0 where it isn't traded.
+# Per resource, what its facility foresees of how far ahead this interval's quotes reach, in sim
+# time; 0.0 where it isn't traded.
 var _windows: PackedFloat64Array
 # Per resource, this interval's positions of quarters past, net: settlement goes on delivering them
 # at its pace, so they count in the current quarter.
@@ -465,11 +465,16 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		var opens_in := start - now # until the quarter's delivery begins; nothing in the current
 		# A buyer takes all it contracted, and a need contracted at once for a year held a spike
 		# of a month's use for all of it. What a quarter holds counts as far as its facility
-		# foresees it.
+		# foresees it, but a quarter's contract delivers evenly over the quarter, so what is
+		# delivering now counts whole, and the next quarter comes to its whole over the quarter
+		# before it opens: counted as far as foreseen, the current quarter's contract delivered a
+		# third less than its facility wanted as the quarter opened (TRADE_MODEL.md, "Where it
+		# stands", what a facility can't get bought, traced).
 		var foreseen := held
-		if held > 0.0:
+		if held > 0.0 and !is_current:
 			foreseen = (TraderProxy.get_foreseen_span(start + held - now, horizon)
 					- TraderProxy.get_foreseen_span(start - now, horizon))
+			foreseen += (held - foreseen) * clampf(1.0 - opens_in / quarter_span, 0.0, 1.0)
 		start = quarter_end
 		quarter += 1
 		if held <= 0.0:
