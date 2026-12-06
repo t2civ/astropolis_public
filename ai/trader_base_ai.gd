@@ -640,14 +640,14 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			var limit := reservation
 			if reservation > search[2]:
 				limit = _concede(search[2], reservation, (now - search[0]) / search[1])
-			# What is offered within what its facility would pay it takes at the offer's price, and
-			# wants there what its facility's curve wants there. Quoted above an offer, at where its
-			# search had conceded to, it wanted what the curve wanted at that price, which fell under a
-			# lot: nothing was bid, nothing answered, and its search ran on to its facility's own price,
-			# where the curve wants only what the facility already gets (TRADE_MODEL.md, "Where it
-			# stands", what a facility can't get bought, traced).
+			# What is offered within what its facility would pay lifts the bid to the offer's price, to
+			# take it, and wants there what its facility's curve wants there; it never lowers the bid
+			# below where its search stands, since an offer below it fills at the offer's own price.
+			# Quoted at the offer's price wherever its search stood, a bid missed the offer wherever it
+			# moved before the bid came and stood under it until its trader's next interval
+			# (TRADE_MODEL.md, "Where it stands", a bid under an ask within its reservation).
 			if others_ask > 0.0 and others_ask <= reservation:
-				limit = others_ask
+				limit = maxf(limit, others_ask)
 			bid_price = limit
 			bid = maxf(_get_wanted(flows, curve_prices, bid_price * landed, foreseen, step,
 					must, buys, sells) - netted, 0.0)
@@ -664,7 +664,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			if reservation < search[2]:
 				limit = _concede(search[2], reservation, (now - search[0]) / search[1])
 			if others_bid > 0.0 and others_bid >= reservation:
-				limit = others_bid # taken at its price, as a bid takes what is offered
+				limit = minf(limit, others_bid) # taken as a bid takes what is offered
 			ask_price = limit
 			ask = maxf(netted - _get_wanted(flows, curve_prices, ask_price - leg, foreseen,
 					step, must, buys, sells), 0.0)
