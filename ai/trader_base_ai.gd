@@ -921,7 +921,8 @@ func _get_search(searches: Dictionary[PackedInt32Array, PackedFloat64Array],
 		var open_search := searches[key]
 		# What the market filled of the order the quote left resting: read off the position, it was
 		# netted of what settlement delivered, and a buyer topping up what was delivered each week
-		# was never answered while its search conceded on past the offers that filled it.
+		# was never answered while its search conceded on past the offers that filled it
+		# (TRADE_MODEL.md, "Where it stands", a bid under an ask within its reservation, traced).
 		var resting := orders[key][0] if orders.has(key) else 0.0
 		var filled := open_search[3] - resting
 		if !(filled > 0.0 and (filled >= lot or !(resting > 0.0))):
