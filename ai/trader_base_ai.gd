@@ -440,9 +440,8 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		use = 0.0
 	var now := _last_interval
 	var current_quarter := proxy.ordinal_qtr
-	# Settlement delivers what a current quarter's position held as the quarter opened by its end, so
-	# the window holds that time whole and what deliveries draw from it falls out of the target with
-	# them.
+	# Settlement delivers a current quarter's position by the quarter's end, so the window holds that
+	# time whole and what deliveries draw from it falls out of the target with them.
 	var end := maxf(now + window, Utils.get_time_at_ordinal_quarter(current_quarter + 1))
 	_windows[resource_type] = TraderProxy.get_foreseen_span(end - now, horizon)
 	# What a contract delivers comes from the next interval on, over weeks or quarters, so it is
