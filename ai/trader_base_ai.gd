@@ -388,11 +388,12 @@ func process_ai_interval(_delta: float) -> void:
 ## price, and otherwise opens where others trade and concedes toward its facility's price as long as
 ## the market leaves its want unanswered (TRADE_MODEL.md, "The facility trader", the price), reading
 ## others' quotes at its own scale, past orders under [constant MarketProxy.SLIVER_SHARE] of its
-## lot. No order is smaller than a lot, what its facility moves of the resource in an
-## [constant INTERVAL] but no less than an amount that matters ([method TraderProxy.get_lot]). A
-## two-sided posture, [param standing_quarters] more than none, also keeps a lot standing on the
-## side its gap doesn't ask for in each quarter out to that many ahead, where the def trades that
-## side (TRADE_MODEL.md, "Ports, as built").
+## lot, what its facility moves of the resource in an [constant INTERVAL] but no less than an
+## amount that matters ([method TraderProxy.get_lot]). A two-sided posture,
+## [param standing_quarters] more than none, places no order smaller than a lot and keeps a lot
+## standing on the side its gap doesn't ask for in each quarter out to that many ahead, where the
+## def trades that side (TRADE_MODEL.md, "Ports, as built"); any other quotes its gaps from the
+## amount that matters up.
 func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		standing_quarters: int) -> void:
 	var standing := standing_quarters > 0
@@ -428,6 +429,12 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	# sliver's bid opened an ask for all a nation could spare at the sliver's price, and every other
 	# nation read that ask (TRADE_MODEL.md, "Price discovery").
 	var depth := MarketProxy.SLIVER_SHARE * lot
+	# The least it quotes: where it keeps lots standing, a lot, which stands in for a gap under it;
+	# else the amount that matters, since a gap is its facility's own want. Held to a lot, a gap over
+	# the quarter's rest shrank with it and was never quoted, and a facility making most of what it
+	# uses went weeks of its trade unbought, its price far above its market's (TRADE_MODEL.md,
+	# "Where it stands", the agencies' far goods, traced).
+	var least := lot if standing else ThreadsafeGlobal.resource_min_quantities[resource_type]
 	if !standing:
 		use = 0.0
 	var now := _last_interval
@@ -679,7 +686,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		_plan_ask_prices.append(ask_price)
 		_plan_bid_prices.append(bid_price)
 		_plan_defs.append(def)
-		_plan_lots.append(lot)
+		_plan_lots.append(least)
 
 
 ## Cuts this interval's planned standing bids, the lots a two-sided posture keeps standing past what
