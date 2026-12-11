@@ -160,7 +160,9 @@ enum BudgetLines {
 enum CreditReadings {
 	READING_DEBT, ## What it owes, its builds' loans among it.
 	READING_CARRIED, ## What carries its debt a year: its income past its other committed lines.
-	READING_CARRIED_LOW, ## The least that carried its debt a year over the ten years before.
+	## What carried its debt a year through the cycle: its mean, fading over five years. Its rating
+	## and its debt capacity read it.
+	READING_CARRIED_MEAN,
 	READING_WRITTEN_OFF, ## What the credit market remembers writing off it.
 	READING_RATING, ## Its credit rating, by [enum Enums.CreditRatings].
 	READING_SPREAD, ## Its spread over the interest rate, a year: what debt at its rating has lost.
@@ -172,8 +174,8 @@ enum CreditReadings {
 	## Its credit rating as the same quarter a year before ended, by [enum Enums.CreditRatings]; NAN
 	## before its record is that long.
 	READING_RATING_YEAR_AGO,
-	## Its debt capacity: the most it could owe with that least covering a year's interest
-	## [member interest_cover] times over. At it its builds borrow nothing more.
+	## Its debt capacity: the most it could owe with what carried its debt through the cycle covering
+	## a year's interest [member interest_cover] times over. At it its builds borrow nothing more.
 	READING_DEBT_CAPACITY,
 }
 
@@ -260,18 +262,20 @@ var flags := 0
 ## of each interval (FINANCIAL_MODEL.md, "Facilities as subsidiaries"). Its owners' payout policy;
 ## 0.0 by default. Use [method set_cash_reserve].
 var cash_reserve := 0.0
-## Its owners' required return: the least interest rate, a year, at which they lend the credit
-## market what the facility's build budget leaves unspent; below it they collect what it lent and
-## are paid it (FINANCIAL_MODEL.md, "The credit market"). Its owners' payout policy; 0.0 by default.
-## Use [method set_required_return].
+## Its owners' required return: what they require of their money, a year, lent or built. They lend
+## the credit market what the facility's build budget leaves unspent only at an interest rate that
+## meets it, and below it collect what it lent and are paid it; and a build is weighed at the
+## interest rate or it, whichever is more, so one that returns less asks nothing of the credit
+## market (FINANCIAL_MODEL.md, "Risk"). Its owners' policy; 0.0 by default. Use
+## [method set_required_return].
 var required_return := 0.0
 ## The share of what its budget leaves past its committed lines, its replacement of what wears out
 ## among them, that its owners leave in it for expansion, which its expansion buildouts spend
 ## (FINANCIAL_MODEL.md, "Budgets"; see [member budget_lines]); the server holds it below one. 0.0
 ## by default. Use [method set_expansion_share].
 var expansion_share := 0.0
-## Its interest cover: how many times over what carried its debt at its least must cover a year's
-## interest on what it owes, which sets its debt capacity and so what its builds may borrow
+## Its interest cover: how many times over what carried its debt through the cycle must cover a
+## year's interest on what it owes, which sets its debt capacity and so what its builds may borrow
 ## (FINANCIAL_MODEL.md, "Risk", a borrower's default; see [enum CreditReadings]). Its management's
 ## preference; 1.0 by default. Use [method set_interest_cover].
 var interest_cover := 1.0
@@ -567,8 +571,9 @@ func get_credit_reading(reading: int) -> float:
 
 
 ## Returns the rate at which this facility's stock gave [param resource_type] to its transit
-## buffer over its last interval: what the step drew for what is owed at the market's bid, and the
-## surplus taken off for what is contracted to go out; the trade flow out.
+## buffer over its last interval: what the step drew for what is owed, worth what not delivering it
+## would cost, what it was sold at and its default's damages, and the surplus taken off for what is
+## contracted to go out; the trade flow out.
 @abstract func get_inventory_trade_out_rate(resource_type: int) -> float
 
 
@@ -684,9 +689,21 @@ func is_inventory_research_share_held(resource_type: int) -> bool:
 @abstract func get_inventory_desired_flow_curve(resource_type: int) -> PackedFloat64Array
 
 
+## Returns the flow in the desired rate of [param resource_type] as the facility's last interval
+## found it: [method get_inventory_desired_flow_curve] before it is smoothed over the time horizon,
+## at the same prices. What the facility wants now, which a trader reads for the quarter delivering
+## now (TRADE_MODEL.md, "The facility trader", the window). NANs where the facility has no price at
+## all; empty for an index out of range.
+@abstract func get_inventory_spot_flow_curve(resource_type: int) -> PackedFloat64Array
+
+
 ## Returns the prices, rising and in [method MarketProxy.get_price] units, that the desired flow's
 ## curve of [param resource_type] is given at (see [method get_inventory_desired_flow_curve]): half
-## the facility's own price, that price and twice it. NANs where the facility has no price at all;
+## the facility's price over its time horizon or, lower, what it would pay for a unit at its market
+## now, then that price and twice it. That price is its local price (see
+## [method get_inventory_local_price]) averaged in ratio over the horizon, as the curve is, the
+## price at which its trader values a contract, which delivers over weeks or quarters
+## (TRADE_MODEL.md, "The facility trader", the price). NANs where the facility has no price at all;
 ## empty for an index out of range.
 @abstract func get_inventory_curve_prices(resource_type: int) -> PackedFloat64Array
 
@@ -1016,8 +1033,8 @@ func release_expansion_share() -> void:
 ## Sets the share of what its budget leaves past its committed lines (see [member budget_lines])
 ## that the facility spends on [param type] each interval as research and development, an operating
 ## expense, before its builds take their share of the same: 0.0 spends none. It buys only what the
-## facility can trade or make. What it buys raises nothing yet: a patch until the
-## technology model, in which research raises what operations make (ROADMAP.md, "Technology").
+## facility can trade or make, and what it buys is its owner's research (TECHNOLOGY_MODEL.md,
+## "Research"): a patch for an agency's research by its allocation.
 ## Proxy-authoritative: this change flows proxy -> server. No-op on an out-of-range index or a value
 ## outside [0.0, 1.0], or where the share is held (see [method hold_inventory_research_share]).
 @abstract func set_inventory_research_share(type: int, value: float) -> void

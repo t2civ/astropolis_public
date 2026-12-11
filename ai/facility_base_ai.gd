@@ -16,9 +16,9 @@ extends BaseAI
 ## for each tradable resource, from what the facility can make and use, its own shortage and its
 ## player's directives, which sets the resource's stock lever and what of it the facility may not
 ## make or use; the facility's posture, from its player's directive for it, which sets its
-## expansion share and at an agency its research shares, a wind-down taking every module off auto
-## and cancelling every buildout; the owners' [member required_return] and the
-## [member interest_cover]; and its operations' run policy, from its posture.
+## expansion share, its owners' required return and at an agency its research shares, a wind-down
+## taking every module off auto and cancelling every buildout; the [member interest_cover]; and its
+## operations' run policy, from its posture.
 ##
 ## To implement a custom facility AI, extend this class and add
 ## [code]const OVERRIDE_AI := true[/code].[br][br]
@@ -214,17 +214,20 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 ## research resources (see [method FacilityProxy.set_inventory_research_share]); a nation's
 ## facility's research is its operations' business research and its polity's public research
 ## (TECHNOLOGY_MODEL.md, "Research"), which no share sets. An omitted key spends none. The
+## [code]required_return[/code] key is what the posture's owners require of their money, a year
+## ([member FacilityProxy.required_return]); an omitted key takes [member required_return]. The
 ## DECOMMISSIONING posture expands nothing and winds the facility down ([method _wind_down]).
 ## Postures never selected by [method _reconcile_facility_strategy] are left empty.
 static var facility_strategy_defs: Array[Dictionary] = [
 	{}, # NEUTRAL
 	{&"expansion_share": 0.25, &"funds_research": true}, # GROWTH
-	{&"expansion_share": 0.13, &"funds_research": true}, # PROFITABILITY
+	{&"expansion_share": 0.13, &"funds_research": true, &"required_return": 0.04}, # PROFITABILITY
 	{}, # DIVERSIFICATION
 	{}, # SPECIALIZATION
-	{&"expansion_share": 0.05, &"funds_research": true}, # STRATEGIC_OUTPOST
+	{&"expansion_share": 0.05, &"funds_research": true,
+			&"required_return": 0.0}, # STRATEGIC_OUTPOST
 	{}, # DEVELOPMENT
-	{&"expansion_share": 0.08, &"funds_research": true}, # STEADY_STATE
+	{&"expansion_share": 0.08, &"funds_research": true, &"required_return": 0.03}, # STEADY_STATE
 	{&"expansion_share": 0.0}, # DECOMMISSIONING
 	{}, # EMERGENCY
 ]
@@ -274,18 +277,23 @@ static var operation_strategy_defs: Array[Dictionary] = [
 	{&"clearance_limited": true}, # CLEARANCE_LIMITED
 ]
 
-## The owners' required return: the least interest rate, a year, at which they lend what the
-## facility's budget leaves unspent (see [member FacilityProxy.required_return]), rather than be
-## paid it. Nothing, what the money earns held, so they lend at any rate that pays that; an AI may
-## require more, its owners taking what no borrower pays it for (FINANCIAL_MODEL.md, "A glut of
-## saving").
-static var required_return := 0.0
-## The facility's interest cover: how many times over what carried its debt at its least must cover
-## a year's interest on what it owes before its builds borrow nothing more (see
+## The owners' required return under a posture whose def names none: what they require of their
+## money, a year, lent or built (see [member FacilityProxy.required_return]). Two percent, a seed of
+## the owners' policy, a management's hurdle that stands above the interest rate as a firm's does
+## its cost of capital; an AI that builds for more than its return asks less, and one that holds out
+## for its margins more (FINANCIAL_MODEL.md, "Risk").
+static var required_return := 0.02
+## The facility's interest cover: how many times over what carried its debt through the cycle must
+## cover a year's interest on what it owes before its builds borrow nothing more (see
 ## [member FacilityProxy.interest_cover]). Three, from recall, what lenders ask of a sound firm; an
-## AI that borrows nearer to what a bad year leaves sets less, and one that builds on its own income
-## more (FINANCIAL_MODEL.md, "Risk", a borrower's default).
+## AI that borrows nearer to where its lenders would write its debt down sets less, and one that
+## keeps room for a bust or builds on its own income more (FINANCIAL_MODEL.md, "Risk", a borrower's
+## default).
 static var interest_cover := 3.0
+## How long a span of its budget's income and funding the facility keeps as cash against what it
+## pays out before its income comes in (see [member FacilityProxy.cash_reserve]). Thirty days, from
+## recall of the month or so of outgoings a firm holds in cash; an AI that runs leaner keeps less.
+static var cash_reserve_span := 30.0 * IVUnits.DAY
 
 static var _table_n_rows := IVTableData.table_n_rows
 static var _tradable_resources: PackedInt32Array
@@ -581,12 +589,18 @@ func _reconcile_facility_strategy() -> int:
 ## ([code]research[/code] in [code]resources.tsv[/code]), at an agency all expansion's share leaves
 ## and elsewhere none. Where its human holds one, the other, with the payouts that are their
 ## residual where it isn't an agency's, fills what the held one leaves, in proportion to their
-## shares (FINANCIAL_MODEL.md, "Budgets"). Leaves what is held alone. Sets the owners'
-## [member required_return] and the facility's [member interest_cover].
+## shares (FINANCIAL_MODEL.md, "Budgets"). Leaves what is held alone. Sets the owners' required
+## return, the posture's or [member required_return], the facility's [member interest_cover], and
+## the cash it keeps, [member cash_reserve_span] of its budget's income and funding once it has one.
 func _apply_facility_knobs(strategy: int) -> void:
-	proxy.set_required_return(required_return)
-	proxy.set_interest_cover(interest_cover)
 	var def := facility_strategy_defs[strategy]
+	var owners_return: float = def.get(&"required_return", required_return)
+	proxy.set_required_return(owners_return)
+	proxy.set_interest_cover(interest_cover)
+	var total := (proxy.get_budget_line(FacilityProxy.BudgetLines.BUDGET_INCOME)
+			+ proxy.get_budget_line(FacilityProxy.BudgetLines.BUDGET_FUNDING))
+	if total > 0.0:
+		proxy.set_cash_reserve(total * cash_reserve_span / IVUnits.YEAR)
 	var expansion_share: float = def.get(&"expansion_share", NAN)
 	var is_agency := proxy.get_player_class() == Enums.PlayerClasses.PLAYER_CLASS_AGENCY
 	var research_share := 0.0

@@ -22,12 +22,12 @@ extends Proxy
 
 ## Emitted when a position changes. [param position_key] is the 3-element
 ## key [resource_type, ordinal_quarter, locus_id] (the delivery locus). [param value] is
-## the resulting position [signed_unit_quantity, unit_price] in trade units (empty if
-## the position cleared); the quantity sign gives the side (+ long, − short). [param
-## ask] and [param bid] are the trader's outstanding ask and bid [unit_quantity,
-## unit_price] in trade units for this instrument; an empty array is a cleared ask or bid.
+## the resulting position [signed_quantity, price] (empty if the position cleared); the
+## quantity sign gives the side (+ long, − short). [param ask] and [param bid] are the
+## trader's outstanding ask and bid [quantity, price] for this instrument; an empty array
+## is a cleared ask or bid.
 signal positions_changed(position_key: PackedInt32Array, value: PackedFloat64Array,
-		ask: PackedInt64Array, bid: PackedInt64Array)
+		ask: PackedFloat64Array, bid: PackedFloat64Array)
 
 
 ## Upper bound on forward orders: [method set_ask] / [method set_bid] accept
@@ -50,9 +50,9 @@ var market: MarketProxy  ## Lives on markets thread!
 # *****************************************************************************
 
 ## Positions indexed by the 3-element position key [resource_type,
-## ordinal_quarter, locus_id] (the delivery locus). Values are [signed_unit_quantity,
-## unit_price] in trade units; the quantity sign gives the side (+ long / pick up at
-## the locus, − short / drop off).
+## ordinal_quarter, locus_id] (the delivery locus). Values are [signed_quantity, price];
+## the quantity sign gives the side (+ long / pick up at the locus, − short / drop
+## off).
 var positions: Dictionary[PackedInt32Array, PackedFloat64Array] = {}
 
 
@@ -79,6 +79,23 @@ static func get_foreseen_span(ahead: float, horizon: float) -> float:
 	return horizon * (1.0 + log(ahead / horizon))
 
 
+## Returns what a facility that uses [param use] and makes [param made] of a resource moves of it
+## in an [constant Proxy.INTERVAL].
+static func get_interval_flow(use: float, made: float) -> float:
+	return maxf(maxf(use, made), 0.0) * INTERVAL
+
+
+## Returns the lot of [param resource_type] of a trader whose facility uses [param use] and makes
+## [param made] of it: what its facility moves of it in an interval ([method get_interval_flow]),
+## but never less than the least amount of it that matters at the smallest facility
+## ([code]min_quantity[/code] in [code]resources.tsv[/code]), so that dust is neither quoted nor read
+## as a price. A port's trader places no order smaller, and it is the scale at which any
+## trader reads the market's quotes, where an order under [constant MarketProxy.SLIVER_SHARE] of it
+## is a sliver (TRADE_MODEL.md, "Lots", and "Price discovery"). Any thread.
+static func get_lot(resource_type: int, use: float, made: float) -> float:
+	return maxf(get_interval_flow(use, made), ThreadsafeGlobal.resource_min_quantities[resource_type])
+
+
 # ***************************** THREAD-SAFE READ ******************************
 
 ## Returns this trader's [MarketProxy]. Mutable but always exists after init.
@@ -91,10 +108,12 @@ func get_market() -> MarketProxy:
 
 ## Adds, replaces, or cancels this trader's sell (ask) order. [param
 ## instrument] is composed as [resource_type, ordinal_quarter]; the delivery locus
-## is the locus of [param delivery_market_id]. Cancels if [param unit_quantity] is
+## is the locus of [param delivery_market_id]. Cancels if [param quantity] is
 ## 0. Placing an order in a resource with no trade class (see
-## [constant FacilityProxy.InventoryFlags.TRADABLE]) is a no-op.
-## [param unit_quantity] and [param unit_price] are in trade units. The
+## [constant FacilityProxy.InventoryFlags.TRADABLE]) is a no-op. [param price], a
+## finite price above 0 unless the order cancels, is in the sim's own units, as
+## [param quantity] is, which a finite quantity of 0 or more must be (see
+## [MarketProxy]). The
 ## resulting position side (long/short) follows from matching; a trader may hold
 ## either side at any delivery locus and may flip. The current quarter is the
 ## near-immediate ("spot") case; later quarters are forward delivery, accepted
@@ -103,13 +122,13 @@ func get_market() -> MarketProxy:
 ## holds it, since it must query that market to see available instruments. The
 ## market matches the order at its next short interval, up to a day of game time
 ## later (see [MarketProxy]).
-@abstract func set_ask(instrument: PackedInt32Array, unit_quantity: int,
-		unit_price: int, delivery_market_id: int) -> void
+@abstract func set_ask(instrument: PackedInt32Array, quantity: float,
+		price: float, delivery_market_id: int) -> void
 
 
 ## Adds, replaces, or cancels this trader's buy (bid) order. See [param
 ## instrument] composition and params in the ask counterpart [method
 ## set_ask]. The resulting position side (long/short) follows from
 ## matching; a trader may hold either side at any delivery locus and may flip.
-@abstract func set_bid(instrument: PackedInt32Array, unit_quantity: int,
-		unit_price: int, delivery_market_id: int) -> void
+@abstract func set_bid(instrument: PackedInt32Array, quantity: float,
+		price: float, delivery_market_id: int) -> void

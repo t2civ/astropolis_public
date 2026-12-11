@@ -77,6 +77,7 @@ enum UniqueLineItems {
 	BONDS_POSTED,
 	BONDS_RELEASED,
 	COMPENSATION_RECEIPTS,
+	DAMAGES_PAID,
 	EXCHANGE_TAKE_RECEIVED,
 	EXCHANGE_TAKE_PAID,
 	CASH,
@@ -135,6 +136,7 @@ enum UniqueLineItems {
 	TARIFFS_RECEIVED,
 	KEEP,
 	OWNED_WORK,
+	OWNED_WORK_COGS,
 	OWNED_STAFF_RECEIPTS,
 	REVERSE_TAX_PAID,
 	PUBLIC_RESEARCH_RECEIPTS,
@@ -146,6 +148,20 @@ enum UniqueLineItems {
 enum TradeClasses {
 	TRADE_CLASS_LOCUS, ## Traded at its locus's market.
 	TRADE_CLASS_CYBER, ## Traded at the solar-system-wide cyber market.
+}
+
+## What a resource's quantity is (the [code]quantity_kind[/code] column of
+## [code]resources.tsv[/code]): matter, or what is gone once it is not used. The GUI shows each
+## kind in units of its own.
+enum QuantityKinds {
+	QUANTITY_KIND_MASS, ## Matter, counted by mass.
+	QUANTITY_KIND_ENERGY, ## Energy, as electricity.
+	QUANTITY_KIND_TIME, ## Hours of work, service or habitation.
+	QUANTITY_KIND_COMPUTE, ## Operations of compute.
+	QUANTITY_KIND_MASS_DISTANCE, ## Mass moved over a distance, as freight.
+	QUANTITY_KIND_MASS_TIME, ## Mass held over a time, as storage space.
+	QUANTITY_KIND_ENERGY_DISTANCE, ## Energy moved over a distance, as transmission.
+	QUANTITY_KIND_ENERGY_TIME, ## Energy held over a time, as electricity storage.
 }
 
 ## Locus stratum that receives a resource's disposed-of surplus (the
@@ -249,9 +265,10 @@ enum Counterparties {
 }
 
 ## A borrower's credit rating, best first: how likely it is to fail what it owes, read by its
-## lenders on what it owes over what carries its debt, what they remember writing off it counted
-## among it. BBB and better is investment grade, and D is default. Debt at a rating is lent at the
-## spread that debt at it has gone on to lose (FINANCIAL_MODEL.md, "Risk", a borrower's default).
+## lenders on what it owes over what carries its debt through the cycle, what they remember writing
+## off it counted among it. BBB and better is investment grade, and D is default. Debt at a rating
+## is lent at the spread that debt at it has gone on to lose (FINANCIAL_MODEL.md, "Risk", a
+## borrower's default).
 enum CreditRatings {
 	RATING_AAA,
 	RATING_AA,

@@ -64,8 +64,8 @@ const TYPE_COLUMN_TOOLTIPS: Array[String] = [ # by TAB_
 	("The share of the want for each need that was met, smoothed over about a month for an"
 			+ "\nexistence need and a quarter for the others."),
 	"Wealth and what it buys, and the money that moves the wealth.",
-	("What an hour of work makes and the schooling behind it, the hours offered and worked,"
-			+ "\nand what an hour is paid."),
+	("What an hour of work makes and the schooling behind it, the hours the residents could work"
+			+ "\nand worked, and what an hour is paid."),
 ]
 const SINGLE_HEADERS: Array[String] = ["", "Met\n(%)", "", ""] # by TAB_
 const COMBINED_TEXT := "Combined"
@@ -129,8 +129,7 @@ var _work_resources: Array[Array] = _db_tables[&"populations"][&"work_resources"
 var _need_names: Array[StringName] = _db_tables[&"needs"][&"name"]
 var _need_tiers: Array[int] = _db_tables[&"needs"][&"tier"]
 var _resource_names: Array[StringName] = _db_tables[&"resources"][&"name"]
-var _trade_units: Array[StringName] = _db_tables[&"resources"][&"trade_unit"]
-var _trade_unit_multipliers := ThreadsafeGlobal.resource_trade_unit_multipliers
+var _quantity_kinds: Array[int] = _db_tables[&"resources"][&"quantity_kind"]
 # By [type * _n_needs + need]: whether the type has a want for the need, and the resources that
 # fill its wants for it.
 var _has_wants := PackedByteArray()
@@ -616,10 +615,12 @@ func _get_work_lines(data: PopulationsData) -> Array[LineData]:
 			+ "their last interval.")
 	var participation := _make_line("Participation (%)",
 			"The most of their able hours the residents offer.")
-	var offered := _make_line("Offered (%s/d)" % unit,
-			"The hours the residents offered to work in their last interval, a day.")
-	var unemployment := _make_line("Unemployment (%)",
-			"The share of the hours offered that weren't worked in the last interval: those the\n"
+	var offered := _make_line("Able (%s/d)" % unit,
+			"The hours the residents could work in their last interval, a day: their able hours at\n"
+			+ "their participation, less those their people lent as staff work elsewhere.")
+	var unemployment := _make_line("Not worked (%)",
+			"The share of the hours the residents could work that they didn't in the last interval:\n"
+			+ "those they kept, worth more to them than what the wage brought, and those the\n"
 			+ "facility's work didn't draw at the wage.")
 	var wage := _make_line("Wage ($/%s)" % unit,
 			"What an hour of the residents' work was paid in their last interval: the price of\n"
@@ -633,8 +634,8 @@ func _get_work_lines(data: PopulationsData) -> Array[LineData]:
 			+ "income carries, so that it pays out what it takes in.")
 	for column in columns:
 		var work_resource := _get_work_resource(column.population_type, data.types)
-		var multiplier := (_trade_unit_multipliers[work_resource] if work_resource != -1
-				else 1.0)
+		var multiplier := (_get_unit_multiplier(work_resource, NAN) if work_resource != -1
+				else IVUnits.HOUR)
 		_add_cell(productivity, _format_productivity(column.productivity))
 		if column.population_type == -1:
 			_add_cell(schooling, NOT_APPLICABLE)
@@ -676,7 +677,7 @@ func _get_kind_lines(data: PopulationsData) -> Array[LineData]:
 				kinds.append(resource_type)
 	for resource_type in kinds:
 		var kind_name := tr(_resource_names[resource_type])
-		var multiplier := _trade_unit_multipliers[resource_type]
+		var multiplier := _get_unit_multiplier(resource_type, NAN)
 		var share := _make_line("%s (%% of hours)" % kind_name,
 				"The share of the residents' hours in this kind of work, which moves toward the\n"
 				+ "kinds that pay better an hour over years, as people change trades.")
@@ -750,10 +751,10 @@ func _add_age_group_schoolings(line: LineData, column: ColumnData) -> void:
 
 
 func _make_satisfier_row(resource_type: int, data: PopulationsData) -> LineData:
-	var multiplier := _trade_unit_multipliers[resource_type]
 	var unmet_rate: float = data.unmet_rates.get(resource_type, 0.0)
 	var local_price: float = data.local_prices.get(resource_type, NAN)
-	var row := _make_line(_get_resource_title(resource_type))
+	var multiplier := _get_unit_multiplier(resource_type, local_price)
+	var row := _make_line(_get_resource_title(resource_type, local_price))
 	_add_cell(row, "")
 	_add_cell(row, _format_rate(unmet_rate, multiplier), "",
 			TONE_WARNING if unmet_rate > 0.0 else TONE_NORMAL)
@@ -806,7 +807,18 @@ func _get_work_resource(type: int, types: Array[int]) -> int:
 
 
 func _get_work_unit(work_resource: int) -> String:
-	return String(_trade_units[work_resource]) if work_resource != -1 else "h"
+	return _get_unit_symbol(work_resource, NAN) if work_resource != -1 else "h"
+
+
+# Sim units in the unit [param resource_type] reads in at [param price] ([ResourceUnits]).
+func _get_unit_multiplier(resource_type: int, price: float) -> float:
+	var kind := _quantity_kinds[resource_type]
+	return ResourceUnits.get_multiplier(kind, ResourceUnits.get_step(kind, price))
+
+
+func _get_unit_symbol(resource_type: int, price: float) -> String:
+	var kind := _quantity_kinds[resource_type]
+	return ResourceUnits.get_symbol(kind, ResourceUnits.get_step(kind, price))
 
 
 # Each age group's bounds in years, the last open-ended.
@@ -830,12 +842,10 @@ func _get_type_text(type: int) -> String:
 	return COMBINED_TEXT if type == -1 else tr(_population_names[type])
 
 
-func _get_resource_title(resource_type: int) -> String:
+func _get_resource_title(resource_type: int, price: float) -> String:
 	var title := tr(_resource_names[resource_type])
-	var trade_unit := _trade_units[resource_type]
-	if trade_unit == &"1":
-		return title
-	return "%s (%s)" % [title, trade_unit]
+	var symbol := _get_unit_symbol(resource_type, price)
+	return "%s (%s)" % [title, symbol] if symbol else title
 
 
 func _get_ratio(numerator: float, denominator: float) -> float:
@@ -904,14 +914,15 @@ func _format_gini(inequality: float) -> String:
 	return "%.2f" % Utils.get_gini(inequality)
 
 
-# Formats [param price], money per trade unit, in dollars.
+# Formats [param price], money per row unit, in dollars.
 func _format_price(price: float) -> String:
 	if !(price > 0.0):
 		return NO_VALUE
 	return IVQFormat.metric_number(price / IVUnits.USD)
 
 
-# Formats [param rate], in sim units per second, as trade units per day.
+# Formats [param rate], in sim units per second, as row units of [param multiplier] sim units per
+# day.
 func _format_rate(rate: float, multiplier: float) -> String:
 	if !rate:
 		return "0"

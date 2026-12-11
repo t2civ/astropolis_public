@@ -78,17 +78,16 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   participation no further. Default `0.01`.
 - participation_response_time — FLOAT in years, as `mortality_response_time`, for the
   participation. Default `5 y`.
-- spending_rate — FLOAT per year: the share of its wealth a population spends in a year on
-  its wants. Its deciles spend it on their existence wants first, all of it if they take
-  it, and the rest over their other wants in the shares `wants.tsv` sets
-  (`POPULATION_MODEL.md`, "Work and pay"). Its inverse is how many years of spending the
-  wealth seeded in `facilities_populations.tsv` holds. Default `1/y`.
-- past_want_elasticity — FLOAT from 0 to 1, how a decile buys past a want. What each input's budget
-  would buy over the decile's part of it at the input's price is its reach, and past the part it
-  buys the part times its reach raised to this: at `0.5` a budget that would buy a hundred parts
-  buys ten, and what it doesn't spend it keeps, offered to the credit market. At `1` it spends its
-  budget at any price, and at `0` it buys its part and no more. One for every need for now
-  (`FINANCIAL_MODEL.md`, "A glut of saving"). Default `0.5`.
+- premium — FLOAT, more than 1: what the first units of a want are worth to the type over a unit at
+  its level (`POPULATION_MODEL.md`, "What a want is worth"), holding money among them, its level a
+  year of what its residents buy themselves. A decile pays no more than this times what its budget
+  for a want would pay for a unit at its level, and buys past its level as the want costs less,
+  without end for a want and as far as its need's reach for a need; what it holds is worth most
+  where it holds no more than this's inverse of a year of its levels; and its last able hour given
+  up to work asks this times its first (`facilities_populations.tsv`, the worth of time). Read as
+  at most `100`, the most the step holds a bundle's first units to (`_FacilityPrices.CHOKE`), and
+  at least `4/3`, below which its draw would fall from all of it to nothing too sharply for the
+  step to follow. Default `100`.
 - work_resources — ARRAY[TABLE_ROW] `resources.tsv`, the kinds of work the type makes, each a
   resource an operation's recipe or staffing draws. Its hours are shared among them, each kind
   offered and paid at its own price (`POPULATION_MODEL.md` in the development repository,
@@ -96,7 +95,8 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   operation draws.
 - work_response_time — FLOAT in years, how long the type's people take to move their hours to a
   kind of work that pays better, as people change trades: a share moves at most its own size over
-  this time. Read only where the type makes more than one kind. Default `5 y`.
+  this time. Read only where the type makes more than one kind. Servitors' is a year, an android
+  being retasked faster than a person retrains. Default `5 y`.
 - work_share_floor — FLOAT from 0 to 1, the least share of the type's hours each kind keeps, so a
   kind newly wanted can always draw some. Read only where the type makes more than one kind.
   Default `0.002`.
@@ -106,6 +106,13 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   hours are its weighted heads times these hours times its participation
   (`facilities_populations.tsv`), and staff on loan work them in full. Its deciles offer them
   down to their spending per hour lived. Default `1800 h/y`.
+- hourly_needs — ARRAY[TABLE_ROW] `needs.tsv`, the needs whose level follows the hours the type
+  works rather than its heads, such as a machine's power at work and the wear its refit makes good
+  (`POPULATION_MODEL.md` in the development repository, "Owned populations"). Their wants'
+  rates are a working head's, one working `work_hours`, and are wanted by those who worked in
+  the last interval, staff on loan at their full hours; where none did, the need counts as met.
+  An owner offers its people's work at what an hour adds to these needs. Blank: none, every need
+  following the heads, as base humans' do.
 
 The last columns are the type's schooling, the years of school its people hold, gained by the
 young and carried as they age, and what it makes of an hour (`POPULATION_MODEL.md`, "Productivity
@@ -130,28 +137,42 @@ that work at its owner's technology (`labor_saving` in `operations.tsv`).
   the last, which has no end; each kind of work it makes names its return to a year in each level
   (`schooling_returns` in `resources.tsv`), so one more return than these values. Default `6;12`:
   primary to six years, secondary to twelve and tertiary past it.
-- reference_schooling — FLOAT in years: the workforce's schooling at which an hour makes its
-  type's factor at every kind of work, its people weighted as `work_stage_weights` counts them.
+- reference_schooling — FLOAT in years: the workforce's schooling at which an hour makes an hour
+  of work at every kind, its people weighted as `work_stage_weights` counts them.
   Base humans' is where the hours the USA's plant draws of its workforce as seeded for 2015, its
   schooling spread over its deciles and its people sorted among the kinds of work by it, make an
   hour of work on average, what the recipes assume: above its mean of 13.57 years, since a return
   that compounds gives a spread more than its mean, and since the work done at a terminal, whose
   returns are steepest, makes more than an hour there. A made type holds no schooling and has none
-  for its reference, so its hour makes its factor whatever its kind. Default `14.72 y`.
-- productivity_factor — FLOAT: what an hour of the type does of a person's at its reference
-  schooling, so that its productivity is this times what its schooling gives. For a made type it is a patch, until the technology system sets what an hour of
-  each type does at each operation (`POPULATION_MODEL.md` in the development repository,
-  "Placeholders"). Default `1`.
+  for its reference, so its hour makes its capability at each kind. Default `14.72 y`.
 
-The last columns are a made type's: the good its individuals are made of until they are
-commissioned where they will live (`POPULATION_MODEL.md`, "Owned populations"). Blank for a type
-that is born.
+The last columns are a made type's capability at each kind of work it makes, what its owner's
+technology lets an hour of it do there (`TECHNOLOGY_MODEL.md` in the development repository, "What
+the made can do"): its owner's mean level in the technologies the kind rests on
+(`made_technologies` in `resources.tsv`) sets it along an S-curve, from almost nothing far short of
+its parity level, through a person's hour there, to its ceiling. At rate r, a mean level L, a
+parity level P and a ceiling C it is C / (1 + (C − 1) e^(−r (L − P))). Blank for a type that is
+born, and for a made type whose hour does a person's wherever it works.
 
-- good — TABLE_ROW `resources.tsv`, the manufactured good a made type's individuals are made of,
-  traded and moved as any good until its owner commissions them: capital commissions as many as
-  their work would pay for, as it builds plant. Blank for a type that is born.
-- good_qty — FLOAT in tonnes: how much of its good one individual is made of, what a
-  commissioning draws for each.
+- parity_levels — ARRAY[FLOAT] in years, one for each of the type's `work_resources`: the level of
+  the kind's technologies, in years past the frontier at the start, at which an hour of the type
+  does a person's of the reference schooling there.
+- capability_ceilings — ARRAY[FLOAT], one for each of the type's `work_resources`: the most an hour
+  of the type does at the kind, in persons' hours, the physical limit of that work for its body
+  and mind. Above one.
+- capability_rate — FLOAT a year: how fast its capability rises with its owner's level, its log
+  rising by this for a year of progress far short of its parity level.
+
+The last columns are a made type's: the good or service its individuals are made of until they
+are commissioned where they will live (`POPULATION_MODEL.md`, "Owned populations"). Blank for a
+type that is born.
+
+- good — TABLE_ROW `resources.tsv`, the good a made type's individuals are made of, traded and
+  moved as any good until its owner commissions them, or the service that instantiates one:
+  capital commissions as many as their work would pay for, as it builds plant. Blank for a type
+  that is born.
+- good_qty — FLOAT in tonnes, or hours of a service: how much of its good one individual is made
+  of, what a commissioning draws for each.
 - commissioning_time — FLOAT in years: how long a commissioning of a type's room takes on its
   schedule, as a module's `build_time` is for its buildouts.
 
@@ -187,7 +208,7 @@ polities' borders let them (`players.tsv`, `immigration_openness` and
 3. Base humans' response columns are fitted on the 2017 cross-section of countries by
    `tests/calibration/seed_demography.py --fit`, as a person's curve over each country's ten
    deciles, each holding what its governments pay alike and the rest at its inequality
-   (`EARTH_CALIBRATION.md`, "Population"). The floors and response times are not fitted, and
+   (`docs/earth/population.md`). The floors and response times are not fitted, and
    neither are the fertility's response to crowding, the participation's response and the
    schooling's, whose values are from recall, or the catch-up time, a guess.
 4. What a type needs, and where it can live, are its wants (`wants.tsv`): room is the want of its

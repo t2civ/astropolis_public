@@ -14,5 +14,5 @@ Table default is "0,0"; leave cell empty if `reserve` and `for_sale` are zero.
 
 ## Notes
 
-1. All values are resource quantities with unit specified by `trade_unit` in `resources.tsv` .
+1. All values are resource quantities in tonnes (`@DATA_UNIT=t`), or in the unit an element gives after its number (`3.01e6 kg`).
 2. The two values sum to total present inventory: `stock` = `reserve` + `surplus`.

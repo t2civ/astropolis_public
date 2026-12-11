@@ -1,0 +1,37 @@
+#!/bin/sh
+# commit-msg
+# This file is part of Astropolis
+# https://t2civ.com
+# *****************************************************************************
+# Copyright 2019-2026 Charlie Whitfield; ALL RIGHTS RESERVED
+# Astropolis is a registered trademark of Charlie Whitfield in the US
+# *****************************************************************************
+# Refuses a commit message whose title runs past 72 characters or isn't
+# followed by a blank line. The titles git writes itself for a merge, a revert
+# or a fixup pass. Enable this folder's
+# hooks once per clone, from its root:
+#
+#   git config core.hooksPath .githooks
+
+# Git strips the editor's comment lines and leading blank lines after this runs.
+message=$(grep -v '^#' "$1" | sed '/[^[:space:]]/,$!d')
+title=$(printf '%s\n' "$message" | sed -n 1p | sed 's/[[:space:]]*$//')
+second=$(printf '%s\n' "$message" | sed -n 2p)
+
+case $title in
+	"Merge branch "* | "Merge remote-tracking branch "* | "Merge tag "* | "Merge commit "* | \
+	"Merge pull request "* | 'Revert "'* | "fixup! "* | "squash! "* | "amend! "*)
+		exit 0 ;;
+esac
+
+length=$(printf '%s' "$title" | LC_ALL=C.UTF-8 wc -m)
+if [ "$length" -gt 72 ]; then
+	echo "commit-msg: the title is $length characters. Keep it to 72, and say the rest" >&2
+	echo "in a body of a few lines after a blank line." >&2
+	exit 1
+fi
+if [ -n "$(printf '%s' "$second" | tr -d '[:space:]')" ]; then
+	echo "commit-msg: leave a blank line after the title." >&2
+	exit 1
+fi
+exit 0

@@ -18,7 +18,9 @@ extends MarginContainer
 ## levels as a percent of one time horizon's outflow, and the share of the horizon's wanted trade
 ## it has contracted. A locus with one facility shows as that facility. A facility lists the
 ## resources it deals in or holds; an aggregate, those any of its facilities deal in. Unfolding a
-## resource lists its quarters: forward prices and what is contracted for each. Header tooltips
+## resource lists its quarters: forward prices and what is contracted for each. Each resource
+## reads in a unit of its own, named in its title: the one at which its market's price, or its
+## local price where it has none, reads from 1.00 to 999 dollars ([ResourceUnits]). Header tooltips
 ## define the columns.[br][br]
 ##
 ## The desired rate is read at the locus market's price, which stands at its seed where nothing
@@ -186,12 +188,11 @@ var _suppress_tab_listener := true
 var _db_tables := IVTableData.db_tables
 var _resource_names: Array[StringName] = _db_tables[&"resources"][&"name"]
 var _trade_classes: Array[int] = _db_tables[&"resources"][&"trade_class"]
-var _trade_units: Array[StringName] = _db_tables[&"resources"][&"trade_unit"]
+var _quantity_kinds: Array[int] = _db_tables[&"resources"][&"quantity_kind"]
 var _resource_resource_classes: Array[int] = _db_tables[&"resources"][&"resource_class"]
 var _resource_classes_resources: Array[PackedInt32Array] = (
 		Utils.invert_many_to_one_indexing_to_packed(_resource_resource_classes,
 		IVTableData.table_n_rows[&"resource_classes"]))
-var _trade_unit_multipliers := ThreadsafeGlobal.resource_trade_unit_multipliers
 var _times: Array = IVGlobal.times
 
 # Blank icon used as the fold-arrow override for a resource with no quarters; keeps the
@@ -408,9 +409,9 @@ func _get_facility_rows(facility: FacilityProxy, resource_types: PackedInt32Arra
 		row.has_market_price = row.tradable and market != null
 		row.local_price = facility.get_inventory_local_price(resource_type)
 		if row.has_market_price:
-			row.unit_price = market.get_unit_price(resource_type)
-			row.bid_unit_price = market.get_bid_unit_price(resource_type)
-			row.ask_unit_price = market.get_ask_unit_price(resource_type)
+			row.price = market.get_price(resource_type)
+			row.bid_price = market.get_bid_price(resource_type)
+			row.ask_price = market.get_ask_price(resource_type)
 		row.bought_rate = facility.get_operations_bought_rate(resource_type)
 		row.sold_rate = facility.get_operations_sold_rate(resource_type)
 		row.internal_volume = facility.get_operations_internal_volume(resource_type)
@@ -431,8 +432,7 @@ func _get_facility_rows(facility: FacilityProxy, resource_types: PackedInt32Arra
 		rows.append(row)
 
 
-# The trader's positions summed by resource type, then by ordinal quarter, in trade units
-# (+ long, - short).
+# The trader's positions summed by resource type, then by ordinal quarter (+ long, - short).
 func _get_trader_positions(trader: TraderProxy) -> Dictionary[int, Dictionary]:
 	var trader_positions: Dictionary[int, Dictionary] = {}
 	if !trader:
@@ -508,9 +508,9 @@ func _get_aggregate_rows(proxy: Proxy, resource_types: PackedInt32Array, time: f
 		var row_market := cyber_market if is_cyber else market
 		row.has_market_price = row.tradable and row_market != null
 		if row.has_market_price:
-			row.unit_price = row_market.get_unit_price(resource_type)
-			row.bid_unit_price = row_market.get_bid_unit_price(resource_type)
-			row.ask_unit_price = row_market.get_ask_unit_price(resource_type)
+			row.price = row_market.get_price(resource_type)
+			row.bid_price = row_market.get_bid_price(resource_type)
+			row.ask_price = row_market.get_ask_price(resource_type)
 		row.bought_rate = bought_rate
 		row.sold_rate = sold_rate
 		row.internal_volume = internal_volume
@@ -568,21 +568,20 @@ func _make_quarter(market: MarketProxy, resource_type: int, ordinal_qtr: int, cu
 	quarter.ordinal_qtr = ordinal_qtr
 	quarter.days = (end - from) / IVUnits.DAY
 	if ordinal_qtr == current_qtr:
-		quarter.bid_unit_price = market.get_bid_unit_price(resource_type)
-		quarter.ask_unit_price = market.get_ask_unit_price(resource_type)
-		var unit_price := market.get_unit_price(resource_type)
-		quarter.unit_price = float(unit_price) if unit_price else NAN
+		quarter.bid_price = market.get_bid_price(resource_type)
+		quarter.ask_price = market.get_ask_price(resource_type)
+		quarter.price = market.get_price(resource_type)
 		return quarter
-	var bid_unit_price := market.get_instrument_bid_unit_price(resource_type, ordinal_qtr)
-	var ask_unit_price := market.get_instrument_ask_unit_price(resource_type, ordinal_qtr)
-	quarter.bid_unit_price = bid_unit_price
-	quarter.ask_unit_price = ask_unit_price
-	if bid_unit_price and ask_unit_price:
-		quarter.unit_price = (bid_unit_price + ask_unit_price) / 2.0
-	elif bid_unit_price or ask_unit_price:
-		quarter.unit_price = bid_unit_price + ask_unit_price
+	var bid_price := market.get_instrument_bid_price(resource_type, ordinal_qtr)
+	var ask_price := market.get_instrument_ask_price(resource_type, ordinal_qtr)
+	quarter.bid_price = bid_price
+	quarter.ask_price = ask_price
+	if bid_price > 0.0 and ask_price > 0.0:
+		quarter.price = (bid_price + ask_price) / 2.0
+	elif bid_price > 0.0:
+		quarter.price = bid_price
 	else:
-		quarter.unit_price = NAN
+		quarter.price = ask_price
 	return quarter
 
 
@@ -630,11 +629,18 @@ func _get_columns(kind: int, shown_view: int) -> Array[int]:
 
 
 func _set_group(group: MarketsGroup, row: RowData, columns: Array[int], horizon: float) -> void:
+	# The row reads in the unit at which its market's price, or its local price where it has none,
+	# reads from 1.00 to 999 dollars.
+	var kind := _quantity_kinds[row.resource_type]
+	var step := ResourceUnits.get_step(kind, row.price if row.price > 0.0 else row.local_price)
+	var multiplier := ResourceUnits.get_multiplier(kind, step)
+	var symbol := ResourceUnits.get_symbol(kind, step)
+	var unit := " " + symbol if symbol else ""
 	var cells := PackedStringArray()
 	var tooltips := PackedStringArray()
 	var tones := PackedByteArray()
 	for column in columns:
-		var cell := _get_row_cell(column, row, horizon)
+		var cell := _get_row_cell(column, row, horizon, multiplier, unit)
 		var text: String = cell[0]
 		var tooltip: String = cell[1]
 		var tone: int = cell[2]
@@ -647,7 +653,7 @@ func _set_group(group: MarketsGroup, row: RowData, columns: Array[int], horizon:
 		var quarter_tooltips := PackedStringArray()
 		var quarter_tones := PackedByteArray()
 		for column in columns:
-			var cell := _get_quarter_cell(column, row, quarter)
+			var cell := _get_quarter_cell(column, quarter, multiplier, unit)
 			var text: String = cell[0]
 			var tooltip: String = cell[1]
 			quarter_cells.append(text)
@@ -658,20 +664,19 @@ func _set_group(group: MarketsGroup, row: RowData, columns: Array[int], horizon:
 			label += "  ›H"
 		quarter_rows.append([label, quarter_cells, quarter_tooltips, quarter_tones])
 	var memory_key := "MKT_" + _resource_names[row.resource_type]
-	group.set_group(memory_key, _get_row_title(row.resource_type), cells, tooltips, tones,
+	group.set_group(memory_key, _get_row_title(row.resource_type, symbol), cells, tooltips, tones,
 			quarter_rows)
 
 
-# A resource row's cell in [param column], as [text, tooltip, tone].
-func _get_row_cell(column: int, row: RowData, horizon: float) -> Array:
-	var resource_type := row.resource_type
-	var multiplier := _trade_unit_multipliers[resource_type]
-	var unit := _get_unit_text(resource_type)
+# A resource row's cell in [param column], as [text, tooltip, tone], in a row unit of
+# [param multiplier] sim units, [param unit] its symbol after a space.
+func _get_row_cell(column: int, row: RowData, horizon: float, multiplier: float, unit: String
+		) -> Array:
 	var horizon_need := (row.use + row.sold_rate) * horizon
 	match column:
 		COLUMN_LOCAL:
-			return [_format_price(row.local_price * multiplier), _get_local_tooltip(row, unit),
-					TONE_NORMAL]
+			return [_format_price(row.local_price * multiplier),
+					_get_local_tooltip(row, multiplier, unit), TONE_NORMAL]
 		COLUMN_PRICE:
 			if !row.tradable:
 				return [NOT_APPLICABLE, "Not traded: it can't be carried.", TONE_NORMAL]
@@ -679,16 +684,16 @@ func _get_row_cell(column: int, row: RowData, horizon: float) -> Array:
 			if !row.has_market_price:
 				return [NO_VALUE, "No market here: only cyber resources have a price at a join\n"
 						+ "or player.\n" + count_text, TONE_NORMAL]
-			return [_format_price(row.unit_price),
-					_format_book(row.bid_unit_price, row.ask_unit_price) + "\n" + count_text,
+			return [_format_price(row.price * multiplier),
+					_format_book(row.bid_price, row.ask_price, multiplier) + "\n" + count_text,
 					TONE_NORMAL]
 		COLUMN_SPREAD:
 			if !row.tradable:
 				return [NOT_APPLICABLE, "", TONE_NORMAL]
 			if !row.has_market_price:
 				return ["", "", TONE_NORMAL]
-			return [_format_spread(row.bid_unit_price, row.ask_unit_price),
-					_format_book(row.bid_unit_price, row.ask_unit_price), TONE_NORMAL]
+			return [_format_spread(row.bid_price, row.ask_price),
+					_format_book(row.bid_price, row.ask_price, multiplier), TONE_NORMAL]
 		COLUMN_TRADE:
 			if !row.tradable:
 				return [NOT_APPLICABLE, "", TONE_NORMAL]
@@ -733,53 +738,51 @@ func _get_row_cell(column: int, row: RowData, horizon: float) -> Array:
 		COLUMN_HEDGED:
 			if !row.tradable:
 				return [NOT_APPLICABLE, "", TONE_NORMAL]
-			var wanted := row.desired_rate * horizon / multiplier # trade units
+			var wanted := row.desired_rate * horizon
 			var hedged := NAN
 			if wanted:
 				hedged = (row.window_long - row.window_short) / wanted
 			return [_format_percent(hedged),
 					"Contracted within the horizon: %s to take, %s to give." % [
-					_format_amount(row.window_long, unit), _format_amount(row.window_short, unit)],
-					TONE_NORMAL]
+					_format_quantity(row.window_long, multiplier, unit),
+					_format_quantity(row.window_short, multiplier, unit)], TONE_NORMAL]
 	return ["", "", TONE_NORMAL]
 
 
-# A quarter row's cell in [param column], as [text, tooltip]. Quantities from positions are in
-# trade units already.
-func _get_quarter_cell(column: int, row: RowData, quarter: QuarterData) -> Array:
-	var unit := _get_unit_text(row.resource_type)
+# A quarter row's cell in [param column], as [text, tooltip], in its resource row's unit.
+func _get_quarter_cell(column: int, quarter: QuarterData, multiplier: float, unit: String
+		) -> Array:
 	match column:
 		COLUMN_LOCAL, COLUMN_PRICE:
-			return [_format_price(quarter.unit_price),
-					_format_book(quarter.bid_unit_price, quarter.ask_unit_price)]
+			return [_format_price(quarter.price * multiplier),
+					_format_book(quarter.bid_price, quarter.ask_price, multiplier)]
 		COLUMN_SPREAD:
-			return [_format_spread(quarter.bid_unit_price, quarter.ask_unit_price),
-					_format_book(quarter.bid_unit_price, quarter.ask_unit_price)]
+			return [_format_spread(quarter.bid_price, quarter.ask_price),
+					_format_book(quarter.bid_price, quarter.ask_price, multiplier)]
 		COLUMN_TRADE:
 			if !quarter.has_positions or !(quarter.days > 0.0):
 				return ["", ""]
-			return [_format_per_day(quarter.position / quarter.days, true),
-					"Contracted " + _format_amount(quarter.position, unit)]
+			return [_format_per_day(quarter.position / multiplier / quarter.days, true),
+					"Contracted " + _format_quantity(quarter.position, multiplier, unit)]
 		COLUMN_MARKET:
 			if !quarter.has_positions or !(quarter.days > 0.0):
 				return ["", ""]
-			return [_format_per_day(quarter.open_interest / quarter.days),
-					"Open interest " + _format_amount(quarter.open_interest, unit)]
+			return [_format_per_day(quarter.open_interest / multiplier / quarter.days),
+					"Open interest " + _format_quantity(quarter.open_interest, multiplier, unit)]
 		COLUMN_HEDGED:
 			return [NO_VALUE, ""]
 	return ["", ""]
 
 
-func _get_local_tooltip(row: RowData, unit: String) -> String:
-	var multiplier := _trade_unit_multipliers[row.resource_type]
+func _get_local_tooltip(row: RowData, multiplier: float, unit: String) -> String:
 	var lines := PackedStringArray()
 	if !row.tradable:
 		lines.append("Not traded: it can't be carried.")
 	elif !row.has_market_price:
 		lines.append("No market price.")
 	else:
-		lines.append("Market price %s (%s)" % [_format_price(row.unit_price),
-				_format_book(row.bid_unit_price, row.ask_unit_price).to_lower()])
+		lines.append("Market price %s (%s)" % [_format_price(row.price * multiplier),
+				_format_book(row.bid_price, row.ask_price, multiplier).to_lower()])
 	if row.unmet_rate:
 		lines.append("Unmet %s/d" % (_format_rate(row.unmet_rate, multiplier) + unit))
 	if row.curtailed_rate:
@@ -808,17 +811,9 @@ func _get_market_count_text(market_count: float) -> String:
 	return "%d facilities deal in it." % n_facilities
 
 
-func _get_row_title(resource_type: int) -> String:
+func _get_row_title(resource_type: int, symbol: String) -> String:
 	var title := tr(_resource_names[resource_type])
-	var trade_unit := _trade_units[resource_type]
-	if trade_unit == &"1":
-		return title
-	return "%s (%s)" % [title, trade_unit]
-
-
-func _get_unit_text(resource_type: int) -> String:
-	var trade_unit := _trade_units[resource_type]
-	return "" if trade_unit == &"1" else " " + trade_unit
+	return "%s (%s)" % [title, symbol] if symbol else title
 
 
 # Stock or a level as a share of one horizon's outflow: INF where nothing flows out of a stock
@@ -829,14 +824,15 @@ func _get_cover_share(quantity: float, horizon_need: float) -> float:
 	return INF if quantity > 0.0 else NAN
 
 
-# Formats [param price], money per trade unit, in dollars.
+# Formats [param price], money per row unit, in dollars.
 func _format_price(price: float) -> String:
 	if !(price > 0.0):
 		return NO_VALUE
 	return IVQFormat.metric_number(price / IVUnits.USD)
 
 
-# Formats [param rate], in sim units per second, as trade units per day.
+# Formats [param rate], in sim units per second, as row units of [param multiplier] sim units per
+# day.
 func _format_rate(rate: float, multiplier: float, is_signed := false) -> String:
 	return _format_per_day(rate * IVUnits.DAY / multiplier, is_signed)
 
@@ -848,7 +844,7 @@ func _format_per_day(per_day: float, is_signed := false) -> String:
 	return "+" + text if is_signed and per_day > 0.0 else text
 
 
-# Formats [param quantity], in sim units, in trade units.
+# Formats [param quantity], in sim units, in row units of [param multiplier] sim units.
 func _format_quantity(quantity: float, multiplier: float, unit: String) -> String:
 	return _format_amount(quantity / multiplier, unit)
 
@@ -865,15 +861,18 @@ func _format_percent(share: float) -> String:
 	return "%.f" % (share * 100.0)
 
 
-func _format_spread(bid_unit_price: int, ask_unit_price: int) -> String:
-	if !bid_unit_price or !ask_unit_price:
+# Formats the spread between [param bid_price] and [param ask_price] as a percentage of their mean.
+func _format_spread(bid_price: float, ask_price: float) -> String:
+	if !(bid_price > 0.0 and ask_price > 0.0):
 		return NO_VALUE
-	return IVQFormat.number(200.0 * (ask_unit_price - bid_unit_price)
-			/ (ask_unit_price + bid_unit_price), 2)
+	return IVQFormat.number(200.0 * (ask_price - bid_price) / (ask_price + bid_price), 2)
 
 
-func _format_book(bid_unit_price: int, ask_unit_price: int) -> String:
-	return "Bid %s / ask %s" % [_format_price(bid_unit_price), _format_price(ask_unit_price)]
+# Formats [param bid_price] and [param ask_price], in sim units, per row unit of
+# [param multiplier] sim units.
+func _format_book(bid_price: float, ask_price: float, multiplier: float) -> String:
+	return "Bid %s / ask %s" % [_format_price(bid_price * multiplier),
+			_format_price(ask_price * multiplier)]
 
 
 func _format_horizon(horizon: float) -> String:
@@ -896,16 +895,15 @@ func _format_quarter(ordinal_qtr: int) -> String:
 # scrollbar by a trailing spacer.
 
 class RowData extends RefCounted:
-	# One resource's values, gathered on the proxy thread. Rates are sim units per second,
-	# quantities sim units, local price sim units, unit prices money per trade unit, and the window
-	# sums trade units.
+	# One resource's values, gathered on the proxy thread, in sim units: rates per second, prices
+	# money a sim unit, NAN where none.
 	var resource_type: int
 	var tradable: bool
 	var has_market_price: bool
 	var local_price: float
-	var unit_price: int
-	var bid_unit_price: int
-	var ask_unit_price: int
+	var price: float
+	var bid_price: float
+	var ask_price: float
 	var bought_rate: float
 	var sold_rate: float
 	var internal_volume: float
@@ -927,14 +925,14 @@ class RowData extends RefCounted:
 
 
 class QuarterData extends RefCounted:
-	# One quarter of a resource's forward market; positions are in trade units (+ long).
+	# One quarter of a resource's forward market, in sim units, as RowData; positions + long.
 	var ordinal_qtr: int
 	var beyond_horizon := false
 	var has_positions := false
 	var days: float
-	var unit_price: float # NAN without a price
-	var bid_unit_price: int
-	var ask_unit_price: int
+	var price: float
+	var bid_price: float
+	var ask_price: float
 	var position: float
 	var open_interest: float
 

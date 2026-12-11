@@ -9,9 +9,10 @@ extends Node
 
 ## Singleton [ThreadsafeGlobal] holds data accessible from any thread.
 
-## Multipliers to convert trade unit -> internal sim unit, indexed by
-## resource_type. Thread-safe.
-var resource_trade_unit_multipliers: PackedFloat64Array
+## The least amount of each resource that matters at the smallest facility, in sim units
+## ([code]min_quantity[/code] in [code]resources.tsv[/code]), indexed by resource_type: less is
+## dust. Thread-safe.
+var resource_min_quantities: PackedFloat64Array
 
 # game start options: set while threads are stopped, before a game starts or loads, and kept in
 # its saves (see set_start_options); thread-safe to read once it runs
@@ -38,12 +39,10 @@ func _ready() -> void:
 
 
 func _on_data_tables_postprocessed() -> void:
-	var n_resources := IVTableData.table_n_rows[&"resources"]
-	var trade_units: Array[StringName] = IVTableData.db_tables[&"resources"][&"trade_unit"]
-	resource_trade_unit_multipliers.resize(n_resources)
-	for resource_type in n_resources:
-		var unit := trade_units[resource_type]
-		resource_trade_unit_multipliers[resource_type] = IVQConvert.to_internal(1.0, unit)
+	var resources_table: Dictionary[StringName, Array] = IVTableData.db_tables[&"resources"]
+	resource_min_quantities = PackedFloat64Array(resources_table[&"min_quantity"])
+	for min_quantity in resource_min_quantities:
+		assert(min_quantity > 0.0 and is_finite(min_quantity), "a min_quantity is above nothing")
 	var playable_names := get_playable_start_players()
 	if !playable_names.is_empty():
 		_default_local_player_name = playable_names[0]

@@ -86,7 +86,7 @@ const BIT := 1.0 # TODO: Backport to I, Voyager and use in unit_multipliers
 const FLOP := 1.0 ## Time integral of [constant FLOPS].
 const FLOPS := FLOP / SECOND ## Same as real-world FLOPS except FP32-equivalent.
 const SPP := 1.0 ## Biodiversity (effective species).
-const USD := 100.0 ## The sim counts money in cents, a market's integer price tick.
+const USD := 100.0 ## The sim counts money in cents.
 const Q := 1e6 # Short for the QSNINDC ;)
 
 # ********************************************

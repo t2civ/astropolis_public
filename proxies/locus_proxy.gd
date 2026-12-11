@@ -33,12 +33,12 @@ extends Proxy
 
 ## Emitted when a position at this locus changes. [param position_key] is the
 ## 3-element key [resource_type, ordinal_quarter, trader_id]. [param value] is the
-## resulting position [signed_unit_quantity, unit_price] in trade units (empty if the
-## position cleared); the quantity sign gives the side (+ long, − short). [param ask]
-## and [param bid] are the trader's outstanding ask and bid [unit_quantity, unit_price]
-## in trade units for this instrument; an empty array is a cleared ask or bid.
+## resulting position [signed_quantity, price] (empty if the position cleared); the
+## quantity sign gives the side (+ long, − short). [param ask] and [param bid] are the
+## trader's outstanding ask and bid [quantity, price] for this instrument; an empty
+## array is a cleared ask or bid.
 signal positions_changed(position_key: PackedInt32Array, value: PackedFloat64Array,
-		ask: PackedInt64Array, bid: PackedInt64Array)
+		ask: PackedFloat64Array, bid: PackedFloat64Array)
 
 
 var locus_id := -1  ## Index into [member ProxyBus.locus_proxies].
@@ -69,8 +69,8 @@ var market: MarketProxy
 
 ## Positions at this locus, keyed by the 3-element position key
 ## [resource_type, ordinal_quarter, trader_id] (the delivery locus is this locus).
-## Values are [signed_unit_quantity, unit_price] in trade units; the quantity sign
-## gives the side (+ long, − short). Server-maintained; read-only here.
+## Values are [signed_quantity, price]; the quantity sign gives the side (+ long,
+## − short). Server-maintained; read-only here.
 var positions: Dictionary[PackedInt32Array, PackedFloat64Array] = {}
 
 

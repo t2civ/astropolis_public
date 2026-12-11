@@ -8,14 +8,14 @@ saturation level, and what differs from place to place is what a population gets
 
 A want's recipe is written as an operation's is (`operations.schema.md`, "Flow Fields"),
 with its target lists and none of its driver lists. Each of the residents' deciles buys it
-at local prices from its spending, its part its share of their head count in each life stage
-times `stage_weights`: its existence wants first, as one bundle, as far as its part, then every
-other want's `committed_share` of its part, as one bundle, with what existence leaves, then the
-rest of each input of each other want with its share of the want's `spending_share` of what is
-left, the input's share by its value at the facility's long prices, its local prices averaged over
-a decade, and its substitution group one input, valued at its members' soft minimum, each spent at
-whatever the input costs, past the decile's part as it costs less ("Work and pay" in
-`POPULATION_MODEL.md`). What they buy of each input is a draw of its own in the facility's clear,
+at local prices at what money is worth to it, its part its share of their head count in each life
+stage times `stage_weights`: its existence wants as one bundle and each input of each other need's
+`committed_share` of its part as a bundle of its own, from its money first, then the rest of each
+input of each want and need with its share of the want's `spending_share` of what a unit of the
+decile's shares fetches, the input's share by its value at the facility's long prices, its local
+prices averaged over a decade, and its substitution group one input, valued at its members' soft
+minimum, past the decile's part as it costs less, a want's without end and a need's as far as its
+reach ("The residents' draw, as built" in `POPULATION_MODEL.md`). What they buy of each input is a draw of its own in the facility's clear,
 shared in a shortage with the operations', and what they give off follows what they drew ("The
 residents' draw, as built" there).
 
@@ -27,19 +27,21 @@ residents' draw, as built" there).
   one per unit its satisfiers come in.
 - stage_weights — ARRAY[FLOAT], three values: how much of the want an individual of each life
   stage (young, adults, elders; `Enums.LifeStages`) draws, relative to the rates. Default
-  `1;1;1`.
-- spending_share — FLOAT, the want's share of what a decile spends past its existence wants where
-  it buys every want whole. Past its committed parts a decile spends what is left over its wants in
-  these shares, each times the part of its want its committed share leaves, at whatever its inputs
-  cost, past the want as they cost less. Blank for an existence want, which comes first. The shares
-  are relative: a type's are scaled to sum to one. Where public provision buys part of a want, its
-  share shrinks with what is left to the decile to buy, and the others take up what it no longer
-  spends.
-- committed_share — FLOAT, the share of the want a decile buys before it spends at its discretion:
-  every want's committed part is bought together, as one bundle, from what its existence wants
-  leave, all of it where that buys it, and the same share of each where it doesn't. Of what public
-  provision leaves the decile to buy. Blank: none. Blank for an existence want, bought whole
-  first.
+  `1;1;1`, and always for a need its type names per hour worked (`hourly_needs` in
+  `populations.tsv`), whose rates are a working head's and whose hours weigh the life stages.
+- spending_share — FLOAT, what the want is worth at its level, as a share of what a decile spends
+  past its existence wants where it buys every want whole: each input of what its committed share
+  leaves of it is bought with this share, times that part, of what a unit of the decile's shares
+  fetches, at whatever the input costs, past the want as it costs less. Blank for an existence
+  want, which comes first. The shares are relative: a type's are scaled to sum to one. Where public
+  provision buys part of a want, its share shrinks with what is left to the decile to buy, and the
+  others take up what it no longer spends.
+- committed_share — FLOAT, the share of a need a decile buys before it spends at its discretion,
+  what the type's poorest still hold to of it: each input of its committed part is a bundle of its
+  own, bought from the decile's money with its existence wants, all of them sharing it by what
+  each costs where it can't pay for all of them. Of what public provision leaves the decile to buy.
+  Blank: none. Blank for an existence want, bought whole first, and for a want of a need whose tier
+  is fulfillment, which has no committed part (`POPULATION_MODEL.md`, principle 7).
 - public_share — FLOAT, the share of the want that a polity's public provision buys for every
   decile alike, as far as the line of its government treasury's budget for it goes
   (`FINANCIAL_MODEL.md`, "The treasuries' budgets"); each decile buys the rest. Blank: none, a
@@ -68,10 +70,11 @@ residents' draw, as built" there).
 2. Base humans' existence want is their sustenance: food, water and air. Its food is one
    substitution group, crops, animal products or packaged meals one for one by the kilogram,
    so they eat the cheapest. Animal products and packaged meals are also a want of their own
-   beyond subsistence, under goods, and the biowaste of the food is split between the two by
-   mass.
-3. The rates are sizing, recorded in the development repository's `EARTH_CALIBRATION.md` ("Base
-   humans' wants"): sustenance's food, water and air of the basket `URBAN_OPERATIONS` drew per
+   beyond subsistence, under nutrition, a need of wellbeing, so that past its level, the
+   best-served polity's diet, more food buys little more, over its need's reach; the biowaste of
+   the food is split between the two by mass.
+3. The rates are sizing, recorded in the development repository's `docs/earth/wants.md`:
+   sustenance's food, water and air of the basket `URBAN_OPERATIONS` drew per
    person before the model; food beyond subsistence, goods, private cars and household electricity
    at the USA's consumption a head, the best-served polity's, since a want is a saturation level;
    healthcare and education at the flat of the cross-section of countries, where more stops buying
@@ -88,4 +91,4 @@ residents' draw, as built" there).
    of each want per head in 2015, in volume, over the want: from the International Comparison
    Program's consumption by purpose against the USA's, and household electricity and private
    cars, which its purposes don't part from housing and transport, from their quantities (the
-   development repository's `EARTH_CALIBRATION.md`, "Base humans' wants").
+   development repository's `docs/earth/wants.md`).

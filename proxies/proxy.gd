@@ -30,7 +30,8 @@ extends RefCounted
 ## threadsafe; accessing non-container properties is safe. An array a getter returns by reference
 ## is the proxy's own, which another thread may read while this one writes it: copy one only with
 ## [code]slice()[/code], and off this thread read it only by element. A [code]duplicate()[/code]
-## shares its buffer, empty to other threads while the proxy's next write copies it; and
+## shares its buffer, which the proxy's next write copies under other threads' reads, now and
+## then giving one the wrong size; and
 ## [code]str()[/code], JSON, [code]var_to_bytes()[/code] or an engine call that takes it off this
 ## thread shares it too, which can corrupt memory.
 
@@ -754,8 +755,9 @@ func get_population_want_value(_population_type: int, _need: int) -> float:
 	return 0.0
 
 
-## Returns [param population_type]'s wealth, or all types' if -1, in dollars; a facility's
-## deciles hold it as unevenly as they are served. 0.0 without a population.
+## Returns [param population_type]'s wealth, or all types' if -1, in dollars: all its residents
+## hold, the money they spend from and what they have lent the credit market; a facility's deciles
+## hold it as unevenly as they are served. 0.0 without a population.
 func get_population_wealth(_population_type := -1) -> float:
 	return 0.0
 
@@ -777,10 +779,10 @@ func get_population_work_share(_population_type: int, _kind: int) -> float:
 
 
 ## Returns the work an hour of [param population_type] makes at its [param kind] of work, its kinds
-## those its type's work_resources (populations.tsv) list, in their order: its type's factor on an
-## hour times what its workforce's schooling gives at that kind, each kind's returns by level of
-## school its own (POPULATION_MODEL.md, "Productivity and schooling"). A facility's own; NAN
-## elsewhere, without a population or on an out-of-range index.
+## those its type's work_resources (populations.tsv) list, in their order: what its workforce's
+## schooling gives at that kind, each kind's returns by level of school its own
+## (POPULATION_MODEL.md, "Productivity and schooling"), a made type's at its owner's capability
+## there. A facility's own; NAN elsewhere, without a population or on an out-of-range index.
 func get_population_work_productivity(_population_type: int, _kind: int) -> float:
 	return NAN
 
@@ -802,9 +804,11 @@ func get_population_inequality(_population_type := -1) -> float:
 	return 0.0
 
 
-## Returns the hours [param population_type]'s residents offered in their last interval, or
-## all types' if -1, in hours per second, the sim unit of an hour its work resource is counted in:
-## the number offering to work at once. 0.0 without a population.
+## Returns the hours [param population_type]'s residents could work in their last interval, or
+## all types' if -1: their able hours at their participation, less those their people lent as staff
+## work elsewhere, of which they offer at the wage those whose time they would rather give up. In
+## hours per second, the sim unit of an hour its work resource is counted in: the number able to
+## work at once. 0.0 without a population.
 func get_population_offered_hours(_population_type := -1) -> float:
 	return 0.0
 
@@ -861,18 +865,18 @@ func get_population_dividends(_population_type := -1) -> float:
 	return 0.0
 
 
-## Returns what [param population_type]'s residents offered the credit market in their last
-## interval, or all types' if -1, in dollars per second: what they saved of what they were paid and
-## of their budgets (FINANCIAL_MODEL.md, "Saving and borrowing"). 0.0 without a population.
-func get_population_saving_offered(_population_type := -1) -> float:
+## Returns what [param population_type]'s residents saved in their last interval, or all types' if
+## -1, in dollars per second: what they were paid and passed past what they spent, which joins the
+## money they hold (FINANCIAL_MODEL.md, "Saving and borrowing"). 0.0 without a population.
+func get_population_saving(_population_type := -1) -> float:
 	return 0.0
 
 
-## Returns what the credit market lent of what [param population_type]'s residents offered it in
-## their last interval, or all types' if -1, in dollars per second: none where the interest rate
-## doesn't pay what holding their money earns them, and less than all where the borrowers took up
-## less than was offered (FINANCIAL_MODEL.md, "A glut of saving"). 0.0 without a population.
-func get_population_saving_lent(_population_type := -1) -> float:
+## Returns what the credit market lent of [param population_type]'s residents' money in their last
+## interval, or all types' if -1, in dollars per second: none where the interest rate doesn't pay
+## what holding their money earns them, and otherwise only what its borrowers drew
+## (FINANCIAL_MODEL.md, "A glut of saving"). 0.0 without a population.
+func get_population_lending(_population_type := -1) -> float:
 	return 0.0
 
 
