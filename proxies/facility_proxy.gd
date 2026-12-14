@@ -861,6 +861,33 @@ func get_inventory_tariff(resource_type: int) -> float:
 @abstract func get_inventory_long_run_marginal_costs() -> PackedFloat64Array
 
 
+## Returns what bringing one more unit of [param resource_type] in costs the facility now, its
+## replacement cost, in [method MarketProxy.get_price] units: the ask its trader expects at its
+## market, landed with its polity's tariff (see [method get_inventory_tariff]). INF where it has no
+## way to bring one in, as where its trader expects no ask or the resource can't be traded. With
+## [method get_inventory_realizable_value] it makes the facility's band, within which a unit is
+## read at what losing it would cost (PRODUCTION_MODEL.md, "The band: what a unit costs and what it
+## fetches"). Set as each interval opens; INF until the facility's first after a load.
+@abstract func get_inventory_replacement_cost(resource_type: int) -> float
+
+
+## Returns the per-resource replacement costs array. Return is proxy array reference; read only!
+@abstract func get_inventory_replacement_costs() -> PackedFloat64Array
+
+
+## Returns what letting one unit of [param resource_type] go fetches the facility now, its
+## realizable value, in [method MarketProxy.get_price] units: the bid its trader expects at its
+## market less moving the unit to the border (see [method get_inventory_leg]), or nothing, what
+## disposing of it fetches, where that is more or its trader expects no bid. The bottom of the band
+## [method get_inventory_replacement_cost] tops. Set as each interval opens; 0.0 until the
+## facility's first after a load.
+@abstract func get_inventory_realizable_value(resource_type: int) -> float
+
+
+## Returns the per-resource realizable values array. Return is proxy array reference; read only!
+@abstract func get_inventory_realizable_values() -> PackedFloat64Array
+
+
 ## Returns the amount of storage class [param storage_type] currently in use
 ## (local stocks plus remote stores).
 @abstract func get_inventory_storage_used(storage_type: int) -> float
