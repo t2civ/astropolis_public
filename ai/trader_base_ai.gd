@@ -457,6 +457,13 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	# What a bid comes to at its facility is the bid landed with its polity's tariff, so the curve
 	# is read there, and a bid stands that much below what its facility would pay.
 	var landed := 1.0 + _facility.get_inventory_tariff(resource_type)
+	# Its facility's band and how far its market reaches, read once for every price of the
+	# resource the plan reads within it: read for each, a nation's trader overran its budget in
+	# twice as many intervals.
+	var replacement_cost := _facility.get_inventory_replacement_cost(resource_type)
+	var realizable_value := _facility.get_inventory_realizable_value(resource_type)
+	var source_share := _facility.get_inventory_market_source_share(resource_type)
+	var sink_share := _facility.get_inventory_market_sink_share(resource_type)
 	var quarter_price := reference_price # the market price, or a later quarter's own
 	var sooner_ask := NAN # the lowest ask of another trader's in this quarter or a sooner one
 	var sooner_bid := NAN # the highest bid, as sooner_ask
@@ -514,12 +521,12 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			_bid_searches.erase(key)
 			if !(far_ask or far_bid):
 				continue
-			var far_bid_flow_price := _facility.get_inventory_market_worth(resource_type,
-					_get_flow_price(desired_flows, curve_prices, far_netted + lot, quarter_span)
-					) / landed
-			var far_ask_flow_price := _facility.get_inventory_market_worth(resource_type,
-					_get_flow_price(desired_flows, curve_prices, far_netted - lot, quarter_span)
-					) + leg
+			var far_bid_flow_price := FacilityProxy.get_market_worth(_get_flow_price(desired_flows,
+					curve_prices, far_netted + lot, quarter_span), replacement_cost,
+					realizable_value, source_share, sink_share) / landed
+			var far_ask_flow_price := FacilityProxy.get_market_worth(_get_flow_price(desired_flows,
+					curve_prices, far_netted - lot, quarter_span), replacement_cost,
+					realizable_value, source_share, sink_share) + leg
 			if reference_price > 0.0:
 				far_bid_flow_price = minf(far_bid_flow_price, reference_price)
 				far_ask_flow_price = maxf(far_ask_flow_price, reference_price)
@@ -596,15 +603,13 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# built"); and so do a port's standing lots. The band is as its facility last published it,
 		# up to an interval before: read against an offer standing now, an offer the market had
 		# raised a little since was passed over for a week (TRADE_MODEL.md, "Where it stands", the
-		# trader's reservation within its band).
-		var bid_ceiling := _facility.get_inventory_market_worth(resource_type,
-				own_price if is_current else bid_flow_price) / landed
-		var ask_floor := _facility.get_inventory_market_worth(resource_type,
-				own_price if is_current else ask_flow_price) + leg
-		var lot_bid_price := _facility.get_inventory_market_worth(resource_type, bid_flow_price
-				) / landed
-		var lot_ask_price := _facility.get_inventory_market_worth(resource_type, ask_flow_price
-				) + leg
+		# trader's reservation read within its band).
+		var bid_ceiling := FacilityProxy.get_market_worth(
+				own_price if is_current else bid_flow_price, replacement_cost, realizable_value,
+				source_share, sink_share) / landed
+		var ask_floor := FacilityProxy.get_market_worth(
+				own_price if is_current else ask_flow_price, replacement_cost, realizable_value,
+				source_share, sink_share) + leg
 		# A quote opens where others trade: at the market price, its last real trade, or a later
 		# quarter's own, held within the bid and ask at which other traders' orders there or in a
 		# sooner quarter come to a sliver of its lot, the prices a trade at its scale can be made
@@ -698,12 +703,22 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# on the other side, every other interval where nothing stores the resource (TRADE_MODEL.md,
 		# "Ports, as built"). A standing quote stays clear of the trader's own on the other side,
 		# which wouldn't trade.
-		if standing_ask:
-			ask_price = maxf(lot_ask_price, _get_price_above(bid_price if bid else lot_bid_price))
-		if standing_bid:
-			bid_price = lot_bid_price
-			if ask or standing_ask:
-				bid_price = minf(bid_price, _get_price_below(ask_price))
+		if standing_ask or standing_bid:
+			# a later quarter's reservation is the price its lot is read at already
+			var lot_ask_price := ask_floor
+			var lot_bid_price := bid_ceiling
+			if is_current:
+				lot_ask_price = FacilityProxy.get_market_worth(ask_flow_price, replacement_cost,
+						realizable_value, source_share, sink_share) + leg
+				lot_bid_price = FacilityProxy.get_market_worth(bid_flow_price, replacement_cost,
+						realizable_value, source_share, sink_share) / landed
+			if standing_ask:
+				ask_price = maxf(lot_ask_price,
+						_get_price_above(bid_price if bid else lot_bid_price))
+			if standing_bid:
+				bid_price = lot_bid_price
+				if ask or standing_ask:
+					bid_price = minf(bid_price, _get_price_below(ask_price))
 		_plan_keys.append(key)
 		_plan_asks.append(ask)
 		_plan_bids.append(bid)

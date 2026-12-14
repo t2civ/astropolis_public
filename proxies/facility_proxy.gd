@@ -389,6 +389,18 @@ static func get_curve_price(values: PackedFloat64Array, prices: PackedFloat64Arr
 	return prices[k - 1] * pow(prices[k] / prices[k - 1], t)
 
 
+## Returns what a unit is worth where its price stands at [param price], read within a band of
+## [param replacement_cost] and [param realizable_value] as far as its market reaches by
+## [param source_share] and [param sink_share] (see [method get_inventory_market_worth]).
+static func get_market_worth(price: float, replacement_cost: float, realizable_value: float,
+		source_share: float, sink_share: float) -> float:
+	if price > replacement_cost:
+		return price - (price - replacement_cost) * source_share
+	if price < realizable_value:
+		return price + (realizable_value - price) * sink_share
+	return price
+
+
 # ***************************** THREAD-SAFE READ ******************************
 
 func has_development() -> bool:
@@ -923,15 +935,13 @@ func get_inventory_tariff(resource_type: int) -> float:
 ## ([method get_inventory_realizable_value]), toward that by the share of what is made here it could
 ## take ([method get_inventory_market_sink_share]). The reading of a decision that weighs a span of
 ## time, as a trader's reservation does (TRADE_MODEL.md, "The facility trader", the price);
-## [param price] where the band binds nothing (PRODUCTION_MODEL.md, "The band, as built").
+## [param price] where the band binds nothing (PRODUCTION_MODEL.md, "The band, as built"). A reader
+## of many prices of one resource reads its band once and calls [method get_market_worth].
 func get_inventory_market_worth(resource_type: int, price: float) -> float:
-	var replacement_cost := get_inventory_replacement_cost(resource_type)
-	if price > replacement_cost:
-		return price - (price - replacement_cost) * get_inventory_market_source_share(resource_type)
-	var realizable_value := get_inventory_realizable_value(resource_type)
-	if price < realizable_value:
-		return price + (realizable_value - price) * get_inventory_market_sink_share(resource_type)
-	return price
+	return get_market_worth(price, get_inventory_replacement_cost(resource_type),
+			get_inventory_realizable_value(resource_type),
+			get_inventory_market_source_share(resource_type),
+			get_inventory_market_sink_share(resource_type))
 
 
 ## Returns the amount of storage class [param storage_type] currently in use
