@@ -513,9 +513,9 @@ func get_operations_internal_volumes() -> PackedFloat64Array:
 
 
 ## Returns what [method get_operations_internal_volume] and
-## [method get_operations_bought_rate] of [param _resource_type] are worth at the facility's
-## local prices, in dollars per second. At an aggregate, over the two rates it is their average
-## local price.
+## [method get_operations_bought_rate] of [param _resource_type] are worth to the facility, each
+## unit at its local price read within its band, in dollars per second. At an aggregate, over the
+## two rates it is what a unit is worth on average.
 func get_operations_volume_value(_resource_type: int) -> float:
 	return 0.0
 
@@ -524,8 +524,8 @@ func get_operations_volume_value(_resource_type: int) -> float:
 ## with a trade class that move through it, its internal volume and what it bought. A facility's
 ## is its price index, chained each quarter since the game's start, which counts in game-start
 ## dollars; an aggregate's averages its facilities' in logs, each weighted by what its goods are
-## worth at its local prices, so no few facilities move it far, though it moves as that worth
-## shifts among facilities whose levels differ. NAN where none move.
+## worth to it ([method get_operations_volume_value]), so no few facilities move it far, though it
+## moves as that worth shifts among facilities whose levels differ. NAN where none move.
 func get_operations_price_level() -> float:
 	return NAN
 
