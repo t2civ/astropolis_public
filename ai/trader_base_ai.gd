@@ -386,7 +386,9 @@ func process_ai_interval(_delta: float) -> void:
 ##
 ## Each quote is priced in the facility's interest: it takes another's quote within its facility's
 ## price, and otherwise opens where others trade and concedes toward its facility's price as long as
-## the market leaves its want unanswered (TRADE_MODEL.md, "The facility trader", the price), reading
+## the market leaves its want unanswered, each price its facility's curve gives read within its band
+## as far as its market reaches ([method FacilityProxy.get_inventory_market_worth];
+## TRADE_MODEL.md, "The facility trader", the price), reading
 ## others' quotes at its own scale, past orders under [constant MarketProxy.SLIVER_SHARE] of its
 ## lot, what its facility moves of the resource in an [constant INTERVAL] but no less than an
 ## amount that matters ([method TraderProxy.get_lot]). A two-sided posture,
@@ -447,7 +449,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	# What a contract delivers comes from the next interval on, over weeks or quarters, so it is
 	# valued at its facility's price over its horizon, about which its curve is given, never at one
 	# interval's price (TRADE_MODEL.md, "The facility trader", the price).
-	var horizon_price := curve_prices[1]
+	var horizon_worth := _facility.get_inventory_market_worth(resource_type, curve_prices[1])
 	# What an ask comes to at its facility is what its leg to the border leaves of it, so the curve
 	# is read there, and an ask stands that much above what its facility would take (TRADE_MODEL.md,
 	# "The costs of movement, as built", the trader's accounting).
@@ -512,9 +514,9 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			_bid_searches.erase(key)
 			if !(far_ask or far_bid):
 				continue
-			var far_bid_flow_price := _get_flow_price(desired_flows, curve_prices,
+			var far_bid_flow_price := _get_flow_worth(resource_type, desired_flows, curve_prices,
 					far_netted + lot, quarter_span) / landed
-			var far_ask_flow_price := _get_flow_price(desired_flows, curve_prices,
+			var far_ask_flow_price := _get_flow_worth(resource_type, desired_flows, curve_prices,
 					far_netted - lot, quarter_span) + leg
 			if reference_price > 0.0:
 				far_bid_flow_price = minf(far_bid_flow_price, reference_price)
@@ -573,17 +575,20 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# it quotes, since a seller takes a bid at the bid's price (TRADE_MODEL.md, "What was
 		# tried", the price). For a later quarter its facility's price is what its curve says a lot
 		# more of that quarter's flow is worth, within the curve's range, not what its stock sets
-		# this week, which would buy months ahead of a passing shortage at the shortage's price. A
-		# position it closes trades at the market's price at least, the quarter's own, where trade
-		# of real size last moved, so that a buy-back is never held to its facility's
-		# (TRADE_MODEL.md, "Where it stands", a nation's month of deep loss).
-		var own_price := horizon_price
+		# this week, which would buy months ahead of a passing shortage at the shortage's price.
+		# Either is read within its band as far as its market reaches, since a unit is worth no more
+		# than bringing one in costs, nor less than letting one go fetches, as far as the market
+		# could supply or take it (PRODUCTION_MODEL.md, "The band, as built"). A position it closes
+		# trades at the market's price at least, the quarter's own, where trade of real size last
+		# moved, so that a buy-back is never held to its facility's (TRADE_MODEL.md, "Where it
+		# stands", a nation's month of deep loss).
+		var own_price := horizon_worth
 		if quarter_price > 0.0:
 			own_price = maxf(own_price, OWN_PRICE_FLOOR * quarter_price)
-		var lot_ask_price := _get_flow_price(flows, curve_prices, netted - lot - step,
-				foreseen) + leg
-		var lot_bid_price := _get_flow_price(flows, curve_prices, netted + lot - step,
-				foreseen) / landed
+		var lot_ask_price := _get_flow_worth(resource_type, flows, curve_prices,
+				netted - lot - step, foreseen) + leg
+		var lot_bid_price := _get_flow_worth(resource_type, flows, curve_prices,
+				netted + lot - step, foreseen) / landed
 		var bid_reservation := own_price / landed if is_current else lot_bid_price
 		var ask_reservation := own_price + leg if is_current else lot_ask_price
 		# A quote opens where others trade: at the market price, its last real trade, or a later
@@ -863,16 +868,18 @@ func _market_locus_id(market_id: int) -> int:
 	return market_proxy.locus.locus_id
 
 
-# The price at which its facility's desired flow over [param span] comes to [param quantity], read
-# off [param desired_flows] at [param curve_prices] within the curve's range.
-static func _get_flow_price(desired_flows: PackedFloat64Array, curve_prices: PackedFloat64Array,
-		quantity: float, span: float) -> float:
-	return FacilityProxy.get_curve_price(desired_flows, curve_prices, quantity / maxf(span, 1.0))
+# What a unit of [param resource_type] is worth to its facility where its desired flow over
+# [param span] comes to [param quantity]: the price read off [param desired_flows] at
+# [param curve_prices] within the curve's range, read within its band as far as its market reaches.
+func _get_flow_worth(resource_type: int, desired_flows: PackedFloat64Array,
+		curve_prices: PackedFloat64Array, quantity: float, span: float) -> float:
+	return _facility.get_inventory_market_worth(resource_type, FacilityProxy.get_curve_price(
+			desired_flows, curve_prices, quantity / maxf(span, 1.0)))
 
 
 # Whether its facility's desired flow over [param span] comes to [param quantity] at some price on
-# [param desired_flows]' curve, rather than past its top, where [method _get_flow_price] reads the
-# top for a quantity its facility gives at no price on the curve.
+# [param desired_flows]' curve, rather than past it, where [method _get_flow_worth] reads the
+# curve's highest price for a quantity its facility gives at no price on the curve.
 static func _is_given_on_curve(desired_flows: PackedFloat64Array, quantity: float,
 		span: float) -> bool:
 	return quantity / maxf(span, 1.0) >= desired_flows[FacilityProxy.N_CURVE_POINTS - 1]

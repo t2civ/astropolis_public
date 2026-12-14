@@ -891,6 +891,49 @@ func get_inventory_tariff(resource_type: int) -> float:
 @abstract func get_inventory_realizable_values() -> PackedFloat64Array
 
 
+## Returns the share of what the facility uses of [param resource_type] that its market could
+## supply, in [0.0, 1.0]: what its market moved over its trailing window, as its trader may trade
+## there, against that and the facility's use (see [method get_inventory_use]), each averaged over
+## about its time horizon; nothing where the market has moved none lately. How far the band's top
+## reaches, for a reading over a span of time (see [method get_inventory_market_worth]). Set once
+## each interval's commit is done; 0.0 until the facility's first after a load.
+@abstract func get_inventory_market_source_share(resource_type: int) -> float
+
+
+## Returns the per-resource market source shares array. Return is proxy array reference; read only!
+@abstract func get_inventory_market_source_shares() -> PackedFloat64Array
+
+
+## Returns the share of what the facility makes of [param resource_type] that its market could
+## take, in [0.0, 1.0], read as [method get_inventory_market_source_share] reads what it could
+## supply, against what the facility makes averaged over its time horizon: how far the band's bottom
+## reaches. Set once each interval's commit is done; 0.0 until the facility's first after a load.
+@abstract func get_inventory_market_sink_share(resource_type: int) -> float
+
+
+## Returns the per-resource market sink shares array. Return is proxy array reference; read only!
+@abstract func get_inventory_market_sink_shares() -> PackedFloat64Array
+
+
+## Returns what a unit of [param resource_type] is worth to the facility where its price stands at
+## [param price], in [method MarketProxy.get_price] units, read within its band as far as its market
+## reaches: past what bringing one in costs (see [method get_inventory_replacement_cost]), brought
+## toward that cost by the share of what is used here its market could supply
+## ([method get_inventory_market_source_share]), and below what letting one go fetches
+## ([method get_inventory_realizable_value]), toward that by the share of what is made here it could
+## take ([method get_inventory_market_sink_share]). The reading of a decision that weighs a span of
+## time, as a trader's reservation does (TRADE_MODEL.md, "The facility trader", the price);
+## [param price] where the band binds nothing (PRODUCTION_MODEL.md, "The band, as built").
+func get_inventory_market_worth(resource_type: int, price: float) -> float:
+	var replacement_cost := get_inventory_replacement_cost(resource_type)
+	if price > replacement_cost:
+		return price - (price - replacement_cost) * get_inventory_market_source_share(resource_type)
+	var realizable_value := get_inventory_realizable_value(resource_type)
+	if price < realizable_value:
+		return price + (realizable_value - price) * get_inventory_market_sink_share(resource_type)
+	return price
+
+
 ## Returns the amount of storage class [param storage_type] currently in use
 ## (local stocks plus remote stores).
 @abstract func get_inventory_storage_used(storage_type: int) -> float
