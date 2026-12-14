@@ -139,7 +139,9 @@ enum InventoryItems {
 ## cost; its business research, what its operations' R&D intensities spend of its revenue as far as
 ## those leave (TECHNOLOGY_MODEL.md, "Research"); and what its R&D and its expansion may spend of
 ## what is left. Its payouts are what remains, except at an agency's facility, which pays nothing
-## out. Apart from them, what its expansion borrows past its line from the credit market.
+## out. Apart from them, what its expansion borrows past its line from the credit market, and its
+## outgoings, what it pays out for its work and its purchases as they come, which its operating cash
+## is kept against (see [member cash_reserve]).
 enum BudgetLines {
 	BUDGET_INCOME,
 	BUDGET_FUNDING,
@@ -151,6 +153,7 @@ enum BudgetLines {
 	BUDGET_RESEARCH,
 	BUDGET_EXPANSION,
 	BUDGET_BORROWING,
+	BUDGET_OUTGOINGS,
 }
 
 
