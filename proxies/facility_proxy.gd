@@ -394,6 +394,8 @@ static func get_curve_price(values: PackedFloat64Array, prices: PackedFloat64Arr
 ## [param source_share] and [param sink_share] (see [method get_inventory_market_worth]).
 static func get_market_worth(price: float, replacement_cost: float, realizable_value: float,
 		source_share: float, sink_share: float) -> float:
+	if is_nan(price):
+		price = 0.0
 	if price > replacement_cost:
 		return price - (price - replacement_cost) * source_share
 	if price < realizable_value:
@@ -734,27 +736,34 @@ func is_inventory_research_share_held(resource_type: int) -> bool:
 
 
 ## Returns the facility's local price of [param resource_type]: the price at its own market,
-## which its operations plan against, its storage values and its books count, in
-## [method MarketProxy.get_price] units. It moves each interval toward the price at which the
-## facility's own producers and users would have balanced (PRODUCTION_MODEL.md, "Local
-## prices"). 0.0 for a resource that nobody here uses, and for one with no price at all.
+## where its own makers and users met in its last interval, in [method MarketProxy.get_price]
+## units (PRODUCTION_MODEL.md, "Local prices"). NAN where nothing here met, neither making,
+## bringing in, drawing nor sending out more of it than dust: none, which a reader takes as no
+## price and never as an amount. What a unit is worth to the facility is its local price read
+## within its band, what letting one go fetches where it has none
+## ([method get_inventory_market_worth]).
 @abstract func get_inventory_local_price(resource_type: int) -> float
 
 
-## Returns the per-resource local prices array. Return is proxy array reference; read only!
+## Returns the per-resource local prices array, NAN where none. Return is proxy array reference;
+## read only!
 @abstract func get_inventory_local_prices() -> PackedFloat64Array
 
 
 ## Returns what moving a unit of [param resource_type] from the facility's stock to the border
 ## costs it now, an export's leg: the local price of the service that carries it, over its share
-## of [member haul] (resources.tsv, haul); 0.0 for a resource that moves for nothing. Its trader
-## reads its curve at what an order comes to at the facility, an ask net of the leg
+## of [member haul] (resources.tsv, haul); 0.0 for a resource that moves for nothing, and where its
+## carrier has no price, since nothing here moves what it carries until an export draws it. Its
+## trader reads its curve at what an order comes to at the facility, an ask net of the leg
 ## (TRADE_MODEL.md, "The costs of movement, as built", the trader's accounting).
 func get_inventory_leg(resource_type: int) -> float:
 	var carrier := _resource_carriers[resource_type]
 	if carrier == -1 or !(haul > 0.0):
 		return 0.0
-	return haul * _resource_hauls[resource_type] * get_inventory_local_price(carrier)
+	var carried := get_inventory_local_price(carrier)
+	if is_nan(carried):
+		return 0.0
+	return haul * _resource_hauls[resource_type] * carried
 
 
 ## Returns the tariff the facility's polity sets on an import of [param resource_type], a share of
@@ -935,8 +944,9 @@ func get_inventory_tariff(resource_type: int) -> float:
 ## ([method get_inventory_realizable_value]), toward that by the share of what is made here it could
 ## take ([method get_inventory_market_sink_share]). The reading of a decision that weighs a span of
 ## time, as a trader's reservation does (TRADE_MODEL.md, "The facility trader", the price);
-## [param price] where the band binds nothing (PRODUCTION_MODEL.md, "The band, as built"). A reader
-## of many prices of one resource reads its band once and calls [method get_market_worth].
+## [param price] where the band binds nothing (PRODUCTION_MODEL.md, "The band, as built"), and
+## where it is none, NAN, what a unit at a price of nothing is worth. A reader of many prices of one
+## resource reads its band once and calls [method get_market_worth].
 func get_inventory_market_worth(resource_type: int, price: float) -> float:
 	return get_market_worth(price, get_inventory_replacement_cost(resource_type),
 			get_inventory_realizable_value(resource_type),
@@ -952,8 +962,8 @@ func get_inventory_market_worth(resource_type: int, price: float) -> float:
 ## Returns the price of storage class [param storage_type]'s space at this facility, what keeping a
 ## unit of its capacity for a second costs: no more than its stores' running cost while what the
 ## class holds is well within what they make, more as it nears that and past it, where the class's
-## overflow improvises space (storage_classes.schema.md). NAN for a class with no space of its own.
-## A level is held as far as its space pays for it, and what can't be vented pays its holding cost
+## overflow improvises space (storage_classes.schema.md). NAN for a class with no space of its own,
+## and where its space has no price, nothing of the class held here. A level is held as far as its space pays for it, and what can't be vented pays its holding cost
 ## in its makers' margins (see PRODUCTION_MODEL.md, "A storage class: its storage rent").
 @abstract func get_inventory_storage_rent(storage_type: int) -> float
 
