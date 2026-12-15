@@ -141,6 +141,7 @@ enum UniqueLineItems {
 	REVERSE_TAX_PAID,
 	PUBLIC_RESEARCH_RECEIPTS,
 	PUBLIC_RESEARCH_PAID,
+	STORAGE_RENT,
 }
 
 ## Where a resource trades (the [code]trade_class[/code] column of [code]resources.tsv[/code]);

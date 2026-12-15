@@ -389,12 +389,14 @@ func _get_column(proxy: Proxy, type: int, types: Array[int]) -> ColumnData:
 							kind)
 					column.kind_productivities[resource_type] = (
 							facility.get_population_work_productivity(type, kind))
-		# Where the type works several kinds, its work's price is theirs at its shares.
+		# Where the type works several kinds, its work's price is theirs at its shares; a kind it
+		# works none of may have no price.
 		if type != -1 and _work_resources[type].size() > 1:
 			column.work_price = 0.0
 			for resource_type: int in column.kind_shares:
-				column.work_price += (column.kind_shares[resource_type]
-						* column.kind_prices[resource_type])
+				var share := column.kind_shares[resource_type]
+				if share > 0.0:
+					column.work_price += share * column.kind_prices[resource_type]
 	column.spending = proxy.get_population_spending(type)
 	column.dividends = proxy.get_population_dividends(type)
 	column.price_level = proxy.get_population_price_level(type)
@@ -969,10 +971,10 @@ class ColumnData extends RefCounted:
 	var schooling := NAN # the workforce's, in seconds; NAN for all types
 	var expected_schooling := NAN # a newborn's at the young's learning, in seconds
 	var age_group_schoolings := PackedFloat64Array() # in seconds; empty for all types
-	var work_price: float # the local price of its work at a facility; NAN elsewhere
+	var work_price: float # the local price of its work at a facility; NAN elsewhere or none
 	var kind_shares: Dictionary[int, float] = {} # by kind; of its hours, at a facility, one type
 	var kind_productivities: Dictionary[int, float] = {} # by kind; an hour's work, as kind_shares
-	var kind_prices: Dictionary[int, float] = {} # by kind; its local price, at a facility
+	var kind_prices: Dictionary[int, float] = {} # by kind; its local price, at a facility; NAN: none
 	var spending: float # dollars a second
 	var dividends: float # dollars a second, less what was drawn
 	var price_level: float # of the residents' wants; NAN where nothing is wanted
