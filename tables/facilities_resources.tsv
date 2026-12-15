@@ -44,7 +44,7 @@ IRON	3.01e6,3.34e5	2.69e6,6.72e5	1.71e7,1.9e6	5.07e6,5.64e5	2.63e6,2.92e5	3.60e6
 STEEL	4.81e6,5.35e5	2.69e6,6.72e5	3.42e7,3.8e6	7.75e6,8.46e5	5.26e6,5.84e5	5.40e6,6.00e5	3.12e7,7.8e6											
 ALUMINIUM	3.01e5,3.34e4	1.68e5,5.6e4	1.39e6,1.58e5	3.17e5,3.52e4	1.58e5,1.75e4	1.80e5,2.00e4	9.36e5,2.34e5											
 INDUST_METALS	6.01e5,6.68e4	2.24e5,5.6e4	1.71e6,1.9e5	5.07e5,5.64e4	2.1e5,2.34e4	2.70e5,3.00e4	1.25e6,3.12e5											
-PRECIOUS_METALS	5.51e8 g,2.92e7 g	1.48e8 g,8.04e6 g	2.15e8 g,2.15e7 g	6.98e8 g,3.7e7 g	1.92e8 g,1.92e7 g	9.54e7 g,9.54e6 g	1.12e9 g,1.12e8 g											
+PRECIOUS_METALS	5.2e7 g,2.76e6 g	6.33e6 g,3.44e5 g	1.6e8 g,1.6e7 g	5.31e7 g,2.81e6 g	1.08e7 g,1.08e6 g	5.44e7 g,5.44e6 g	9.65e7 g,9.65e6 g											
 RARE_EARTHS	3.01e6 kg,3.34e5 kg	1.01e6 kg,1.12e5 kg	2.53e7 kg,6.33e6 kg	1.9e6 kg,2.11e5 kg	1.05e6 kg,1.17e5 kg	4.50e6 kg,5.00e5 kg	6.24e6 kg,1.56e6 kg											
 URANIUM	2.87e7 kg,1.54e6 kg	3.19e7 kg,1.68e6 kg	1.84e7 kg,9.5e5 kg	1.34e7 kg,7.05e5 kg	5.55e6 kg,2.92e5 kg	7.60e6 kg,4.00e5 kg	2.81e7 kg,3.12e6 kg											
 DEPLETED_URANIUM	3.21e5,1.67e4	3.75e5,1.96e4	6.01e4,3.17e3	1.34e5,7.05e3	5.55e3,292	9.50e3,5.00e2	7.41e4,3.9e3											
