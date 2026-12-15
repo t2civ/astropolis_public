@@ -98,7 +98,7 @@ Notes:
 - **Solar Panel Factories** — Photovoltaic module production lines covering silicon ingot slicing, cell fabrication or thin-film deposition, glass encapsulation, aluminium framing, and copper interconnect wiring.
 - **Battery Factories** — Electrode coating, cell stacking, electrolyte filling, formation cycling, and battery-pack assembly facilities for lithium-ion and successor solid-state chemistries.
 - **Nuclear Fuel Fabrication Plants** — Uranium enrichment cascades, fuel pellet sintering, cladding tube loading, and fuel bundle assembly for low-enriched, high-enriched, and thorium-cycle reactor fuels. Produce depleted uranium hexafluoride tails as a by-product of enrichment.
-- **Consumer Goods Factories** — Mass-production facilities for furniture, clothing, housewares, paper products, personal care items, building finishes, personal electronics, and other consumer and specialty goods.
+- **Consumer Goods Factories** — Mass-production facilities for furniture, clothing, housewares, paper products, personal care items, building finishes, recreational goods, and the luxury goods of specialty goods.
 
 
 ## Biological

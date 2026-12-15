@@ -136,8 +136,8 @@ Notes:
 - **Android Manufacturing** — Fabrication and assembly of androids, humanoid robot bodies: frames, actuated joints, battery packs, sensor suites and their onboard scalar and tensor processors, integrated, programmed and tested.
 - **Tensor Processor Fabrication** — Advanced-node semiconductor lithography, high-bandwidth memory stacking, and advanced packaging for GPU and TPU accelerator modules. Consumes ultra-high-purity semiconductor wafers and precious-metal interconnects.
 - **Neuromorphic Processor Fabrication** — Fabrication of programmable neuromorphic computing hardware using advanced semiconductor and novel device architectures. Speculative at production scale; input profile similar to tensor processors.
-- **Consumer Goods Manufacturing** — Mass production of furniture, clothing, housewares, paper products, hygiene products, and building finishes from polymers, steel, textiles, wood products, and glass.
-- **Specialty Goods Manufacturing** — Production of high-value, low-mass items: premium personal electronics, jewelry, art objects, luxury fashion, and recreational equipment.
+- **Consumer Goods Manufacturing** — Mass production of furniture, clothing, housewares, paper products, hygiene products, building finishes, toys, sporting goods, and bicycles from polymers, steel, textiles, wood products, and glass.
+- **Specialty Goods Manufacturing** — Production of high-value, low-mass luxury goods: premium fashion and leather goods, watches, jewelry, and art objects, from natural and synthetic fibers, leather, metals, precious metals, and glass.
 
 ## Biological
 
