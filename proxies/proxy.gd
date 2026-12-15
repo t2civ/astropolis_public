@@ -520,12 +520,12 @@ func get_operations_volume_value(_resource_type: int) -> float:
 	return 0.0
 
 
-## Returns the price level of goods where the facility is, or its facilities are: the resources
-## with a trade class that move through it, its internal volume and what it bought. A facility's
-## is its price index, chained each quarter since the game's start, which counts in game-start
-## dollars; an aggregate's averages its facilities' in logs, each weighted by what its goods are
-## worth to it ([method get_operations_volume_value]), so no few facilities move it far, though it
-## moves as that worth shifts among facilities whose levels differ. NAN where none move.
+## Returns the price level where the facility is, or its facilities are: of every resource that
+## moves through it, its internal volume and what it bought. A facility's is its price index,
+## chained each quarter since the game's start, which counts in game-start dollars; an aggregate's
+## averages its facilities' in logs, each weighted by what moves through it is worth to it
+## ([method get_operations_volume_value]), so no few facilities move it far, though it moves as
+## that worth shifts among facilities whose levels differ. NAN where nothing moves.
 func get_operations_price_level() -> float:
 	return NAN
 
