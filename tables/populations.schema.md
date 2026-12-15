@@ -38,6 +38,11 @@ own content is written, which comes with the first game that holds them
   below which the type starts to starve. Starvation rises with the square of the shortfall
   below it. Births fall as the share falls from 1 toward it, with the square of the shortfall
   over the gap between the two, to none at it (`POPULATION_MODEL.md`, "Demographics").
+- store_time — FLOAT in days, default `14`: how long a decile's stores of each input of its
+  existence last it at its level, its pantry and emergency kit; a decile that can buy no more
+  draws on them, and fills them again over about that long. A game starts them full. `0` keeps
+  none, as for the made, whose owner keeps them (`POPULATION_MODEL.md`, "Needs", a household's
+  stores).
 
 The next columns are the type's three slow responses (`POPULATION_MODEL.md`, "Demographics"). Each
 moves a population's rates toward what its satisfaction of its needs implies: the rate it has
