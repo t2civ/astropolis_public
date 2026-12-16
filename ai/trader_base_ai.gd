@@ -604,12 +604,9 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# up to an interval before: read against an offer standing now, an offer the market had
 		# raised a little since was passed over for a week (TRADE_MODEL.md, "Where it stands", the
 		# trader's reservation read within its band).
-		# A later quarter's bid concedes as far as its facility's curve takes it: read within the band
-		# now, a buyer's need a year out was bid no higher than the glut's ask allowed.
-		var bid_ceiling := bid_reservation
-		if is_current:
-			bid_ceiling = FacilityProxy.get_market_worth(own_price, replacement_cost,
-					realizable_value, source_share, sink_share) / landed
+		var bid_ceiling := FacilityProxy.get_market_worth(
+				own_price if is_current else bid_flow_price, replacement_cost, realizable_value,
+				source_share, sink_share) / landed
 		var ask_floor := FacilityProxy.get_market_worth(
 				own_price if is_current else ask_flow_price, replacement_cost, realizable_value,
 				source_share, sink_share) + leg
