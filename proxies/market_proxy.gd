@@ -59,6 +59,10 @@ extends Proxy
 ## side whose first QUOTE_DEPTH orders but a reader's own come to less than it reads at reads as
 ## none to it.
 const QUOTE_DEPTH := 16
+## How many quarters, the current one and those after it, the market keeps the best quotes of for
+## the facilities to read through their traders: the asks and bids a facility expects over its
+## horizon, and the bids its laid-up plant counts. Every quarter's book is in [member instruments].
+const QUOTED_QUARTERS := 3
 ## A quantity under this share of the scale it is read at is a sliver: an order or a trade too small
 ## to say, at that scale, what can be traded or where the resource moved. A reader's scale is what
 ## it trades, a trader's its lot ([method TraderProxy.get_lot]); the market price's is the size of
@@ -140,6 +144,14 @@ func get_market() -> MarketProxy:
 		player_id := -1) -> float
 
 
+## Returns how much of the instrument [param type] at [param ordinal_quarter] is asked at
+## [param price] or below by all but trader [param trader_id], among the asks published: the
+## counterpart of [method get_instrument_ask_price], which reads the price at which they come to a
+## quantity.
+@abstract func get_instrument_ask_depth(type: int, ordinal_quarter: int, player_id := -1,
+		price := 0.0, trader_id := -1) -> float
+
+
 ## Returns the bid at which [param depth] of the instrument [param type] at [param ordinal_quarter]
 ## could be sold, read as [method get_instrument_ask_price] reads the ask.
 @abstract func get_instrument_bid_price(type: int, ordinal_quarter: int, player_id := -1,
@@ -150,6 +162,12 @@ func get_market() -> MarketProxy:
 ## [param ordinal_quarter], or 0.0 if no resting bid.
 @abstract func get_instrument_bid_quantity(type: int, ordinal_quarter: int,
 		player_id := -1) -> float
+
+
+## Returns how much of the instrument [param type] at [param ordinal_quarter] is bid at
+## [param price] or above, read as [method get_instrument_ask_depth] reads the asks.
+@abstract func get_instrument_bid_depth(type: int, ordinal_quarter: int, player_id := -1,
+		price := 0.0, trader_id := -1) -> float
 
 
 ## Returns the price of the instrument [param type] at [param ordinal_quarter]: for the current
