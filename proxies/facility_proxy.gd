@@ -936,6 +936,20 @@ func get_inventory_tariff(resource_type: int) -> float:
 @abstract func get_inventory_market_sink_shares() -> PackedFloat64Array
 
 
+## Returns what of [param resource_type] the facility's laid-up plant could make a second, the units
+## that would come back first, as far as their inputs could be had: what its desired flow's curve
+## offers past its running plant where the price pays for bringing them back, for the quarters past
+## the one delivering now (see [method get_inventory_desired_flow_curve]), and what its critical
+## rate, which counts only the plant in service, leaves out. Set once each interval's commit is done;
+## 0.0 until the facility's first after a load. See PRODUCTION_MODEL.md, "A facility's flows with
+## the market", what laid-up plant could make.
+@abstract func get_inventory_return_supply(resource_type: int) -> float
+
+
+## Returns the per-resource return supplies array. Return is proxy array reference; read only!
+@abstract func get_inventory_return_supplies() -> PackedFloat64Array
+
+
 ## Returns what a unit of [param resource_type] is worth to the facility where its price stands at
 ## [param price], in [method MarketProxy.get_price] units, read within its band as far as its market
 ## reaches: past what bringing one in costs (see [method get_inventory_replacement_cost]), brought

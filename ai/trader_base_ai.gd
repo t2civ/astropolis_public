@@ -381,8 +381,8 @@ func process_ai_interval(_delta: float) -> void:
 ## trader contracts the coming window, the def's [code]contract_horizons[/code] of its facility's
 ## time horizon and the rest of the current quarter at least, toward its facility's desired rate,
 ## net of its positions and of what its facility's transit buffer holds, and never past what the
-## facility could spare (TRADE_MODEL.md, "The facility trader", the window and contracted
-## flow).[br][br]
+## facility could spare, past the quarter delivering now with what its laid-up plant could make
+## (TRADE_MODEL.md, "The facility trader", the window and contracted flow, and bounds).[br][br]
 ##
 ## Each quote is priced in the facility's interest: it takes another's quote within its facility's
 ## price, and otherwise opens where others trade and concedes toward its facility's price as long as
@@ -419,6 +419,13 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	var horizon := _facility.time_horizon
 	var window := maxf(horizon * contract_horizons, 0.0)
 	var spare := maxf(-critical, 0.0) # the most its facility could spare
+	# Past the quarter delivering now its laid-up plant could be back, and its curve offers what that
+	# plant could make where the price pays for bringing it back: held to its plant in service, a
+	# seller quoted nothing in its later quarters once that plant's spare was sold, and its market
+	# showed no price for the plant laid up (TRADE_MODEL.md, "Where it stands", the traders read
+	# against common sense).
+	var laid_up := _facility.get_inventory_return_supply(resource_type)
+	var later_spare := maxf(laid_up - critical, 0.0)
 	var use := _facility.get_inventory_use(resource_type)
 	var buffered := _facility.get_inventory_buffered(resource_type)
 	var carried := _facility.get_inventory_carried(resource_type)
@@ -511,7 +518,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			if key[1] == current_quarter + 1:
 				far_netted += carried
 			var far_ask := 0.0
-			if (sells and far_quantity >= 0.0 and spare * quarter_span >= lot
+			if (sells and far_quantity >= 0.0 and later_spare * quarter_span >= lot
 					and _is_given_on_curve(desired_flows, far_netted - lot, quarter_span)):
 				far_ask = lot
 			var far_bid := 0.0
@@ -569,8 +576,12 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			netted += carried
 		var step := desired_step if is_current else 0.0
 		var must := critical_flow * foreseen
+		var quarter_spare := later_spare
+		var given := must - laid_up * foreseen # the most it gives, as a negative want
 		if is_current:
 			must += critical_step
+			given = must
+			quarter_spare = spare
 		# What the market shows of this quarter and the sooner ones is in other traders' quotes: a
 		# trader's own bid lifts the price of a quarter no seller offers, and read back as the
 		# market's, its bid would climb on itself.
@@ -625,11 +636,11 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		var bid_open := open if open > 0.0 else bid_ceiling
 		var ask_open := open if open > 0.0 else ask_floor
 		var bid := maxf(_get_wanted(flows, curve_prices, bid_open * landed, foreseen, step,
-				must, buys, sells) - netted, 0.0)
+				must, given, buys, sells) - netted, 0.0)
 		var ask := 0.0
 		if !bid:
 			ask = maxf(netted - _get_wanted(flows, curve_prices, ask_open - leg, foreseen,
-					step, must, buys, sells), 0.0)
+					step, must, given, buys, sells), 0.0)
 		# A lot its facility's curve gives at no price on it is offered only back, as an exit: quoted
 		# at the curve's top, a price at which its facility still wouldn't give it, it was taken by a
 		# buyer whose curve takes at every price, and a dormant market's price doubled each round
@@ -645,7 +656,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# bounds are, a lot standing sold every later quarter out to all it could spare.
 		if standing:
 			if (sells and ask < lot and lot_given
-					and position_quantity + spare * foreseen >= lot):
+					and position_quantity + quarter_spare * foreseen >= lot):
 				standing_ask = lot
 				ask = 0.0
 			if buys and bid < lot and use * foreseen >= lot:
@@ -675,7 +686,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 				limit = others_ask
 			bid_price = limit
 			bid = maxf(_get_wanted(flows, curve_prices, bid_price * landed, foreseen, step,
-					must, buys, sells) - netted, 0.0)
+					must, given, buys, sells) - netted, 0.0)
 		else:
 			_bid_searches.erase(key)
 		if ask:
@@ -693,7 +704,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 				limit = others_bid # taken at its price, as a bid takes what is offered
 			ask_price = limit
 			ask = maxf(netted - _get_wanted(flows, curve_prices, ask_price - leg, foreseen,
-					step, must, buys, sells), 0.0)
+					step, must, given, buys, sells), 0.0)
 		else:
 			_ask_searches.erase(key)
 		# Quoted off the reference alone, a market whose traders' gaps had closed held its last
@@ -918,16 +929,17 @@ static func _is_given_on_curve(desired_flows: PackedFloat64Array, quantity: floa
 
 # What its facility wants over [param foreseen] of a quarter at [param price], read off
 # [param desired_flows] at [param curve_prices], and [param step] besides, held to the sides
-# [param buys] and [param sells] and to what [param must] bounds: a quantity, negative for what it
-# would give.
+# [param buys] and [param sells], to what it must take, [param must], where it buys, and to what it
+# could give, [param given], as a negative want: a quantity, negative for what it would give.
 static func _get_wanted(desired_flows: PackedFloat64Array, curve_prices: PackedFloat64Array,
-		price: float, foreseen: float, step: float, must: float, buys: bool, sells: bool) -> float:
+		price: float, foreseen: float, step: float, must: float, given: float, buys: bool,
+		sells: bool) -> float:
 	var wanted := FacilityProxy.get_curve_value(desired_flows, curve_prices, price) * foreseen + step
 	if !buys:
 		wanted = minf(wanted, 0.0)
 	if !sells:
 		wanted = maxf(wanted, 0.0)
-	wanted = maxf(wanted, minf(must, 0.0)) # gives no more than its facility could spare
+	wanted = maxf(wanted, minf(given, 0.0)) # gives no more than its facility could
 	if buys:
 		wanted = maxf(wanted, must) # takes at least what its facility must
 	return wanted
