@@ -654,12 +654,24 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 				standing_bid = lot
 				bid = 0.0
 		var time_span := maxf(opens_in + horizon, INTERVAL)
+		# In a later quarter the market quotes, what bringing its want in costs, or letting what it
+		# would give go fetches, is what that quarter's own book shows at its want's depth, and
+		# where the book comes to less the book shows no price that does it. Read within the band
+		# its facility publishes, from the quotes of the quarters its horizon spans, a nation's
+		# search stopped about the cheapest ask while the offers there came to a tenth of its want
+		# (TRADE_MODEL.md, "Where it stands", a buyer's bids for its later quarters, traced).
+		var is_book_read := !is_current and key[1] < current_quarter + MarketProxy.QUOTED_QUARTERS
 		var bid_price := 0.0 # none, where it bids nothing
 		var ask_price := 0.0
 		if bid:
 			var search := _get_search(_bid_searches, key, now, time_span, _bids)
 			var reservation := bid_reservation
 			var ceiling := bid_ceiling
+			if is_book_read:
+				var covering := _get_others_ask(market, key, bid)
+				ceiling = FacilityProxy.get_market_worth(bid_flow_price,
+						covering * landed if covering > 0.0 else INF, realizable_value, 1.0,
+						sink_share) / landed
 			search[2] = minf(search[2], bid_open) if search[2] else bid_open
 			if position_quantity < 0.0 and quarter_price > 0.0:
 				reservation = maxf(reservation, quarter_price)
@@ -694,6 +706,11 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			var search := _get_search(_ask_searches, key, now, time_span, _asks)
 			var reservation := ask_reservation
 			var floor_price := ask_floor
+			if is_book_read:
+				var covering := _get_others_bid(market, key, ask)
+				floor_price = FacilityProxy.get_market_worth(ask_flow_price, replacement_cost,
+						maxf(covering - leg, 0.0) if covering > 0.0 else 0.0, source_share,
+						1.0) + leg
 			search[2] = maxf(search[2], ask_open)
 			if position_quantity > 0.0 and quarter_price > 0.0:
 				reservation = minf(reservation, quarter_price)
