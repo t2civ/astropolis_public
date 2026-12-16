@@ -44,7 +44,7 @@ IRON	3.01e6,3.34e5	2.69e6,6.72e5	1.71e7,1.9e6	5.07e6,5.64e5	2.63e6,2.92e5	3.60e6
 STEEL	4.81e6,5.35e5	2.69e6,6.72e5	3.42e7,3.8e6	7.75e6,8.46e5	5.26e6,5.84e5	5.40e6,6.00e5	3.12e7,7.8e6											
 ALUMINIUM	3.01e5,3.34e4	1.68e5,5.6e4	1.39e6,1.58e5	3.17e5,3.52e4	1.58e5,1.75e4	1.80e5,2.00e4	9.36e5,2.34e5											
 INDUST_METALS	6.01e5,6.68e4	2.24e5,5.6e4	1.71e6,1.9e5	5.07e5,5.64e4	2.1e5,2.34e4	2.70e5,3.00e4	1.25e6,3.12e5											
-PRECIOUS_METALS	2.3e7 g,1.22e6 g	4.36e6 g,2.37e5 g	9.08e7 g,9.08e6 g	1.32e8 g,6.98e6 g	3.91e7 g,3.91e6 g	1.54e7 g,1.54e6 g	1.02e8 g,1.02e7 g											
+PRECIOUS_METALS	1.84e7 g,9.77e5 g	3.42e6 g,1.86e5 g	5.81e7 g,5.81e6 g	1.27e8 g,6.72e6 g	3.83e7 g,3.83e6 g	7.41e6 g,7.41e5 g	8.87e7 g,8.87e6 g											
 RARE_EARTHS	3.01e6 kg,3.34e5 kg	1.01e6 kg,1.12e5 kg	2.53e7 kg,6.33e6 kg	1.9e6 kg,2.11e5 kg	1.05e6 kg,1.17e5 kg	4.50e6 kg,5.00e5 kg	6.24e6 kg,1.56e6 kg											
 URANIUM	2.87e7 kg,1.54e6 kg	3.19e7 kg,1.68e6 kg	1.84e7 kg,9.5e5 kg	1.34e7 kg,7.05e5 kg	5.55e6 kg,2.92e5 kg	7.60e6 kg,4.00e5 kg	2.81e7 kg,3.12e6 kg											
 DEPLETED_URANIUM	3.21e5,1.67e4	3.75e5,1.96e4	6.01e4,3.17e3	1.34e5,7.05e3	5.55e3,292	9.50e3,5.00e2	7.41e4,3.9e3											
@@ -70,7 +70,7 @@ COMPOSITE_STRUCTURES	1.8e7 kg,2e6 kg	1.51e6 kg,1.68e5 kg	2.85e7 kg,3.17e6 kg	1.5
 HEAVY_MACHINERY	1.47e6,1.67e5	2.52e5,2.8e4	2.85e6,3.17e5	1.55e6,1.76e5	2.63e5,2.92e4	1.40e6,1.50e5	2.81e6,3.12e5											
 ELECTRICAL_EQUIPMENT	1.2e6,1.34e5	1.51e5,1.68e4	2.28e6,2.53e5	1.27e6,1.41e5	2.63e5,2.92e4	9.00e5,1.00e5	2.11e6,2.34e5											
 PRECISION_EQUIPMENT	1.8e8 kg,2e7 kg	1.51e7 kg,1.68e6 kg	2.28e8 kg,2.53e7 kg	1.9e8 kg,2.11e7 kg	2.63e7 kg,2.92e6 kg	1.80e8 kg,2.00e7 kg	2.11e8 kg,2.34e7 kg	2.38e4 kg,0	8.41e4 kg,0	1.58e5 kg,0	2.17e4 kg,0	3.92e3 kg,0	5.37e3 kg,0					
-ELECTRONICS	2.31e8 kg,2.56e7 kg	1.93e7 kg,2.15e6 kg	6.8e8 kg,7.29e7 kg	1.95e8 kg,2.16e7 kg	6.27e7 kg,6.72e6 kg	2.76e8 kg,3.07e7 kg	5.38e8 kg,5.98e7 kg	3.97e4 kg,0	1.12e5 kg,0	2.53e5 kg,0	3.25e4 kg,0	5.88e3 kg,0	8.95e3 kg,0					
+ELECTRONICS	8.6e7 kg,9.53e6 kg	4.52e6 kg,5.04e5 kg	1.71e8 kg,1.83e7 kg	4.78e7 kg,5.3e6 kg	3.19e7 kg,3.42e6 kg	3.46e7 kg,3.85e6 kg	2.34e8 kg,2.6e7 kg	3.97e4 kg,0	1.12e5 kg,0	2.53e5 kg,0	3.25e4 kg,0	5.88e3 kg,0	8.95e3 kg,0					
 TENSOR_PROCESSORS	4.81e4 g,5.35e3 g	1.51e3 g,168 g	8.86e4 g,9.5e3 g	1.9e4 g,2.11e3 g	5.26e3 g,584 g	2.70e4 g,3.00e3 g	7.02e4 g,7.8e3 g											
 NEUROMORPHIC_PROCESSORS																		
 CONSUMER_GOODS	6.01e6,6.68e5	1.01e6,1.12e5	7.6e6,1.9e6	5.07e6,5.64e5	1.58e6,1.75e5	2.70e6,3.00e5	1.4e7,1.56e6											
