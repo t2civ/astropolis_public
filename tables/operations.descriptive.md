@@ -5,7 +5,7 @@ Operations are the activity of modules. Operations generate or consume electrici
 Notes:
 
 1. In extraction operations, energy requirement and output resources depend on the specific strata. Mining and drilling operations listed here are further subdivided within the simulation by target strata, so each listed here really represents multiple operations internally. 
-2. Non-extraction operations are fixed in their input and output resource ratios. Alternative inputs or processes, such as a food plant packaging in plastic or in aluminium, are listed as separate operations that use the same module (i.e., the same infrastructure); modules can shift operation proportions in response to resource prices or other factors. 
+2. Non-extraction operations are fixed in their input and output resource ratios. Alternative inputs or processes, such as a food plant packing in glass and metal or in plastics and paper, are listed as separate operations that use the same module (i.e., the same infrastructure); modules can shift operation proportions in response to resource prices or other factors. 
 3. Heat is handled separately outside of the physical resources list.
 4. The simulation includes resources sinks, sources, and conversions that aren't represented here as operations:
    - Infrastructure and Heavy Rockets/Transports are not available in the commodity trade system (so can never be inputs). They are "used up" locally to create fixed and mobile assets (respectively) handled individually in the simulation.
@@ -155,10 +155,11 @@ Notes:
 - **Small-Scale Fishing** — Inshore capture fishing from small boats with simple gear. (Simulation note: this is an extraction operation.)
 - **Open Forestry** — Managed cultivation and harvest of trees for timber, pulp, and biomass in open conditions. (Simulation note: this is an extraction operation.)
 - **Smallholder Forestry** — Hand harvest of timber and fuelwood from village woodlots and farm trees. (Simulation note: this is an extraction operation.)
-- **Artisanal Farming** — Small-scale family-farm and handcraft food production: artisan cheeses, charcuterie, preserves, craft beverages, baked goods, and other specialty food products. Represents culturally significant, high-value-per-mass food production distinct from industrial agriculture and food processing.
+- **Artisanal Food Making** — Food made by hand from farm products in small bakeries, breweries, creameries and kitchens: craft bread and pastry, craft beer, artisan cheese, charcuterie and preserves. Sold by how it is made, a market made work cannot serve.
 - **Artisanal Crafting** — Small-scale handcraft production of non-food goods: pottery, handmade textiles, woodcraft, leatherwork, artisanal soap, candles, and decorative items. Represents culturally significant, high-value-per-mass goods production distinct from industrial manufacturing.
-- **Food Processing & Packaging** — Cooking, preservation (retort, freeze-drying, dehydration, thermostabilization), and packaging in plastic of agricultural and aquacultural products into shelf-stable prepared meals. Critical for space operations where fresh-food supply is intermittent.
-- **Food Processing & Canning** — The same meals preserved in aluminium cans.
+- **Food Preserving in Plastics and Paper** — Milling, refining, pressing, cooking, drying, freeze-drying and bottling of farm products into food that keeps without cold: flour, rice, sugar, oils, pasta, biscuits, sauces, drinks, and dried and retort meals and rations, packed in plastic bottles, pouches, films and paper cartons. (Simulation note: the packaging is counted as municipal waste where the food is packed.)
+- **Food Preserving in Glass and Metal** — The same food packed in glass bottles and jars and in steel and aluminium cans.
+- **Fresh Food Processing** — Meat cutting and processing, dairying (drinking milk, cheese, yoghurt, butter), baking, freezing and chilled meals: farm products made into food that needs cold or is eaten within days, packed mostly in plastics and paper.
 - **Pharmaceuticals Synthesis** — Chemical synthesis, fermentation, purification, and formulation of drugs, vaccines, biologics, and medical compounds. Consumes biochemical intermediates, fine chemicals, water, and packaging materials (glass vials, polymer closures, foil laminates).
 - **Soil Conditioning** — Preparation of growth media from raw regolith, mineral amendments, organic waste, water, and microbial inoculants. Includes composting, pH adjustment, nutrient loading, and toxin remediation (e.g., perchlorate removal for Mars regolith). Critical ISRU step for establishing agriculture on extraterrestrial surfaces.
 - **Biomass Liquefaction** — Hydrothermal liquefaction, catalytic pyrolysis-upgrading, and transesterification of biological lipids and wet biomass to produce liquid hydrocarbons (renewable diesel, bio-crude, biodiesel). Consumes biofeedstock, algal biomass, or crop-derived oils. Co-produces organic residues and water.
@@ -201,7 +202,7 @@ Notes:
 - **Perishables Storage** — Keeping what spoils in cold stores: the space of the perishables class, made by the handling a store needs and the power that keeps it cold. Consumes labor and electricity.
 - **Electricity Storage** — Keeping power in battery banks held in reserve rather than cycled each day: the space of the electricity class, four megawatt-hours a unit. A battery bank's units move between it and Battery Storage over a month. What the cells lose standing, about 2% a month, is left out, as no store loses what it holds. Consumes labor.
 - **Retail Services** — Sale and last-mile distribution of goods to consumers, moving consumer goods to end users.
-- **Hospitality** — Provision of lodging, food service, and travel accommodation. Consumes prepared food and consumer goods.
+- **Hospitality** — Provision of lodging, food service, and travel accommodation. Buys food, fresh and preserved most of it, as Earth's restaurants and hotels did for each hour of service.
 - **Live Entertainment** — Provision of leisure and recreation at venues and events, the audience present.
 - **Personal Services** — Provision of direct services to individuals: grooming, fitness, childcare, domestic help, and personal-goods repair.
 - **Clinical Care** — Delivery of care with the patient present: diagnosis, treatment, surgery, and nursing. Consumes pharmaceuticals and medical equipment.

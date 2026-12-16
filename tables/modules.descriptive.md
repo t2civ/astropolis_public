@@ -108,7 +108,7 @@ Notes:
 - **Industrial Farms** — Large-scale mechanized farms for conventional crop cultivation and livestock raising on open land under ambient atmospheric conditions.
 - **Smallholdings** — Small family farm plots with their hand tools, sheds, wells and terraces.
 - **Controlled-Environment Farms** — Sealed pressurized greenhouses or habitat grow modules for crop cultivation and animal husbandry with artificial or filtered lighting, active atmosphere management, water recycling, and nutrient delivery.
-- **Artisanal Farms** — Small-scale family farms for artisanal and specialty food production including cheeses, preserves, craft beverages, and baked goods.
+- **Artisanal Kitchens** — Small bakeries, breweries, creameries and kitchens where craft food is made by hand.
 - **Artisanal Workshops** — Small-scale handcraft workshops for pottery, handmade textiles, woodcraft, leatherwork, and other artisanal non-food goods.
 - **Commercial Fishing Fleets** — Marine and freshwater wild-capture fishing vessels with shore-side landing and processing infrastructure.
 - **Small Fishing Boats** — Small wooden and fiberglass boats with outboard motors and simple gear.
@@ -119,7 +119,8 @@ Notes:
 - **Smallholder Woodlots** — Village and farm woodlots with hand tools and carts.
 - **Algal Cultivation Facilities** — Photobioreactor and open-pond installations for microalgae and cyanobacteria cultivation. Produce food-grade biomass and industrial biofeedstock; co-produce oxygen via photosynthesis.
 - **Bioreactor Facilities** — Industrial bioreactor installations for cellular agriculture, ethanol fermentation, and general-purpose fermentation of enzymes, amino acids, organic acids, and biopolymers.
-- **Food Processing Plants** — Cooking, preservation, and packaging facilities for converting agricultural and aquacultural products into shelf-stable prepared meals and food products. Critical for space operations where fresh-food supply is intermittent.
+- **Food Preserving Plants** — Mills, refineries, oil presses, canneries, bottlers, breweries and other plants that make farm products into food that keeps without cold, and pack it. They make the shelf-stable meals and rations a space economy ships before its farms.
+- **Fresh Food Plants** — Meat packing and processing plants, dairies, industrial bakeries and freezing plants that make food that needs cold or is eaten within days.
 - **Biogas Digesters** — Anaerobic digestion installations converting organic waste, crop residues, and sewage sludge to methane-rich biogas and nutrient-dense digestate.
 - **Biomass Conversion Plants** — Hydrothermal liquefaction, catalytic pyrolysis-upgrading, and transesterification facilities converting biomass and biological lipids to liquid hydrocarbon fuels.
 - **Pharmaceutical Plants** — Chemical synthesis, fermentation, purification, and formulation facilities for drugs, vaccines, biologics, and medical compounds.
