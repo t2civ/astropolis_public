@@ -74,7 +74,7 @@ Notes:
 - **Pyrolysis Plants** — Thermal decomposition facilities operating under oxygen-excluded or oxygen-limited conditions. Produce coke, biochar, solid carbon, and co-product gases and liquids from coal, biomass, or methane.
 - **Polymer Plants** — Polymerization reactor facilities producing thermoplastics, thermosets, elastomers, and synthetic fibers from petrochemical, Fischer–Tropsch, or methanol-to-olefins feedstocks.
 - **Chemical Plants** — Large-scale process facilities for commodity chemical production including chlor-alkali electrolysis, sulfuric acid contact process, nitric acid oxidation, phosphoric acid digestion, and downstream inorganic intermediates.
-- **Fine Chemicals Plants** — Controlled-environment process facilities for specialty chemicals, catalysts, coatings, adhesives, electronic-grade reagents, and pharmaceutical intermediates requiring high-purity inputs and precise reaction control.
+- **Fine Chemicals Plants** — Formulation and synthesis plants for paints and coatings, adhesives and sealants, pesticides, surfactants, dyes and pigments, catalysts and electronic-grade reagents.
 - **Concrete Plants** — Calcination kilns, clinker grinding mills, and batching facilities for cement and concrete production. Off-Earth variants include sintered-regolith binder and sulfur-concrete processing.
 - **Glass/Ceramics Plants** — Melting furnaces and forming facilities for flat glass, fiber glass, technical ceramics, and refractory products. Off-Earth, basaltic regolith serves as a near-complete feedstock.
 - **Semiconductor Materials Fabs** — Ultra-clean crystal growth, wafer fabrication, and epitaxial deposition facilities for silicon, gallium arsenide, silicon carbide, and compound semiconductor materials.
@@ -98,7 +98,7 @@ Notes:
 - **Solar Panel Factories** — Photovoltaic module production lines covering silicon ingot slicing, cell fabrication or thin-film deposition, glass encapsulation, aluminium framing, and copper interconnect wiring.
 - **Battery Factories** — Electrode coating, cell stacking, electrolyte filling, formation cycling, and battery-pack assembly facilities for lithium-ion and successor solid-state chemistries.
 - **Nuclear Fuel Fabrication Plants** — Uranium enrichment cascades, fuel pellet sintering, cladding tube loading, and fuel bundle assembly for low-enriched, high-enriched, and thorium-cycle reactor fuels. Produce depleted uranium hexafluoride tails as a by-product of enrichment.
-- **Consumer Goods Factories** — Mass-production facilities for furniture, clothing, housewares, paper products, personal care items, building finishes, recreational goods, and the luxury goods of specialty goods.
+- **Consumer Goods Factories** — Mass-production facilities for furniture, clothing, housewares, paper products, personal care and cleaning products, recreational goods, and the luxury goods of specialty goods.
 
 
 ## Biological

@@ -39,7 +39,7 @@ HELIUM	2.41e3,267	252,28	171,19	190,21.1	52.6,5.84	1.80e2,2.00e1	1.56e3,390
 ARGON	1.2e4,1.34e3	2.52e3,280	2.28e4,2.53e3	1.27e4,1.41e3	5.26e3,584	4.50e3,5.00e2	2.81e4,3.12e3											
 HEAVY_NOBLE_GASES																		
 INDUST_CHEMICALS	2.77e6,3.06e5	5.79e5,6.43e4	5.23e6,5.82e5	2.92e6,3.24e5	9.4e5,1.01e5	1.6e6,1.72e5	4.84e6,5.37e5											
-FINE_CHEMICALS	3.61e7 kg,4.01e6 kg	5.04e6 kg,5.6e5 kg	6.96e7 kg,7.6e6 kg	5.07e7 kg,5.64e6 kg	1.05e7 kg,1.17e6 kg	2.70e7 kg,3.00e6 kg	5.61e7 kg,6.24e6 kg											
+FINE_CHEMICALS	2.392e8 kg,2.657e7 kg	5.483e7 kg,6.092e6 kg	1.377e9 kg,1.503e8 kg	4.491e8 kg,4.996e7 kg	1.185e8 kg,1.321e7 kg	7.292e7 kg,8.102e6 kg	8.922e8 kg,9.924e7 kg											
 IRON	3.01e6,3.34e5	2.69e6,6.72e5	1.71e7,1.9e6	5.07e6,5.64e5	2.63e6,2.92e5	3.60e6,4.00e5	1.4e7,1.56e6											
 STEEL	4.81e6,5.35e5	2.69e6,6.72e5	3.42e7,3.8e6	7.75e6,8.46e5	5.26e6,5.84e5	5.40e6,6.00e5	3.12e7,7.8e6											
 ALUMINIUM	3.01e5,3.34e4	1.68e5,5.6e4	1.39e6,1.58e5	3.17e5,3.52e4	1.58e5,1.75e4	1.80e5,2.00e4	9.36e5,2.34e5											
@@ -73,7 +73,7 @@ PRECISION_EQUIPMENT	9.61e7 kg,1.07e7 kg	8.06e6 kg,8.96e5 kg	1.22e8 kg,1.35e7 kg	
 ELECTRONICS	8.38e7 kg,9.29e6 kg	4.4e6 kg,4.9e5 kg	1.68e8 kg,1.8e7 kg	4.61e7 kg,5.12e6 kg	3.18e7 kg,3.41e6 kg	3.16e7 kg,3.51e6 kg	2.31e8 kg,2.57e7 kg	3.97e4 kg,0	1.12e5 kg,0	2.53e5 kg,0	3.25e4 kg,0	5.88e3 kg,0	8.95e3 kg,0					
 TENSOR_PROCESSORS	4.81e4 g,5.35e3 g	1.51e3 g,168 g	8.86e4 g,9.5e3 g	1.9e4 g,2.11e3 g	5.26e3 g,584 g	2.70e4 g,3.00e3 g	7.02e4 g,7.8e3 g											
 NEUROMORPHIC_PROCESSORS																		
-CONSUMER_GOODS	6.01e6,6.68e5	1.01e6,1.12e5	7.6e6,1.9e6	5.07e6,5.64e5	1.58e6,1.75e5	2.70e6,3.00e5	1.4e7,1.56e6											
+CONSUMER_GOODS	5.41e6,6.013e5	9.495e5,1.053e5	7.174e6,1.793e6	4.619e6,5.138e5	1.463e6,1.621e5	2.549e6,2.832e5	1.304e7,1.454e6											
 SPECIALTY_GOODS	9.65e5 kg,1.07e5 kg	8.1e4 kg,9.01e3 kg	1.09e6 kg,2.72e5 kg	8.31e5 kg,9.44e4 kg	1.41e5 kg,1.57e4 kg	4.83e5 kg,5.36e4 kg	1.51e6 kg,1.67e5 kg											
 CROP_PROD	3.89e7,4.32e6	1.16e7,2.9e6	2.21e8,2.46e7	4.1e7,4.55e6	5.44e7,6.04e6	1.16e7,1.29e6	4.03e8,1.01e8											
 ANIMAL_PROD	6.76e5,7.55e4	1.97e5,2.19e4	9.91e5,1.1e5	1.19e6,1.32e5	4.18e5,4.64e4	4.56e5,5.06e4	1.28e6,1.42e5											
