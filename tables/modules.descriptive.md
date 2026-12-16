@@ -105,9 +105,13 @@ Notes:
 
 - **Crew Systems** — Integrated environmental control and life support hardware for crewed spacecraft, stations, and surface habitats, including atmosphere processors, water recovery units, thermal control systems, fire suppression, and radiation protection.
 - **Cities & Towns** — Built environment of human settlements encompassing residential, commercial, transportation, utility, and public-service infrastructure from small outposts to major metropolitan areas.
-- **Industrial Farms** — Large-scale mechanized farms for conventional crop cultivation and livestock raising on open land under ambient atmospheric conditions.
+- **Industrial Farms** — Large-scale mechanized farms that grow crops on open land under ambient atmospheric conditions.
 - **Smallholdings** — Small family farm plots with their hand tools, sheds, wells and terraces.
-- **Controlled-Environment Farms** — Sealed pressurized greenhouses or habitat grow modules for crop cultivation and animal husbandry with artificial or filtered lighting, active atmosphere management, water recycling, and nutrient delivery.
+- **Controlled-Environment Farms** — Sealed pressurized greenhouses or habitat grow modules for crop cultivation with artificial or filtered lighting, active atmosphere management, water recycling, and nutrient delivery.
+- **Livestock Barns** — Confinement houses, feedlots, milking parlours and feed stores where pigs, poultry and dairy and beef cattle are raised on grain, oilmeal, silage and straw.
+- **Smallholder Pens** — The stalls, sheds and yards where smallholders keep a few cattle, buffalo, goats, pigs or poultry.
+- **Ranches** — Fenced pasture with its water points, corrals and machinery, where cattle and sheep graze.
+- **Pastoral Herds** — Herders' camps, folds and wells on open rangeland, where cattle, sheep, goats and camels graze under watch.
 - **Artisanal Kitchens** — Small bakeries, breweries, creameries and kitchens where craft food is made by hand.
 - **Artisanal Workshops** — Small-scale handcraft workshops for pottery, handmade textiles, woodcraft, leatherwork, and other artisanal non-food goods.
 - **Commercial Fishing Fleets** — Marine and freshwater wild-capture fishing vessels with shore-side landing and processing infrastructure.
