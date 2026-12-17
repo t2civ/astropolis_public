@@ -426,9 +426,9 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	# Past the quarter delivering now its laid-up plant could be back, and its curve offers what that
 	# plant could make where the price pays for bringing it back: held to its plant in service, a
 	# seller quoted nothing in its later quarters once that plant's spare was sold, and its market
-	# showed no price for the plant laid up (TRADE_MODEL.md, "Where it stands", the traders read
-	# against common sense). It gives that only at a price past what bringing it back costs, which
-	# its curve's few points blur: read between them, a seller sold it for less.
+	# showed no price for the plant laid up. It gives that only at a price past what bringing it back
+	# costs, which its curve's few points blur: read between them, a seller sold it for less
+	# (TRADE_MODEL.md, "Where it stands", a seller quotes what its laid-up plant would make).
 	var laid_up := _facility.get_inventory_return_supply(resource_type)
 	var return_cost := _facility.get_inventory_return_cost(resource_type)
 	var later_spare := maxf(laid_up - critical, 0.0)
