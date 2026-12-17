@@ -396,11 +396,11 @@ func process_ai_interval(delta: float) -> void:
 ## no further from its facility's price than the nearest sooner quarter's last quoted as a later
 ## quarter's. It reads others' quotes at its own scale, past orders under
 ## [constant MarketProxy.SLIVER_SHARE] of its lot, what its facility moves of the resource in an
-## [constant INTERVAL] but no less than an amount that matters ([method TraderProxy.get_lot]). A
-## two-sided posture, [param standing_quarters] more than none, places no order smaller than a lot
-## and keeps a lot standing on the side its gap doesn't ask for in each quarter out to that many
-## ahead, where the def trades that side (TRADE_MODEL.md, "Ports, as built"); any other quotes its
-## gaps from the amount that matters up.
+## [constant INTERVAL] but no less than an amount that matters ([method TraderProxy.get_lot]), and
+## quotes its gaps from the amount that matters up. A two-sided posture, [param standing_quarters]
+## more than none, keeps a lot standing in each quarter out to that many ahead on each side the def
+## trades where its gap asks for less than a lot and takes no quote of another's, in the gap's place
+## (TRADE_MODEL.md, "Ports, as built").
 func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		standing_quarters: int, elapsed: float) -> void:
 	var standing := standing_quarters > 0
@@ -451,12 +451,11 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	# sliver's bid opened an ask for all a nation could spare at the sliver's price, and every other
 	# nation read that ask (TRADE_MODEL.md, "Price discovery").
 	var depth := MarketProxy.SLIVER_SHARE * lot
-	# The least it quotes: where it keeps lots standing, a lot, which stands in for a gap under it;
-	# else the amount that matters, since a gap is its facility's own want. Held to a lot, a gap over
-	# the quarter's rest shrank with it and was never quoted, and a facility making most of what it
-	# uses went weeks of its trade unbought, its price far above its market's (TRADE_MODEL.md,
-	# "Where it stands", the agencies' far goods, traced).
-	var least := lot if standing else ThreadsafeGlobal.resource_min_quantities[resource_type]
+	# The least it quotes is the amount that matters, since a gap is its facility's own want. Held to
+	# a lot, a gap over the quarter's rest shrank with it and was never quoted, and a facility making
+	# most of what it uses went weeks of its trade unbought, its price far above its market's
+	# (TRADE_MODEL.md, "Where it stands", the agencies' far goods, traced).
+	var least := ThreadsafeGlobal.resource_min_quantities[resource_type]
 	if !standing:
 		use = 0.0
 	var now := _last_interval
@@ -627,6 +626,11 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		var bid_flow_price := _get_flow_price(flows, curve_prices, netted + lot - step, foreseen)
 		var bid_reservation := (own_price if is_current else bid_flow_price) / landed
 		var ask_reservation := (own_price if is_current else ask_flow_price) + leg
+		if quarter_price > 0.0:
+			if position_quantity < 0.0:
+				bid_reservation = maxf(bid_reservation, quarter_price)
+			elif position_quantity > 0.0:
+				ask_reservation = minf(ask_reservation, quarter_price)
 		# An offer standing now at its scale is what bringing a unit in costs, or letting one go
 		# fetches, now, so it takes one within its reservation. Where none stands, it bids no more
 		# than its facility's price read within its band, as far as its market reaches, and asks no
@@ -675,14 +679,20 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# A bid where the facility uses nothing is demand nobody has, which held a good nobody used
 		# at whatever its makers last traded it among themselves.
 		# Read over the quarter's whole span rather than what its facility foresees of it, as its
-		# bounds are, a lot standing sold every later quarter out to all it could spare.
+		# bounds are, a lot standing sold every later quarter out to all it could spare. A gap short
+		# of a lot that a quote of another's within its reservation answers is quoted itself: the
+		# lot in its place stood where its facility's curve would trade a whole lot more, under the
+		# offers, and a nation's price stood a fifth past its landed ask for want of a few days' use
+		# (TRADE_MODEL.md, "Where it stands", a nation's goods past their landed ask, traced).
 		if standing:
 			if (sells and ask < lot and lot_given
-					and position_quantity + quarter_spare * foreseen >= lot):
+					and position_quantity + quarter_spare * foreseen >= lot
+					and !(ask > 0.0 and others_bid >= ask_reservation)):
 				standing_ask = lot
 				ask = 0.0
 				lot_laid_up = position_quantity + spare * foreseen < lot
-			if buys and bid < lot and use * foreseen >= lot:
+			if (buys and bid < lot and use * foreseen >= lot
+					and !(bid > 0.0 and others_ask <= bid_reservation)):
 				standing_bid = lot
 				bid = 0.0
 		var time_span := maxf(opens_in + horizon, INTERVAL)
@@ -692,11 +702,9 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		var selling := ask > 0.0
 		if buying:
 			var search := _get_search(_bid_searches, key, now, time_span, lot, _bids)
-			var reservation := bid_reservation
 			var ceiling := bid_ceiling
 			search[2] = minf(search[2], bid_open) if search[2] else bid_open
 			if position_quantity < 0.0 and quarter_price > 0.0:
-				reservation = maxf(reservation, quarter_price)
 				ceiling = maxf(ceiling, quarter_price)
 			var limit := ceiling
 			if ceiling > search[2]:
@@ -710,21 +718,44 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			bid = maxf(_get_wanted(flows, curve_prices, limit * landed, foreseen, step, must,
 					laid_up_given, return_cost, buys, sells) - netted, 0.0)
 			# What is offered within what its facility would pay it takes at the offers' prices, as
-			# far as its facility's curve wants there, and what they leave of its want, a lot at
-			# least, rests where its search stands. Quoted at its search alone, it wanted what the
-			# curve wanted there, under a lot past an offer that would have filled it, and bid
-			# nothing (TRADE_MODEL.md, "Where it stands", what a facility can't get bought, traced);
-			# quoted at an offer under its search, what a port's lot left of a nation's want rested
-			# at the lot's price ("Where it stands", a buyer takes the offers). With one quote an
-			# instrument, an offer past its search is taken at its price, and what it leaves with it.
-			if others_ask > 0.0 and others_ask <= reservation:
+			# far as its facility's curve wants there, and what they leave of its want rests where
+			# its search stands. Quoted at its search alone, it wanted what the curve wanted there,
+			# under a lot past an offer that would have filled it, and bid nothing (TRADE_MODEL.md,
+			# "Where it stands", what a facility can't get bought, traced); quoted at an offer under
+			# its search, what a port's lot left of a nation's want rested at the lot's price
+			# ("Where it stands", a buyer takes the offers). With one quote an instrument, the
+			# offers past its search it takes up to the last its curve wants past what the cheaper
+			# ones give, at that one's price, and what they leave rests there: taking the lowest
+			# alone, it left the rest untaken for weeks ("Where it stands", a nation's goods past
+			# their landed ask, traced).
+			if others_ask > 0.0 and others_ask <= bid_reservation:
 				var wanted_there := maxf(_get_wanted(flows, curve_prices, others_ask * landed,
 						foreseen, step, must, laid_up_given, return_cost, buys, sells) - netted, 0.0)
-				if others_ask >= limit:
-					bid_price = others_ask
-					bid = wanted_there
+				var take_price := others_ask
+				var taken := wanted_there
+				var offered := market.get_instrument_ask_depth(resource_type, key[1],
+						proxy.player_id, others_ask, proxy.trader_id)
+				for _order in MarketProxy.QUOTE_DEPTH:
+					if !(offered < taken):
+						break
+					var next_ask := market.get_instrument_ask_price(resource_type, key[1],
+							proxy.player_id, offered + depth, proxy.trader_id)
+					if !(next_ask <= bid_reservation):
+						break
+					var wanted_next := maxf(_get_wanted(flows, curve_prices, next_ask * landed,
+							foreseen, step, must, laid_up_given, return_cost, buys, sells) - netted,
+							0.0)
+					if !(wanted_next > offered):
+						break
+					take_price = next_ask
+					taken = wanted_next
+					offered = market.get_instrument_ask_depth(resource_type, key[1],
+							proxy.player_id, next_ask, proxy.trader_id)
+				if take_price >= limit:
+					bid_price = take_price
+					bid = taken
 				else:
-					var offered := market.get_instrument_ask_depth(resource_type, key[1],
+					offered = market.get_instrument_ask_depth(resource_type, key[1],
 							proxy.player_id, limit, proxy.trader_id)
 					bid = maxf(minf(maxf(offered, least), wanted_there), bid)
 		else:
@@ -733,11 +764,9 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			sooner_bid_search = _bid_searches[key][4]
 		if selling:
 			var search := _get_search(_ask_searches, key, now, time_span, lot, _asks)
-			var reservation := ask_reservation
 			var floor_price := ask_floor
 			search[2] = maxf(search[2], ask_open)
 			if position_quantity > 0.0 and quarter_price > 0.0:
-				reservation = minf(reservation, quarter_price)
 				floor_price = minf(floor_price, quarter_price)
 			var limit := floor_price
 			if floor_price < search[2]:
@@ -752,14 +781,33 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 					must, laid_up_given, return_cost, buys, sells), 0.0)
 			# What is bid within what its facility would take it gives at the bids' prices, as a bid
 			# takes what is offered, and what they leave rests where its search stands.
-			if others_bid > 0.0 and others_bid >= reservation:
+			if others_bid > 0.0 and others_bid >= ask_reservation:
 				var given_there := maxf(netted - _get_wanted(flows, curve_prices, others_bid - leg,
 						foreseen, step, must, laid_up_given, return_cost, buys, sells), 0.0)
-				if others_bid <= limit:
-					ask_price = others_bid
-					ask = given_there
+				var take_price := others_bid
+				var taken := given_there
+				var wanted := market.get_instrument_bid_depth(resource_type, key[1],
+						proxy.player_id, others_bid, proxy.trader_id)
+				for _order in MarketProxy.QUOTE_DEPTH:
+					if !(wanted < taken):
+						break
+					var next_bid := market.get_instrument_bid_price(resource_type, key[1],
+							proxy.player_id, wanted + depth, proxy.trader_id)
+					if !(next_bid >= ask_reservation):
+						break
+					var given_next := maxf(netted - _get_wanted(flows, curve_prices, next_bid - leg,
+							foreseen, step, must, laid_up_given, return_cost, buys, sells), 0.0)
+					if !(given_next > wanted):
+						break
+					take_price = next_bid
+					taken = given_next
+					wanted = market.get_instrument_bid_depth(resource_type, key[1],
+							proxy.player_id, next_bid, proxy.trader_id)
+				if take_price <= limit:
+					ask_price = take_price
+					ask = taken
 				else:
-					var wanted := market.get_instrument_bid_depth(resource_type, key[1],
+					wanted = market.get_instrument_bid_depth(resource_type, key[1],
 							proxy.player_id, limit, proxy.trader_id)
 					ask = maxf(minf(maxf(wanted, least), given_there), ask)
 		else:
