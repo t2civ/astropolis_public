@@ -19,22 +19,22 @@ extends BaseAI
 ## past, it decides its taxes and transfers (FINANCIAL_MODEL.md, "A government's taxes and
 ## transfers"), raising the line below which its reverse tax pays its residents' deciles by what its
 ## poorest decile went without and moving its wealth tax with what its residents saved past what the
-## credit market lent of their money; and its border (POPULATION_MODEL.md, "A government's border"), moving
-## its immigration openness toward what would bring the intake its levels plan sets by its
+## credit market lent of their money; and its border (POPULATION_MODEL.md, "A government's border"),
+## moving its immigration openness toward what would bring the intake its levels plan sets by its
 ## residents' work, its plan's share its law, players.tsv's immigration_most at the game's start.
-## Each interval it sets its provision, the share of each want it buys for all its residents
-## alike, at wants.tsv's public_share; and it watches for a crisis, its poorest decile suddenly short
-## of a need its provision can buy, and answers one at once and past its revenue, as a
-## supplementary budget does: the share of the short need it provides raised and paid for at the
-## prices before the crisis, the relief ending as its poorest recover or after a year, and its debt
-## repaid over years after (FINANCIAL_MODEL.md, "A government in a crisis"). It watches for a
-## cut-off too, its imports suddenly fallen and most of what it imports priced at home past what
-## bringing more in costs, as a sanction or a missed delivery leaves it: while one lasts it releases
-## its reserves, and once it ends it holds a reserve of each good the cut-off rationed that it used
-## past what its plant made, its facilities sizing it to what they import, and keeps the plant built
-## through it that replaced a share of those imports, by a tariff its budget sets each year toward
-## what lifts the import's price to what that plant's makers need (FINANCIAL_MODEL.md, "A government
-## cut off").
+## Each interval it sets its provision, the share of each want it buys for all its residents alike,
+## at wants.tsv's public_share; and it watches for a crisis, its poorest decile suddenly short of a
+## need its provision can buy, and answers one at once and past its revenue, as a supplementary
+## budget does: the share of the short need it provides raised and paid for at the prices before the
+## crisis, the relief ending as its poorest recover or after a year, and its debt repaid over years
+## after (FINANCIAL_MODEL.md, "A government in a crisis"). It watches for a cut-off too, its imports
+## suddenly fallen and most of what it imports priced at home past what bringing more in costs, as a
+## sanction or a missed delivery leaves it: while one lasts it releases its reserves, and once it
+## ends it holds a reserve of each good the cut-off rationed that it used past what its plant made,
+## its facilities sizing it to what they import, and keeps the plant built through it that replaced
+## a share of those imports, by a tariff its budget sets each year at what lifts the import's price
+## to what that plant's makers need, letting go a plant that would cost its people too much past the
+## import's price (FINANCIAL_MODEL.md, "A government cut off").
 ##
 ## To implement a custom player AI, extend this class and add
 ## [code]const OVERRIDE_AI := true[/code].[br][br]
