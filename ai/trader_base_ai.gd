@@ -393,15 +393,13 @@ func process_ai_interval(delta: float) -> void:
 ## facility trader", the price). A search holds where it stood while its want stands closed, its
 ## clock stopped for the [param elapsed] since the last interval, and one on a later quarter stands
 ## no further from its facility's price than the nearest sooner quarter's last quoted as a later
-## quarter's. It reads
-## others' quotes at its own scale, past
-## orders under [constant MarketProxy.SLIVER_SHARE] of its lot, what its facility moves of the
-## resource in an [constant INTERVAL] but no less than an amount that matters
-## ([method TraderProxy.get_lot]). A two-sided posture,
-## [param standing_quarters] more than none, places no order smaller than a lot and keeps a lot
-## standing on the side its gap doesn't ask for in each quarter out to that many ahead, where the
-## def trades that side (TRADE_MODEL.md, "Ports, as built"); any other quotes its gaps from the
-## amount that matters up.
+## quarter's. It reads others' quotes at its own scale, past orders under
+## [constant MarketProxy.SLIVER_SHARE] of its lot, what its facility moves of the resource in an
+## [constant INTERVAL] but no less than an amount that matters ([method TraderProxy.get_lot]). A
+## two-sided posture, [param standing_quarters] more than none, places no order smaller than a lot
+## and keeps a lot standing on the side its gap doesn't ask for in each quarter out to that many
+## ahead, where the def trades that side (TRADE_MODEL.md, "Ports, as built"); any other quotes its
+## gaps from the amount that matters up.
 func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		standing_quarters: int, elapsed: float) -> void:
 	var standing := standing_quarters > 0
@@ -488,8 +486,9 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	# conceding at its own pace from the market's price, it came to the quarter's turn below where
 	# the sooner one had stood unanswered, and the turn started it over from there. What a search
 	# concedes to for the quarter delivering now, over its facility's horizon alone, says how short
-	# its facility is now, not where a later quarter's sellers answer (TRADE_MODEL.md, "Where it
-	# stands", the traders read against common sense).
+	# its facility is now, not where a later quarter's sellers answer, and carried from there the
+	# agencies paid past three times their market's price more often (TRADE_MODEL.md, "Where it
+	# stands", a search holds where it stood).
 	var sooner_bid_search := NAN
 	var sooner_ask_search := NAN
 	var reach := end
@@ -1023,8 +1022,8 @@ func _get_search(searches: Dictionary[PackedInt32Array, PackedFloat64Array],
 # stopped for the [param elapsed] since the last interval so that it resumes where it stood; ends
 # it where the market answered its quote, as [method _get_search] reads it, or where [param ends],
 # the trader's gap there turned to the other side. Ended there, a search started over at the
-# market's price each time its want lapsed (TRADE_MODEL.md, "Where it stands", the traders read
-# against common sense).
+# market's price each time its want lapsed (TRADE_MODEL.md, "Where it stands", a search holds
+# where it stood).
 func _hold_search(searches: Dictionary[PackedInt32Array, PackedFloat64Array],
 		key: PackedInt32Array, elapsed: float, lot: float,
 		orders: Dictionary[PackedInt32Array, PackedFloat64Array], ends: bool) -> void:
