@@ -233,7 +233,8 @@ var _bids: Dictionary[PackedInt32Array, PackedFloat64Array] = {}
 ## The searches for a buyer for what this trader would sell, keyed like [member _asks]: when its
 ## want opened or the market last answered it, moved on by the time its want has since stood
 ## closed, the time it gives itself to find one, the price it started from, what its order left
-## resting as it last quoted, and the price it last quoted at (see [method _plan_resource]).
+## resting as it last quoted, and the price it last quoted at in a quarter past the one delivering
+## now, 0.0 where it never did (see [method _plan_resource]).
 var _ask_searches: Dictionary[PackedInt32Array, PackedFloat64Array] = {}
 
 ## The searches for a seller of what this trader would buy, as [member _ask_searches].
@@ -391,7 +392,8 @@ func process_ai_interval(delta: float) -> void:
 ## market reaches ([method FacilityProxy.get_inventory_market_worth]; TRADE_MODEL.md, "The
 ## facility trader", the price). A search holds where it stood while its want stands closed, its
 ## clock stopped for the [param elapsed] since the last interval, and one on a later quarter stands
-## no further from its facility's price than the nearest sooner quarter's last quoted. It reads
+## no further from its facility's price than the nearest sooner quarter's last quoted as a later
+## quarter's. It reads
 ## others' quotes at its own scale, past
 ## orders under [constant MarketProxy.SLIVER_SHARE] of its lot, what its facility moves of the
 ## resource in an [constant INTERVAL] but no less than an amount that matters
@@ -481,11 +483,13 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	var quarter_price := reference_price # the market price, or a later quarter's own
 	var sooner_ask := NAN # the lowest ask of another trader's in this quarter or a sooner one
 	var sooner_bid := NAN # the highest bid, as sooner_ask
-	# Where this trader's own search on each side last quoted in the nearest sooner quarter that has
-	# one. A later quarter's stands no further from its facility's price: conceding at its own pace
-	# from the market's price, it came to the quarter's turn below where the sooner one had stood
-	# unanswered, and the turn started it over from there (TRADE_MODEL.md, "Where it stands", the
-	# traders read against common sense).
+	# Where this trader's own search on each side last quoted, as a later quarter's, in the nearest
+	# sooner quarter that has one. A later quarter's stands no further from its facility's price:
+	# conceding at its own pace from the market's price, it came to the quarter's turn below where
+	# the sooner one had stood unanswered, and the turn started it over from there. What a search
+	# concedes to for the quarter delivering now, over its facility's horizon alone, says how short
+	# its facility is now, not where a later quarter's sellers answer (TRADE_MODEL.md, "Where it
+	# stands", the traders read against common sense).
 	var sooner_bid_search := NAN
 	var sooner_ask_search := NAN
 	var reach := end
@@ -700,7 +704,8 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 				if sooner_bid_search > limit:
 					limit = minf(sooner_bid_search, ceiling)
 					_age_search(search, limit, ceiling, now)
-			search[4] = limit
+			if !is_current:
+				search[4] = limit
 			# What is offered within what its facility would pay it takes at the offer's price, and
 			# wants there what its facility's curve wants there. Quoted above an offer, at where its
 			# search had conceded to, it wanted what the curve wanted at that price, which fell under a
@@ -714,7 +719,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 					must, laid_up_given, return_cost, buys, sells) - netted, 0.0)
 		else:
 			_hold_search(_bid_searches, key, elapsed, lot, _bids, selling)
-		if _bid_searches.has(key):
+		if _bid_searches.has(key) and _bid_searches[key][4] > 0.0:
 			sooner_bid_search = _bid_searches[key][4]
 		if selling:
 			var search := _get_search(_ask_searches, key, now, time_span, lot, _asks)
@@ -730,7 +735,8 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 				if sooner_ask_search < limit:
 					limit = maxf(sooner_ask_search, floor_price)
 					_age_search(search, limit, floor_price, now)
-			search[4] = limit
+			if !is_current:
+				search[4] = limit
 			if others_bid > 0.0 and others_bid >= reservation:
 				limit = others_bid # taken at its price, as a bid takes what is offered
 			ask_price = limit
@@ -738,7 +744,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 					step, must, laid_up_given, return_cost, buys, sells), 0.0)
 		else:
 			_hold_search(_ask_searches, key, elapsed, lot, _asks, buying)
-		if _ask_searches.has(key):
+		if _ask_searches.has(key) and _ask_searches[key][4] > 0.0:
 			sooner_ask_search = _ask_searches[key][4]
 		# Quoted off the reference alone, a market whose traders' gaps had closed held its last
 		# trade's price while every facility's own moved away from it. A port's lot stands where its
