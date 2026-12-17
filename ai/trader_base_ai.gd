@@ -390,8 +390,9 @@ func process_ai_interval(delta: float) -> void:
 ## the market leaves its want unanswered, never past that price read within its band as far as its
 ## market reaches ([method FacilityProxy.get_inventory_market_worth]; TRADE_MODEL.md, "The
 ## facility trader", the price). A search holds where it stood while its want stands closed, its
-## clock stopped for the [param elapsed] since the last interval, and one opening on a later quarter
-## starts where the sooner quarter's last quoted. It reads others' quotes at its own scale, past
+## clock stopped for the [param elapsed] since the last interval, and one on a later quarter stands
+## no further from its facility's price than the nearest sooner quarter's last quoted. It reads
+## others' quotes at its own scale, past
 ## orders under [constant MarketProxy.SLIVER_SHARE] of its lot, what its facility moves of the
 ## resource in an [constant INTERVAL] but no less than an amount that matters
 ## ([method TraderProxy.get_lot]). A two-sided posture,
@@ -481,9 +482,10 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	var sooner_ask := NAN # the lowest ask of another trader's in this quarter or a sooner one
 	var sooner_bid := NAN # the highest bid, as sooner_ask
 	# Where this trader's own search on each side last quoted in the nearest sooner quarter that has
-	# one: opened at the market's price, a later quarter's search started over below where its last
-	# one stood unanswered (TRADE_MODEL.md, "Where it stands", the traders read against common
-	# sense).
+	# one. A later quarter's stands no further from its facility's price: conceding at its own pace
+	# from the market's price, it came to the quarter's turn below where the sooner one had stood
+	# unanswered, and the turn started it over from there (TRADE_MODEL.md, "Where it stands", the
+	# traders read against common sense).
 	var sooner_bid_search := NAN
 	var sooner_ask_search := NAN
 	var reach := end
@@ -685,7 +687,6 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		var buying := bid > 0.0
 		var selling := ask > 0.0
 		if buying:
-			var opens := !_bid_searches.has(key)
 			var search := _get_search(_bid_searches, key, now, time_span, lot, _bids)
 			var reservation := bid_reservation
 			var ceiling := bid_ceiling
@@ -693,11 +694,12 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			if position_quantity < 0.0 and quarter_price > 0.0:
 				reservation = maxf(reservation, quarter_price)
 				ceiling = maxf(ceiling, quarter_price)
-			if opens and sooner_bid_search > search[2] and ceiling > search[2]:
-				_age_search(search, minf(sooner_bid_search, ceiling), ceiling, now)
 			var limit := ceiling
 			if ceiling > search[2]:
 				limit = _concede(search[2], ceiling, (now - search[0]) / search[1])
+				if sooner_bid_search > limit:
+					limit = minf(sooner_bid_search, ceiling)
+					_age_search(search, limit, ceiling, now)
 			search[4] = limit
 			# What is offered within what its facility would pay it takes at the offer's price, and
 			# wants there what its facility's curve wants there. Quoted above an offer, at where its
@@ -715,7 +717,6 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		if _bid_searches.has(key):
 			sooner_bid_search = _bid_searches[key][4]
 		if selling:
-			var opens := !_ask_searches.has(key)
 			var search := _get_search(_ask_searches, key, now, time_span, lot, _asks)
 			var reservation := ask_reservation
 			var floor_price := ask_floor
@@ -723,11 +724,12 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			if position_quantity > 0.0 and quarter_price > 0.0:
 				reservation = minf(reservation, quarter_price)
 				floor_price = minf(floor_price, quarter_price)
-			if opens and sooner_ask_search < search[2] and floor_price < search[2]:
-				_age_search(search, maxf(sooner_ask_search, floor_price), floor_price, now)
 			var limit := floor_price
 			if floor_price < search[2]:
 				limit = _concede(search[2], floor_price, (now - search[0]) / search[1])
+				if sooner_ask_search < limit:
+					limit = maxf(sooner_ask_search, floor_price)
+					_age_search(search, limit, floor_price, now)
 			search[4] = limit
 			if others_bid > 0.0 and others_bid >= reservation:
 				limit = others_bid # taken at its price, as a bid takes what is offered
