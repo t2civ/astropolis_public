@@ -42,8 +42,10 @@ residents' draw, as built" there).
   each costs where it can't pay for all of them. Of what public provision leaves the decile to buy.
   Blank: none. Blank for an existence want, bought whole first, and for a want of a need whose tier
   is fulfillment, which has no committed part (`POPULATION_MODEL.md`, principle 7).
-- public_share — FLOAT, the share of the want that a polity's public provision buys for every
-  decile alike, as far as the line of its government treasury's budget for it goes
+- public_share — FLOAT, the share of the want that governments provide in ordinary times, which
+  seeds each polity's provision of it, its public share, its government's lever
+  (`FINANCIAL_MODEL.md`, "A government's taxes and transfers"): what its public provision buys for
+  every decile alike, as far as the line of its government treasury's budget for it goes
   (`FINANCIAL_MODEL.md`, "The treasuries' budgets"); each decile buys the rest. Blank: none, a
   private want. An existence want takes none.
 - spread — FLOAT, how readily its substitution group's members stand in for one another: the

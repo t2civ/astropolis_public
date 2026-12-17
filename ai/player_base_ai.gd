@@ -22,6 +22,12 @@ extends BaseAI
 ## credit market lent of their money; and its border (POPULATION_MODEL.md, "A government's border"), moving
 ## its immigration openness toward what would bring the intake its levels plan sets by its
 ## residents' work, its plan's share its law, players.tsv's immigration_most at the game's start.
+## Each interval it sets its provision, the share of each want it buys for all its residents
+## alike, at wants.tsv's public_share; and it watches for a crisis, its poorest decile suddenly short
+## of a need its provision can buy, and answers one at once and past its revenue, as a
+## supplementary budget does: the share of the short need it provides raised and paid for at the
+## prices before the crisis, the relief ending as its poorest recover or after a year, and its debt
+## repaid over years after (FINANCIAL_MODEL.md, "A government in a crisis").
 ##
 ## To implement a custom player AI, extend this class and add
 ## [code]const OVERRIDE_AI := true[/code].[br][br]
@@ -221,11 +227,17 @@ enum CounterpartyStrategies {
 ## none of what its residents save; and the wealth tax's threshold, past both
 ## [code]wealth_tax_years[/code] of a decile's wants and [code]wealth_tax_mean[/code] times their
 ## mean wealth, so that it falls on the better off however rich all of them are. An omitted key
-## levies or pays none.
+## levies or pays none. Its answer to a crisis reads three (FINANCIAL_MODEL.md, "A government in a
+## crisis"): [code]crisis_margin[/code], the share of a need its poorest decile goes without past
+## what it went without of late that makes a crisis, none read where omitted;
+## [code]relief_step[/code], how far the share of a short need its provision buys rises for each
+## share of it its poorest have lost; and [code]relief_repay_years[/code], the years over which it
+## repays what its relief borrowed.
 static var global_strategy_defs: Array[Dictionary] = [
 	{&"reverse_tax_rate": 1.0, &"reverse_tax_step": 1.0, &"wealth_tax_most": 0.05,
 			&"wealth_tax_years": 3.0, &"wealth_tax_mean": 2.0,
-			&"immigration_most": 0.005}, # NEUTRAL
+			&"immigration_most": 0.005, &"crisis_margin": 0.1, &"relief_step": 1.0,
+			&"relief_repay_years": 5.0}, # NEUTRAL
 	{}, # HEGEMONY
 	{}, # BALANCING
 	{}, # AUTONOMY
@@ -316,6 +328,13 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 	&"_read_arrived",
 	&"_read_offered_hours",
 	&"_read_worked_hours",
+	&"_need_memories",
+	&"_memory_span",
+	&"_crisis_references",
+	&"_crisis_values",
+	&"_crisis_span",
+	&"_need_reliefs",
+	&"_relief_repay",
 ]
 
 ## The share of the way toward what a year's readings ask that a government's budget moves its
@@ -332,11 +351,26 @@ const BUDGET_QUARTERS := 4
 const BORDER_LEAST_READ := 0.75 * BUDGET_PERIOD
 ## The poorest decile, whose needs a government's reverse tax answers.
 const POOREST_DECILE := Proxy.N_DECILES - 1
+## The span a government's memory of what its poorest decile went without reads over: short against
+## its budget's year, so that a sudden fall stands out of a slow drift (FINANCIAL_MODEL.md, "A
+## government in a crisis").
+const CRISIS_MEMORY := IVUnits.YEAR / 4.0
+## The least time a government's memory of its people must span before it reads a crisis against
+## it: a year, its people's normal, past the game's first, which is its seeds' catch-up.
+const KNOWN_NORMAL := BUDGET_PERIOD
+## The longest a crisis's relief lasts, a supplementary budget's year: past it, its standing
+## policy, which its budget moves, answers what its people still go without.
+const RELIEF_SPAN := BUDGET_PERIOD
 
 
 static var _table_n_rows := IVTableData.table_n_rows
 static var _item_transfers_paid := -1
 static var _item_reverse_tax_paid := -1
+static var _item_public_provision_paid := -1
+static var _seeded_public_shares: PackedFloat64Array # by want, its provision in ordinary times
+static var _want_needs: PackedInt32Array # by want
+static var _want_populations: PackedInt32Array # by want
+static var _provided_needs: PackedInt32Array # the needs its provision can buy, the wellbeing tier's
 
 
 var proxy: PlayerProxy
@@ -374,8 +408,21 @@ var _read_people := 0.0 # its free people times time, in person-seconds
 var _read_arrived := 0.0 # its free people's arrivals
 var _read_offered_hours := 0.0 # the hours its free residents could work
 var _read_worked_hours := 0.0 # the hours they worked
+var _need_memories := PackedFloat64Array() # its poorest's shortfall of each need, over CRISIS_MEMORY
+var _memory_span := 0.0 # the time its memory spans, in seconds
+var _crisis_references := PackedFloat64Array() # each need's memory as a crisis began; empty if none
+var _crisis_values := PackedFloat64Array() # what each need's wants cost a second as it began
+var _crisis_span := 0.0 # how long its crisis has lasted, in seconds
+var _need_reliefs := PackedFloat64Array() # what a crisis adds to each need's wants' public shares
+var _relief_repay := 0.0 # what it repays a year of what its treasury owes after a crisis
 
 # *****************************************************************************
+
+var _need_shortfalls := PackedFloat64Array() # its poorest's shortfall of each need, this interval
+var _need_values := PackedFloat64Array() # what each need's wants cost a second at the long prices
+var _free_types := PackedByteArray() # 1 for a population type it has free people of
+var _rest_share := NAN # what its government treasury's seeded lines leave its transfers
+var _relief_rate := 0.0 # what it borrows a year for relief, or repays where below nothing
 
 
 # ************************* VIRTUAL & IMPLEMENTATION **************************
@@ -389,6 +436,20 @@ func _init() -> void:
 				Enums.UniqueLineItems.TRANSFERS_PAID)
 		_item_reverse_tax_paid = IVTableData.db_find(&"line_items", &"unique_type",
 				Enums.UniqueLineItems.REVERSE_TAX_PAID)
+		_item_public_provision_paid = IVTableData.db_find(&"line_items", &"unique_type",
+				Enums.UniqueLineItems.PUBLIC_PROVISION_PAID)
+		var wants_table: Dictionary[StringName, Array] = IVTableData.db_tables[&"wants"]
+		_want_needs = PackedInt32Array(wants_table[&"need"])
+		_want_populations = PackedInt32Array(wants_table[&"population"])
+		_seeded_public_shares = PackedFloat64Array(wants_table[&"public_share"])
+		var tiers: Array[int] = IVTableData.db_tables[&"needs"][&"tier"]
+		for want in _seeded_public_shares.size():
+			if (is_nan(_seeded_public_shares[want])
+					or tiers[_want_needs[want]] == Enums.NeedTiers.NEED_TIER_EXISTENCE):
+				_seeded_public_shares[want] = 0.0
+		for need in tiers.size():
+			if tiers[need] == Enums.NeedTiers.NEED_TIER_WELLBEING:
+				_provided_needs.append(need)
 
 
 func _clear_for_destruction() -> void:
@@ -405,10 +466,12 @@ func ai_init() -> void:
 
 
 func process_ai_interval(delta: float) -> void:
+	_read_residents(delta)
+	_decide_relief(delta)
+	_run_budget(_last_interval)
 	_author_budget_shares()
 	_author_budget_targets()
-	_read_residents(delta)
-	_run_budget(_last_interval)
+	_author_public_shares()
 	_author_taxes()
 
 
@@ -441,6 +504,11 @@ func _author_budget_shares() -> void:
 	]
 	var funding_shares: Array[float] = IVTableData.db_tables[&"facilities"][&"funding_share"]
 	var has_residual := proxy.player_class != PLAYER_CLASS_AGENCY
+	# What relief borrows goes to its provision, and what it repays comes out of its rest: the
+	# government's other lines keep what its revenue gives them.
+	var budget := proxy.get_revenue_budget(Enums.Accounts.ACCOUNT_GOVERNMENT)
+	var target := budget + _relief_rate
+	var government_scale := budget / target if _relief_rate != 0.0 and target > 0.0 else 1.0
 	for account in funding_items.size():
 		var keys := PackedInt32Array()
 		var seeds := PackedFloat64Array()
@@ -473,6 +541,14 @@ func _author_budget_shares() -> void:
 				continue
 			keys.append(Utils.get_line_item_key(funding_items[account], facility_proxy.facility_id))
 			seeds.append(funding_shares[facility_type])
+		if account == Enums.Accounts.ACCOUNT_GOVERNMENT:
+			var seed_sum := 0.0
+			for i in seeds.size():
+				seed_sum += seeds[i]
+				seeds[i] *= government_scale
+				if _relief_rate > 0.0 and keys[i] == _item_public_provision_paid:
+					seeds[i] += _relief_rate / target
+			_rest_share = maxf(1.0 - seed_sum, 0.0)
 		var held_shares := PackedFloat64Array()
 		var is_any_held := false
 		for key in keys:
@@ -486,10 +562,28 @@ func _author_budget_shares() -> void:
 			proxy.set_budget_share(keys[i], shares[i])
 
 
-# Has each of its treasuries spend what its revenue gives it (see PlayerProxy.set_budget_target).
+# Has each of its treasuries spend what its revenue gives it (see PlayerProxy.set_budget_target),
+# its government treasury past it by what its relief borrows, or short of it by what it repays.
 func _author_budget_targets() -> void:
 	for account in Enums.Accounts.size():
-		proxy.set_budget_target(account, NAN)
+		var target := NAN
+		var budget := proxy.get_revenue_budget(account)
+		if account == Enums.Accounts.ACCOUNT_GOVERNMENT and _relief_rate != 0.0 and budget >= 0.0:
+			target = maxf(budget + _relief_rate, 0.0)
+		proxy.set_budget_target(account, target)
+
+
+# Sets a polity's provision each interval (see PlayerProxy.set_public_share): each want's share at
+# wants.tsv's public_share, and while a crisis lasts past it by what the crisis adds to its need,
+# never past all of it ([method _decide_relief]).
+func _author_public_shares() -> void:
+	if proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY:
+		return
+	for want in _seeded_public_shares.size():
+		var share := _seeded_public_shares[want]
+		if _need_reliefs.size() > _want_needs[want]:
+			share = minf(share + _need_reliefs[_want_needs[want]], 1.0)
+		proxy.set_public_share(want, share)
 
 
 # Reads, over [param delta], how much of their needs its residents' poorest decile went without,
@@ -501,19 +595,30 @@ func _read_residents(delta: float) -> void:
 	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY
 			or !proxy.administrative_center):
 		return
+	var n_needs: int = _table_n_rows[&"needs"]
+	_need_shortfalls.resize(n_needs)
+	_need_shortfalls.fill(0.0)
+	_need_values.resize(n_needs)
+	_need_values.fill(0.0)
+	_free_types.resize(_table_n_rows[&"populations"])
+	_free_types.fill(0)
 	var want := 0.0
 	var short := 0.0
 	for place in _get_places():
 		for population_type in _table_n_rows[&"populations"]:
 			if !_is_free(place, population_type):
 				continue
-			for need in _table_n_rows[&"needs"]:
+			_free_types[population_type] = 1
+			for need in n_needs:
 				var value := place.get_population_want_value(population_type, need)
 				if !(value > 0.0):
 					continue
-				want += value
-				short += value * maxf(1.0 - place.get_population_decile_satisfaction(
+				var need_short := value * maxf(1.0 - place.get_population_decile_satisfaction(
 						population_type, need, POOREST_DECILE), 0.0)
+				want += value
+				short += need_short
+				_need_values[need] += value
+				_need_shortfalls[need] += need_short
 		_read_saving += place.get_population_saving() * delta
 		_read_lent += place.get_population_lending() * delta
 		for population_type in _table_n_rows[&"populations"]:
@@ -528,6 +633,120 @@ func _read_residents(delta: float) -> void:
 		_read_time += delta
 		_read_shortfall += short / want * delta
 	_read_span += delta
+	for need in n_needs:
+		_need_shortfalls[need] = (_need_shortfalls[need] / _need_values[need]
+				if _need_values[need] > 0.0 else NAN)
+
+
+# Answers a crisis as a government does, at once and past its revenue (FINANCIAL_MODEL.md, "A
+# government in a crisis"): while one lasts ([method _read_crisis]) the share of each want its
+# provision buys stands past its seed by [code]relief_step[/code] times the most its poorest decile
+# has lost of the want's need, raised as that grows and never lowered within it, and its government
+# treasury borrows what the shares added cost at the prices before the crisis, so that relief never
+# chases the prices a shortage raises. Once its poorest recover, or after [constant RELIEF_SPAN],
+# the relief lapses, and it repays what its treasury then owes over
+# [code]relief_repay_years[/code], out of what its revenue would pass on. Held at its seeds, it
+# answers none.
+func _decide_relief(delta: float) -> void:
+	const ACCOUNT_GOVERNMENT := Enums.Accounts.ACCOUNT_GOVERNMENT
+	const READING_DEBT := FacilityProxy.CreditReadings.READING_DEBT
+	_relief_rate = 0.0
+	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY
+			or !proxy.administrative_center or held_at_seeds):
+		_crisis_references.clear()
+		_need_reliefs.clear()
+		_relief_repay = 0.0
+		return
+	var def := global_strategy_defs[global_strategy]
+	var margin: float = def.get(&"crisis_margin", INF)
+	var was_crisis := !_crisis_references.is_empty()
+	_read_crisis(delta, margin)
+	var budget := proxy.get_revenue_budget(ACCOUNT_GOVERNMENT)
+	var debt := proxy.get_treasury_credit_reading(ACCOUNT_GOVERNMENT, READING_DEBT)
+	if !_crisis_references.is_empty():
+		var step: float = def.get(&"relief_step", 0.0)
+		var added := 0.0
+		for need in _provided_needs:
+			var before := _crisis_references[need]
+			if is_nan(before) or is_nan(_need_shortfalls[need]):
+				continue
+			_need_reliefs[need] = maxf(_need_reliefs[need],
+					step * (_need_shortfalls[need] - before))
+			added += _get_added_share(need) * _crisis_values[need]
+		_relief_rate = added * IVUnits.YEAR
+		return
+	if was_crisis:
+		_need_reliefs.clear()
+		var years: float = def.get(&"relief_repay_years", 0.0)
+		_relief_repay = (debt / years if years > 0.0 else INF) if debt > 0.0 else 0.0
+	if !(_relief_repay > 0.0):
+		return
+	if !(debt > 0.0):
+		_relief_repay = 0.0
+		return
+	if !(budget > 0.0) or is_nan(_rest_share) or !(delta > 0.0):
+		return
+	_relief_rate = -minf(minf(_relief_repay, _rest_share * budget), debt * IVUnits.YEAR / delta)
+
+
+# Reads, over [param delta], what its poorest decile went without of each need its provision can
+# buy against its memory of what it went without over [constant CRISIS_MEMORY]. A crisis begins
+# where its poorest go without one by [param margin] past its memory, once that memory spans
+# [constant KNOWN_NORMAL], keeping each need's memory and what its wants cost as it began; and it
+# ends once they go without none by half the margin past what they did as it began, or once it has
+# lasted [constant RELIEF_SPAN].
+func _read_crisis(delta: float, margin: float) -> void:
+	if _need_memories.size() != _need_shortfalls.size():
+		_need_memories = _need_shortfalls.slice(0)
+		_memory_span = 0.0
+		return
+	_memory_span += delta
+	var is_crisis := !_crisis_references.is_empty()
+	var begins := false
+	var recovered := true
+	for need in _provided_needs:
+		var shortfall := _need_shortfalls[need]
+		if is_nan(shortfall):
+			continue
+		if is_crisis:
+			var before := _crisis_references[need]
+			recovered = recovered and (is_nan(before) or shortfall <= before + margin / 2.0)
+		elif _memory_span >= KNOWN_NORMAL and shortfall - _need_memories[need] > margin:
+			begins = true
+	if begins:
+		_crisis_references = _need_memories.slice(0)
+		_crisis_values = _need_values.slice(0)
+		_crisis_span = 0.0
+		_need_reliefs.resize(_need_shortfalls.size())
+		_need_reliefs.fill(0.0)
+	elif is_crisis:
+		_crisis_span += delta
+		if recovered or _crisis_span >= RELIEF_SPAN:
+			_crisis_references.clear()
+	var weight := (1.0 - exp(-delta / CRISIS_MEMORY) if _memory_span >= CRISIS_MEMORY
+			else delta / _memory_span)
+	for need in _need_memories.size():
+		var shortfall := _need_shortfalls[need]
+		if is_nan(shortfall):
+			continue
+		var memory := _need_memories[need]
+		_need_memories[need] = (shortfall if is_nan(memory)
+				else memory + (shortfall - memory) * weight)
+
+
+# What a crisis adds to the public share of [param need]'s wants of the population types it has
+# free people of, their mean, each want weighed alike: what it adds past each seed, never past all
+# of the want.
+func _get_added_share(need: int) -> float:
+	var added := 0.0
+	var n_wants := 0
+	for want in _seeded_public_shares.size():
+		if _want_needs[want] != need or _free_types[_want_populations[want]] == 0:
+			continue
+		var standing := _seeded_public_shares[want]
+		added += minf(standing + _need_reliefs[need], 1.0) - standing
+		n_wants += 1
+	return added / n_wants if n_wants > 0 else 0.0
 
 
 # Decides its taxes and its border ([method _decide_taxes], [method _decide_border]) once a

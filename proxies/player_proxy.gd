@@ -105,6 +105,12 @@ var budget_lines: Dictionary[int, float] = {}
 ## as of its administrative center's last interval; empty where it has none. Server-authoritative.
 ## Resizable container — not threadsafe! Use [method get_revenue_budget].
 var revenue_budgets := PackedFloat64Array()
+## A polity's provision (FINANCIAL_MODEL.md, "A government's taxes and transfers"): per want, the
+## share of its residents' whole want that its public provision buys for every decile alike, as far
+## as its government treasury's line for it goes, seeded at wants.tsv's public_share; none of an
+## existence want. Empty for a player that is not a polity. Not threadsafe! Use
+## [method set_public_share].
+var public_shares := PackedFloat64Array()
 ## A polity's: what its reverse tax asks a year at its line (see [method set_tax]), as of its
 ## administrative center's last interval, before what its government treasury passes its residents
 ## cuts it, every decile's payment alike, where that is less (FINANCIAL_MODEL.md, "A government's
@@ -239,6 +245,14 @@ func get_sanction(target_player_id: int, resource_type: int) -> int:
 	return flags[resource_type]
 
 
+## Returns this polity's public share of [param want] (see [member public_shares]), 0.0 where it
+## sets none.
+func get_public_share(want: int) -> float:
+	if want < 0 or want >= public_shares.size():
+		return 0.0
+	return public_shares[want]
+
+
 ## Returns this polity's tariff on [param resource_type] (see [member tariffs]), 0.0 where it sets
 ## none. proxy thread only!
 func get_tariff(resource_type: int) -> float:
@@ -317,6 +331,12 @@ func is_budget_target_held(account: int) -> bool:
 ## delivery. Proxy-authoritative: this change flows proxy -> server. No-op on a player that is not
 ## a polity, on an out-of-range resource, or on a negative rate or NAN.
 @abstract func set_tariff(resource_type: int, rate: float) -> void
+
+
+## Sets this polity's public share of [param want], from 0.0 to 1.0, the share of its residents'
+## whole want its provision buys (see [member public_shares]). No-op on a player that is not a
+## polity, on an existence want and on a share out of range. proxy thread only!
+@abstract func set_public_share(want: int, share: float) -> void
 
 
 ## Sets this polity's [param tax], an [enum Taxes], to [param rate] a year, past or short of
