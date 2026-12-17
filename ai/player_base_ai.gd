@@ -243,13 +243,13 @@ enum CounterpartyStrategies {
 ## government cut off"): [code]cut_off_imports[/code], the share of what it imported a year, by its
 ## value at the exchange's prices, under which what it imports over a month must fall to read a
 ## cut-off, none read where omitted; [code]cut_off_share[/code], most: the share of what it imports
-## whose price at home must stand past what bringing more in costs to read one, the share of what it
-## imported as one began that must come back to end it, and the share of a cut-off a good must stand
-## so priced through for it to count as cut off; [code]kept_share[/code], the share of what it used
-## of a good past what its plant made as a cut-off began that the plant built through it must make
-## for it to keep that plant, none kept where omitted; and [code]protection_most[/code], the most
-## its tariff adds to the import's price to keep a plant, a share of that price, approached as what
-## the plant's makers need stands far past it.
+## whose price at home must stand past what bringing more in costs over a month to read one, the
+## share of what it imported as one began that must come back to end it, and the share of a cut-off
+## a good must stand so priced through for it to count as cut off; [code]kept_share[/code], the
+## share of what it used of a good past what its plant made as a cut-off began that the plant built
+## through it must make for it to keep that plant, none kept where omitted; and
+## [code]protection_most[/code], the most past the import's price, a share of that price, its
+## people pay to keep a plant, past which it lets the plant go.
 static var global_strategy_defs: Array[Dictionary] = [
 	{&"reverse_tax_rate": 1.0, &"reverse_tax_step": 1.0, &"wealth_tax_most": 0.05,
 			&"wealth_tax_years": 3.0, &"wealth_tax_mean": 2.0,
@@ -356,6 +356,7 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 	&"_import_values",
 	&"_import_span",
 	&"_recent_imports",
+	&"_recent_rationed",
 	&"_cut_off_reference",
 	&"_cut_off_span",
 	&"_cut_off_shortfalls",
@@ -453,6 +454,7 @@ var _relief_repay := 0.0 # what it repays a year of what its treasury owes after
 var _import_values := PackedFloat64Array() # each good's imports a second, at the exchange's prices
 var _import_span := 0.0 # the time its memory of its imports spans, in seconds
 var _recent_imports := 0.0 # its imports of goods a second over RECENT_IMPORTS, at the same prices
+var _recent_rationed := 0.0 # the share of them priced past bringing more in, over RECENT_IMPORTS
 var _cut_off_reference := 0.0 # its memory of its imports, summed, as a cut-off began
 var _cut_off_span := 0.0 # how long its cut-off has lasted, in seconds
 var _cut_off_shortfalls := PackedFloat64Array() # what it used of each good past what its plant made
@@ -825,8 +827,8 @@ func _get_added_share(need: int) -> float:
 
 
 # Answers a cut-off as a government does (FINANCIAL_MODEL.md, "A government cut off"), from what it
-# imports ([method _read_imports]). Once its memory spans [constant KNOWN_NORMAL], one begins where
-# what it imported over [constant RECENT_IMPORTS] falls under [code]cut_off_imports[/code] of what
+# imports ([method _read_imports]). Once its memory spans [constant KNOWN_NORMAL], one begins where,
+# over [constant RECENT_IMPORTS], what it imported falls under [code]cut_off_imports[/code] of what
 # it imported a year and more than [code]cut_off_share[/code] of what it imports stands priced past
 # what bringing more in costs, keeping what it imported, what it used of each good past what its
 # plant made and what that plant made; and it ends once its imports are back past that share of
@@ -852,7 +854,7 @@ func _decide_cut_off(delta: float) -> void:
 	var places := _get_places()
 	if _cut_off_shortfalls.is_empty():
 		if (_import_span < KNOWN_NORMAL or !(_recent_imports < fall * _imported)
-				or !(_rationed_share > share)):
+				or !(_recent_rationed > share)):
 			return
 		_cut_off_reference = _imported
 		_cut_off_span = 0.0
@@ -873,7 +875,7 @@ func _decide_cut_off(delta: float) -> void:
 	for resource_type in _goods:
 		if _rationed[resource_type] == 1:
 			_cut_off_rationed[resource_type] += delta
-	if !(_recent_imports > share * _cut_off_reference) or _rationed_share > share:
+	if !(_recent_imports > share * _cut_off_reference) or _recent_rationed > share:
 		return
 	var kept_share: float = def.get(&"kept_share", INF)
 	if _reserved.size() != n_resources:
@@ -900,8 +902,9 @@ func _decide_cut_off(delta: float) -> void:
 # customs values them, into its memory over [constant IMPORT_MEMORY] and, summed, over
 # [constant RECENT_IMPORTS]; which goods stand priced at home past what bringing more in costs, or
 # with no way to bring more in at all, which imports aren't reaching (PRODUCTION_MODEL.md, "The
-# band: what a unit costs and what it fetches"); and the share of its memory those goods carry. A
-# good counts as rationed where any of its places rations it.
+# band: what a unit costs and what it fetches"); and the share of its memory those goods carry, and
+# that share over [constant RECENT_IMPORTS]. A good counts as rationed where any of its places
+# rations it.
 func _read_imports(delta: float) -> void:
 	var n_resources: int = _table_n_rows[&"resources"]
 	if _import_values.size() != n_resources:
@@ -909,6 +912,7 @@ func _read_imports(delta: float) -> void:
 		_import_values.fill(0.0)
 		_import_span = 0.0
 		_recent_imports = 0.0
+		_recent_rationed = 0.0
 	_rationed.resize(n_resources)
 	_rationed.fill(0)
 	_import_span += delta
@@ -941,6 +945,7 @@ func _read_imports(delta: float) -> void:
 			rationed += memory
 	_recent_imports += (imports_now - _recent_imports) * recent_weight
 	_rationed_share = rationed / _imported if _imported > 0.0 else 0.0
+	_recent_rationed += (_rationed_share - _recent_rationed) * recent_weight
 
 
 # Decides its taxes and its border ([method _decide_taxes], [method _decide_border]) once a
@@ -1013,11 +1018,12 @@ func _decide_border() -> void:
 
 
 # Sets a polity's tariff on each good whose plant it keeps ([method _decide_cut_off]) as its
-# budget does once a year (FINANCIAL_MODEL.md, "A government cut off"): toward what lifts the
-# import's price to what that plant's makers need to run all of it ([method _get_makers_price]), the
-# most any of its places needs, but the less of that gap the wider it stands, never past
-# [code]protection_most[/code] of the import's price; never under its seed. A place that can bring
-# none in, or whose makers' price isn't known, reads nothing. Held at its seeds, it keeps none.
+# budget does once a year (FINANCIAL_MODEL.md, "A government cut off"): at what lifts the import's
+# price to what that plant's makers need to run all of it ([method _get_makers_price]), the most any
+# of its places needs, where that is no more than [code]protection_most[/code] of the import's
+# price, and at its seed where it is more, letting the plant go; never under its seed. A place that
+# can bring none in, or whose makers' price isn't known, reads nothing. Held at its seeds, it keeps
+# none.
 func _decide_tariffs() -> void:
 	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or held_at_seeds
 			or _kept.is_empty()):
@@ -1039,8 +1045,7 @@ func _decide_tariffs() -> void:
 			wanted = maxf(wanted, needed * (1.0 + tariff) / landed - 1.0)
 		if wanted == -INF:
 			continue
-		var protection := most * wanted / (most + wanted) if wanted > 0.0 and most > 0.0 else 0.0
-		proxy.set_tariff(resource_type, maxf(protection, seeded))
+		proxy.set_tariff(resource_type, maxf(wanted if wanted <= most else 0.0, seeded))
 
 
 # Sets a polity's taxes each interval, so that one its human returns to auto goes back to its AI's
