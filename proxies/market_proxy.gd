@@ -140,6 +140,14 @@ func get_market() -> MarketProxy:
 		player_id := -1) -> float
 
 
+## Returns how much of the instrument [param type] at [param ordinal_quarter] is asked at
+## [param price] or below by all but trader [param trader_id], among the asks published: the
+## counterpart of [method get_instrument_ask_price], which reads the price at which they come to a
+## quantity.
+@abstract func get_instrument_ask_depth(type: int, ordinal_quarter: int, player_id := -1,
+		price := 0.0, trader_id := -1) -> float
+
+
 ## Returns the bid at which [param depth] of the instrument [param type] at [param ordinal_quarter]
 ## could be sold, read as [method get_instrument_ask_price] reads the ask.
 @abstract func get_instrument_bid_price(type: int, ordinal_quarter: int, player_id := -1,
@@ -150,6 +158,12 @@ func get_market() -> MarketProxy:
 ## [param ordinal_quarter], or 0.0 if no resting bid.
 @abstract func get_instrument_bid_quantity(type: int, ordinal_quarter: int,
 		player_id := -1) -> float
+
+
+## Returns how much of the instrument [param type] at [param ordinal_quarter] is bid at
+## [param price] or above, read as [method get_instrument_ask_depth] reads the asks.
+@abstract func get_instrument_bid_depth(type: int, ordinal_quarter: int, player_id := -1,
+		price := 0.0, trader_id := -1) -> float
 
 
 ## Returns the price of the instrument [param type] at [param ordinal_quarter]: for the current

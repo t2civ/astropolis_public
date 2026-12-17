@@ -386,11 +386,12 @@ func process_ai_interval(delta: float) -> void:
 ## facility could spare, past the quarter delivering now with what its laid-up plant could make
 ## (TRADE_MODEL.md, "The facility trader", the window and contracted flow, and bounds).[br][br]
 ##
-## Each quote is priced in the facility's interest: it takes another's quote within its facility's
-## price, and otherwise opens where others trade and concedes toward its facility's price as long as
-## the market leaves its want unanswered, never past that price read within its band as far as its
-## market reaches ([method FacilityProxy.get_inventory_market_worth]; TRADE_MODEL.md, "The
-## facility trader", the price). A search holds where it stood while its want stands closed, its
+## Each quote is priced in the facility's interest: it takes others' quotes within its facility's
+## price at their prices, and otherwise opens where others trade and concedes toward its facility's
+## price as long as the market leaves its want unanswered, what the others' quotes leave of its want
+## resting where its search stands; never past that price read within its band as far as its market
+## reaches ([method FacilityProxy.get_inventory_market_worth]; TRADE_MODEL.md, "The facility
+## trader", the price). A search holds where it stood while its want stands closed, its
 ## clock stopped for the [param elapsed] since the last interval, and one on a later quarter stands
 ## no further from its facility's price than the nearest sooner quarter's last quoted as a later
 ## quarter's. It reads others' quotes at its own scale, past orders under
@@ -705,17 +706,27 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 					_age_search(search, limit, ceiling, now)
 			if !is_current:
 				search[4] = limit
-			# What is offered within what its facility would pay it takes at the offer's price, and
-			# wants there what its facility's curve wants there. Quoted above an offer, at where its
-			# search had conceded to, it wanted what the curve wanted at that price, which fell under a
-			# lot: nothing was bid, nothing answered, and its search ran on to its facility's own price,
-			# where the curve wants only what the facility already gets (TRADE_MODEL.md, "Where it
-			# stands", what a facility can't get bought, traced).
-			if others_ask > 0.0 and others_ask <= reservation:
-				limit = others_ask
 			bid_price = limit
-			bid = maxf(_get_wanted(flows, curve_prices, bid_price * landed, foreseen, step,
-					must, laid_up_given, return_cost, buys, sells) - netted, 0.0)
+			bid = maxf(_get_wanted(flows, curve_prices, limit * landed, foreseen, step, must,
+					laid_up_given, return_cost, buys, sells) - netted, 0.0)
+			# What is offered within what its facility would pay it takes at the offers' prices, as
+			# far as its facility's curve wants there, and what they leave of its want, a lot at
+			# least, rests where its search stands. Quoted at its search alone, it wanted what the
+			# curve wanted there, under a lot past an offer that would have filled it, and bid
+			# nothing (TRADE_MODEL.md, "Where it stands", what a facility can't get bought, traced);
+			# quoted at an offer under its search, what a port's lot left of a nation's want rested
+			# at the lot's price ("Where it stands", a buyer takes the offers). With one quote an
+			# instrument, an offer past its search is taken at its price, and what it leaves with it.
+			if others_ask > 0.0 and others_ask <= reservation:
+				var wanted_there := maxf(_get_wanted(flows, curve_prices, others_ask * landed,
+						foreseen, step, must, laid_up_given, return_cost, buys, sells) - netted, 0.0)
+				if others_ask >= limit:
+					bid_price = others_ask
+					bid = wanted_there
+				else:
+					var offered := market.get_instrument_ask_depth(resource_type, key[1],
+							proxy.player_id, limit, proxy.trader_id)
+					bid = maxf(minf(maxf(offered, least), wanted_there), bid)
 		else:
 			_hold_search(_bid_searches, key, elapsed, lot, _bids, selling)
 		if _bid_searches.has(key) and _bid_searches[key][4] > 0.0:
@@ -736,11 +747,21 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 					_age_search(search, limit, floor_price, now)
 			if !is_current:
 				search[4] = limit
-			if others_bid > 0.0 and others_bid >= reservation:
-				limit = others_bid # taken at its price, as a bid takes what is offered
 			ask_price = limit
-			ask = maxf(netted - _get_wanted(flows, curve_prices, ask_price - leg, foreseen,
-					step, must, laid_up_given, return_cost, buys, sells), 0.0)
+			ask = maxf(netted - _get_wanted(flows, curve_prices, limit - leg, foreseen, step,
+					must, laid_up_given, return_cost, buys, sells), 0.0)
+			# What is bid within what its facility would take it gives at the bids' prices, as a bid
+			# takes what is offered, and what they leave rests where its search stands.
+			if others_bid > 0.0 and others_bid >= reservation:
+				var given_there := maxf(netted - _get_wanted(flows, curve_prices, others_bid - leg,
+						foreseen, step, must, laid_up_given, return_cost, buys, sells), 0.0)
+				if others_bid <= limit:
+					ask_price = others_bid
+					ask = given_there
+				else:
+					var wanted := market.get_instrument_bid_depth(resource_type, key[1],
+							proxy.player_id, limit, proxy.trader_id)
+					ask = maxf(minf(maxf(wanted, least), given_there), ask)
 		else:
 			_hold_search(_ask_searches, key, elapsed, lot, _asks, buying)
 		if _ask_searches.has(key) and _ask_searches[key][4] > 0.0:
