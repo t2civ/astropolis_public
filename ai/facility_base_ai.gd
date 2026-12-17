@@ -15,10 +15,11 @@ extends BaseAI
 ## trader's posture, a port's trader its merchant and any other its facility's support; a strategy
 ## for each tradable resource, from what the facility can make and use, its own shortage and its
 ## player's directives, which sets the resource's stock lever and what of it the facility may not
-## make or use; the facility's posture, from its player's directive for it, which sets its
-## expansion share, its owners' required return and at an agency its research shares, a wind-down
-## taking every module off auto and cancelling every buildout; the [member interest_cover]; and its
-## operations' run policy, from its posture.
+## make or use, the lever holding more where its price stands under what its laid-up plant's return
+## costs, against the price's return ([constant SPECULATION_TIME]); the facility's posture, from its
+## player's directive for it, which sets its expansion share, its owners' required return and at an
+## agency its research shares, a wind-down taking every module off auto and cancelling every
+## buildout; the [member interest_cover]; and its operations' run policy, from its posture.
 ##
 ## To implement a custom facility AI, extend this class and add
 ## [code]const OVERRIDE_AI := true[/code].[br][br]
@@ -186,6 +187,11 @@ enum OperationStrategies {
 const SWING_HORIZONS := 1.0
 ## How long a port's reckoning of its prices' swings remembers them.
 const SWING_MEMORY := IVUnits.YEAR
+## How long a resource's speculative stock, held against its price's return to what its laid-up
+## plant's return costs (PRODUCTION_MODEL.md, "Plan: a holder keeps a stock against a glut's end"),
+## takes to follow its target. A month: slow against the interval, so that the lever it moves
+## answers its price over weeks, never the interval's.
+const SPECULATION_TIME := 30.0 * IVUnits.DAY
 
 ## Short alias for the per-resource strategy enum, used by the authoring helpers.
 const _RS := FacilityResourceStrategies
@@ -201,6 +207,7 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 	&"operation_strategies",
 	&"_price_swings",
 	&"_last_prices",
+	&"_speculative_horizons",
 ]
 
 
@@ -237,8 +244,9 @@ static var facility_strategy_defs: Array[Dictionary] = [
 ## read by [method _apply_strategy_knobs]: [code]level_lever[/code] (stock held beyond
 ## the critical level, in time horizons of use; see
 ## [method FacilityProxy.set_inventory_level_lever]), [code]prohibit_production[/code],
-## [code]prohibit_consumption[/code]. Empty entries take all defaults (nothing beyond the
-## critical level, no flags).
+## [code]prohibit_consumption[/code], and [code]speculates[/code], false where the resource keeps no
+## speculative stock ([constant SPECULATION_TIME]). Empty entries take all defaults (nothing beyond
+## the critical level, no flags, a speculative stock).
 static var facility_resource_strategy_defs: Array[Dictionary] = [
 	{&"level_lever": 0.25}, # NEUTRAL
 	{}, # PRIMARY_PRODUCT
@@ -252,7 +260,7 @@ static var facility_resource_strategy_defs: Array[Dictionary] = [
 	{}, # CLOSED_LOOP_INTERMEDIATE
 	{&"level_lever": 2.0}, # STRATEGIC_RESERVE
 	{}, # SPECULATIVE_POSITION
-	{&"prohibit_production": true}, # PHASE_OUT
+	{&"prohibit_production": true, &"speculates": false}, # PHASE_OUT
 ]
 
 ## Per-operation strategy definitions; index = [enum OperationStrategies] value.
@@ -299,6 +307,8 @@ static var cash_reserve_span := 30.0 * IVUnits.DAY
 static var _table_n_rows := IVTableData.table_n_rows
 static var _tradable_resources: PackedInt32Array
 static var _research_resources: PackedInt32Array # research in resources.tsv
+static var _resource_storage_classes: PackedInt32Array # -1 for none
+static var _resource_decays: PackedFloat64Array # its storage class's, a share a second
 
 var proxy: FacilityProxy
 
@@ -321,6 +331,7 @@ var operation_strategies: PackedInt32Array
 
 var _price_swings: PackedFloat64Array # each local price's move an interval, in e-folds, averaged
 var _last_prices: PackedFloat64Array # each local price at the last interval
+var _speculative_horizons: PackedFloat64Array # time horizons of use held against a price's return
 
 # *****************************************************************************
 
@@ -337,14 +348,23 @@ func _init() -> void:
 	operation_strategies.resize(n_operations)
 	_price_swings.resize(n_resources)
 	_last_prices.resize(n_resources)
+	_speculative_horizons.resize(n_resources)
 	if !_tradable_resources:
 		var trade_classes: Array[int] = IVTableData.db_tables[&"resources"][&"trade_class"]
 		var researches: Array[bool] = IVTableData.db_tables[&"resources"][&"research"]
+		var storage_classes: Array[int] = IVTableData.db_tables[&"resources"][&"storage_class"]
+		var class_decays: Array[float] = IVTableData.db_tables[&"storage_classes"][&"decay"]
+		_resource_storage_classes.resize(n_resources)
+		_resource_decays.resize(n_resources)
 		for resource_type in n_resources:
 			if trade_classes[resource_type] != -1:
 				_tradable_resources.append(resource_type)
 			if researches[resource_type]:
 				_research_resources.append(resource_type)
+			var storage_class := storage_classes[resource_type]
+			_resource_storage_classes[resource_type] = storage_class
+			if storage_class != -1:
+				_resource_decays[resource_type] = class_decays[storage_class]
 
 
 func _clear_for_destruction() -> void:
@@ -370,6 +390,7 @@ func ai_init() -> void:
 ## from reaches it within an interval; a strategy's signal fires only on its change.
 func process_ai_interval(delta: float) -> void:
 	_update_price_swings(delta)
+	_update_speculative_horizons(delta)
 	_author_strategies()
 
 
@@ -495,8 +516,9 @@ func _reconcile_resource_strategy(resource_type: int, capability: int) -> int:
 
 
 ## Translates the resource's strategy def into server knobs: the level lever, a port's holding more
-## against its prices' swings except where [member BaseAI.held_at_seeds], and the PROHIBIT inventory
-## flag bits (flags written only on change; preserves any other FROM_PROXY bits).
+## against its prices' swings and any holder's speculative stock except where
+## [member BaseAI.held_at_seeds], and the PROHIBIT inventory flag bits (flags written only on
+## change; preserves any other FROM_PROXY bits).
 func _apply_strategy_knobs(resource_type: int, strategy: int) -> void:
 	const PROHIBIT_CONSUMPTION := FacilityProxy.InventoryFlags.PROHIBIT_CONSUMPTION
 	const PROHIBIT_PRODUCTION := FacilityProxy.InventoryFlags.PROHIBIT_PRODUCTION
@@ -505,8 +527,11 @@ func _apply_strategy_knobs(resource_type: int, strategy: int) -> void:
 	var def := facility_resource_strategy_defs[strategy]
 
 	var lever: float = def.get(&"level_lever", 0.0)
-	if !held_at_seeds and _is_port_resource(resource_type):
-		lever += SWING_HORIZONS * _price_swings[resource_type]
+	if !held_at_seeds:
+		if _is_port_resource(resource_type):
+			lever += SWING_HORIZONS * _price_swings[resource_type]
+		if def.get(&"speculates", true):
+			lever += _speculative_horizons[resource_type]
 	proxy.set_inventory_level_lever(resource_type, lever)
 
 	var current := proxy.get_inventory_flags(resource_type) & FROM_PROXY_MASK
@@ -676,6 +701,42 @@ func _update_price_swings(delta: float) -> void:
 			continue
 		var swing := _price_swings[resource_type]
 		_price_swings[resource_type] = swing + (move - swing) * weight
+
+
+## Moves each tradable resource's speculative stock over [param delta] toward its target
+## ([constant SPECULATION_TIME]). None where [member BaseAI.held_at_seeds]: what it reads is what
+## the market brings.
+func _update_speculative_horizons(delta: float) -> void:
+	if held_at_seeds:
+		return
+	var weight := 1.0 - exp(-delta / SPECULATION_TIME)
+	var owners_return := proxy.required_return / IVUnits.YEAR
+	for resource_type in _tradable_resources:
+		var target := _get_speculative_target(resource_type, owners_return)
+		var horizons := _speculative_horizons[resource_type]
+		_speculative_horizons[resource_type] = horizons + (target - horizons) * weight
+
+
+## Returns the time horizons of its use the facility would hold of [param resource_type] against its
+## price's return to what its laid-up plant's return costs: as long as a unit bought now could wait
+## for that price and still pay its keep at [param owners_return], a share a second. None where its
+## price stands at that cost or past it, or none of its plant could come back.
+func _get_speculative_target(resource_type: int, owners_return: float) -> float:
+	var horizon := proxy.time_horizon
+	var return_cost := proxy.get_inventory_return_cost(resource_type)
+	var price := proxy.get_inventory_local_price(resource_type)
+	if !(horizon > 0.0) or !(price > 0.0) or !(return_cost > price):
+		return 0.0
+	var keep := _resource_decays[resource_type] + owners_return
+	var storage_class := _resource_storage_classes[resource_type]
+	if storage_class != -1:
+		var storage_rent := proxy.get_inventory_storage_rent(storage_class)
+		if storage_rent > 0.0:
+			keep += storage_rent / price
+	var most := TraderBaseAI.CONTRACT_HORIZONS
+	if !(keep > 0.0):
+		return most
+	return minf(log(return_cost / price) / keep / horizon, most)
 
 
 ## Sets [member operation_strategies] for [param operation_type], emitting
