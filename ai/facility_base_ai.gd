@@ -271,24 +271,25 @@ static var facility_resource_strategy_defs: Array[Dictionary] = [
 ]
 
 ## Per-operation strategy definitions; index = [enum OperationStrategies] value.
-## Keys are operation-side gate switches read by [method _apply_operation_knobs]:
-## [code]shortage_priority[/code], [code]strategic_floor[/code], and
-## [code]clearance_limited[/code]. Empty entries take no gate (AUTO). Several entries
-## are deliberately AUTO-equivalent for now; the universal margin floor (per-op target
-## margin, default 0.0) handles profitability gating, and the server sets each run rate.
+## The one key, [code]clearance_limited[/code], is the gate switch read by
+## [method _apply_operation_knobs]. Empty entries take no gate (AUTO). Every other entry
+## is AUTO-equivalent for now: the universal margin floor (per-op target margin, default
+## 0.0) handles profitability gating, and the server sets each run rate. A strategy that
+## runs at a loss, or idles, would set the margin floor below zero, or past what the
+## operation earns ([method FacilityProxy.set_operations_target_margin]).
 static var operation_strategy_defs: Array[Dictionary] = [
 	{}, # AUTO — full target, server reactive gating only
 	{}, # PROFIT_MAXIMIZE (margin floor is now the universal base mode)
 	{}, # VOLUME_MAXIMIZE — run full regardless of margin
 	{}, # BASELOAD — steady rate (tuning TBD)
 	{}, # PEAKER — idle until spike (tuning TBD)
-	{&"availability": 0.0}, # MOTHBALL — idle, capacity preserved
+	{}, # MOTHBALL — idle, capacity preserved
 	{}, # DECOMMISSION — capacity winds down by the facility's posture; run as AUTO here
 	{}, # DEMAND_FOLLOWING — no rule: local prices hold every run to use
-	{&"shortage_priority": true}, # SHORTAGE_RELIEF
+	{}, # SHORTAGE_RELIEF
 	{}, # LEARNING — run regardless to accumulate experience
 	{}, # HARVEST — run for max output
-	{&"strategic_floor": true}, # STRATEGIC_HOLD
+	{}, # STRATEGIC_HOLD
 	{&"clearance_limited": true}, # CLEARANCE_LIMITED
 ]
 
@@ -895,17 +896,11 @@ func _reconcile_operation_strategy() -> int:
 ## written only on change; preserves any other FROM_PROXY bits). The server sets the run
 ## rate itself.
 func _apply_operation_knobs(operation_type: int, strategy: int) -> void:
-	const SHORTAGE_PRIORITY := FacilityProxy.OperationsFlags.SHORTAGE_PRIORITY
-	const STRATEGIC_FLOOR := FacilityProxy.OperationsFlags.STRATEGIC_FLOOR
 	const CLEARANCE_LIMITED := FacilityProxy.OperationsFlags.CLEARANCE_LIMITED
 	const FROM_PROXY_MASK := FacilityProxy.OperationsFlags.FROM_PROXY_MASK
 	var def := operation_strategy_defs[strategy]
 	var current := proxy.get_operations_flags(operation_type) & FROM_PROXY_MASK
-	var desired := current & ~(SHORTAGE_PRIORITY | STRATEGIC_FLOOR | CLEARANCE_LIMITED)
-	if def.get(&"shortage_priority", false):
-		desired |= SHORTAGE_PRIORITY
-	if def.get(&"strategic_floor", false):
-		desired |= STRATEGIC_FLOOR
+	var desired := current & ~CLEARANCE_LIMITED
 	if def.get(&"clearance_limited", false):
 		desired |= CLEARANCE_LIMITED
 	if desired != current:

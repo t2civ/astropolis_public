@@ -39,15 +39,7 @@ enum FacilityFlags {
 	## Mask of all server-published signal bits.
 	FROM_SERVER_MASK = (1 << 32) - 1,
 
-	## Crisis posture: operations continue regardless of profitability.
-	MODE_EMERGENCY = 1 << 32,
-	## Shut down: no operations run; capacity is preserved for later restart (distinct from the
-	## capacity a facility lays up, its mothballed units, which it keeps without maintenance).
-	MODE_SHUTDOWN = 1 << 33,
-	## Inventory drawdown: no stock may rise, so each operation runs only as far as the
-	## facility itself uses what it makes (distinct from a teardown, which takes modules down).
-	MODE_DRAWDOWN = 1 << 34,
-	## Mask of all AI-command bits.
+	## Mask of all AI-command bits; none is defined yet at a facility's level.
 	FROM_PROXY_MASK = ~((1 << 32) - 1),
 }
 
@@ -103,12 +95,6 @@ enum OperationsFlags {
 	## Mask of all server-published signal bits.
 	FROM_SERVER_MASK = (1 << 32) - 1,
 
-	## When any of the op's outputs is below its critical level, suspend profit-gating so the
-	## op can ramp up.
-	SHORTAGE_PRIORITY = 1 << 33,
-	## Hold the operation at a minimum baseline rate even when other
-	## automations would idle it.
-	STRATEGIC_FLOOR = 1 << 34,
 	## Never make an output past its room for the sake of another: the operation runs only as
 	## far as the room of every output that can't be vented allows, rather than making each
 	## while it runs for the others.
@@ -1123,7 +1109,8 @@ func release_expansion_share() -> void:
 
 
 ## Sets the target margin floor for operation [param type] (run while gross margin
-## >= value). Proxy-authoritative: this change flows proxy -> server. No-op on an
+## >= value). Below zero the owner runs it at a loss down to that margin, as in a crisis or to
+## keep a strategic industry running; past what it can earn, it idles. Proxy-authoritative: this change flows proxy -> server. No-op on an
 ## out-of-range index or NAN.
 @abstract func set_operations_target_margin(type: int, value: float) -> void
 
