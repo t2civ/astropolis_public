@@ -823,7 +823,7 @@ func get_inventory_tariff(resource_type: int) -> float:
 ## operation short of electricity draws less of its other inputs too, and only the
 ## electricity counts. Residents, buildout and maintenance count what they went without, but
 ## not a backlog carried from earlier intervals, such as deferred maintenance (see
-## PRODUCTION_MODEL.md, "What the facility publishes").
+## PRODUCTION_MODEL.md, "What a facility's actors read").
 @abstract func get_inventory_unmet_rate(resource_type: int) -> float
 
 
@@ -862,7 +862,7 @@ func get_inventory_tariff(resource_type: int) -> float:
 ## it here to clear its margin floor, as of the last interval: its merit-order price. Where
 ## nothing here made it, the price at which the cheapest unit would start. Only operations whose
 ## margin floors set their runs count (see
-## PRODUCTION_MODEL.md, "What the facility publishes"). 0.0 when that unit clears its floor
+## PRODUCTION_MODEL.md, "What a facility's actors read"). 0.0 when that unit clears its floor
 ## giving it away; INF when no such operation here produces it at known prices.
 @abstract func get_inventory_marginal_cost(resource_type: int) -> float
 
@@ -875,7 +875,7 @@ func get_inventory_tariff(resource_type: int) -> float:
 ## Returns what a unit of [param resource_type] must fetch, in [method MarketProxy.get_price]
 ## units, for a new unit of the cheapest route the facility would build for it to pay, at the
 ## prices its capital weighs, as of the last interval: where a shortage, or a need left unmet,
-## should grow its makers (see PRODUCTION_MODEL.md, "What the facility publishes"). It holds no
+## should grow its makers (see PRODUCTION_MODEL.md, "What a facility's actors read"). It holds no
 ## margin floor. NAN where no route here would be built for it.
 @abstract func get_inventory_long_run_marginal_cost(resource_type: int) -> float
 
@@ -961,6 +961,19 @@ func get_inventory_tariff(resource_type: int) -> float:
 
 ## Returns the per-resource return supplies array. Return is proxy array reference; read only!
 @abstract func get_inventory_return_supplies() -> PackedFloat64Array
+
+
+## Returns the most of [param resource_type] the facility's plant in service makes a second at full
+## run, its inputs supplied: what its running operations would make at their capacities, beside
+## what its laid-up plant could make (see [method get_inventory_return_supply]). Set once each
+## interval's commit is done; 0.0 until the facility's first. Its locus's survey sums it with its
+## neighbours' (see [method LocusProxy.get_survey_production_capacity]).
+@abstract func get_inventory_production_capacity(resource_type: int) -> float
+
+
+## Returns the per-resource production capacities array. Return is proxy array reference; read
+## only!
+@abstract func get_inventory_production_capacities() -> PackedFloat64Array
 
 
 ## Returns what a unit of [param resource_type] is worth to the facility where its price stands at

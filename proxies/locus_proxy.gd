@@ -116,6 +116,32 @@ func get_market() -> MarketProxy:
 @abstract func calculate_capacity_factor(operation_type: int) -> float
 
 
+# The survey: what its market's facilities hold, use and could make, as a statistics office
+# publishes it, monthly and in aggregate (PRODUCTION_MODEL.md, "The survey"). Any actor reads it.
+
+## Returns the game time its last survey was taken, -INF before its first. A survey is taken once a
+## month, on a day of the locus's own, and holds until the next.
+@abstract func get_survey_time() -> float
+
+
+## Returns the stock of [param resource_type] its facilities held when its last survey was taken.
+## NAN where the survey withheld it, as it withholds every figure of a resource fewer than three of
+## its facilities hold, use or could make, and before its first survey.
+@abstract func get_survey_stock(resource_type: int) -> float
+
+
+## Returns its facilities' use of [param resource_type] when its last survey was taken, each
+## facility's averaged over its time horizon, a second; withheld as [method get_survey_stock] is.
+@abstract func get_survey_use(resource_type: int) -> float
+
+
+## Returns the most of [param resource_type] its facilities' plant in service could make a second at
+## full run when its last survey was taken, their inputs supplied; withheld as
+## [method get_survey_stock] is. Short of [method get_survey_use], its market can't meet its use
+## without plant laid up or trade.
+@abstract func get_survey_production_capacity(resource_type: int) -> float
+
+
 # Strata. The composition layers live on the server.
 
 ## Returns true if this locus has any stratum composition layers.
