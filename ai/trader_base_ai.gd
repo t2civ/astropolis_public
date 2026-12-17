@@ -231,8 +231,9 @@ var _asks: Dictionary[PackedInt32Array, PackedFloat64Array] = {}
 var _bids: Dictionary[PackedInt32Array, PackedFloat64Array] = {}
 
 ## The searches for a buyer for what this trader would sell, keyed like [member _asks]: when its
-## want opened or the market last answered it, the time it gives itself to find one, the price it
-## started from, and what its order left resting as it last quoted (see [method _plan_resource]).
+## want opened or the market last answered it, moved on by the time its want has since stood
+## closed, the time it gives itself to find one, the price it started from, what its order left
+## resting as it last quoted, and the price it last quoted at (see [method _plan_resource]).
 var _ask_searches: Dictionary[PackedInt32Array, PackedFloat64Array] = {}
 
 ## The searches for a seller of what this trader would buy, as [member _ask_searches].
@@ -347,7 +348,7 @@ func ai_init() -> void:
 ## (see [method _plan_resource]); cuts the lots it would keep standing to what its facility's credit
 ## allows (see [method _bound_commitments]); then places the quotes and cancels any order resting
 ## outside them.
-func process_ai_interval(_delta: float) -> void:
+func process_ai_interval(delta: float) -> void:
 	const TRADABLE := FacilityProxy.InventoryFlags.TRADABLE
 	var market := proxy.market
 	if !market or !_facility:
@@ -372,7 +373,7 @@ func process_ai_interval(_delta: float) -> void:
 			continue
 		var def := resource_strategy_defs[resource_strategies[resource_type]]
 		_plan_resource(resource_type, market, def,
-				standing_quarters if is_market_resource(flags) else 0)
+				standing_quarters if is_market_resource(flags) else 0, delta)
 	_bound_commitments(posture_def)
 	_place_quotes()
 
@@ -388,16 +389,18 @@ func process_ai_interval(_delta: float) -> void:
 ## price, and otherwise opens where others trade and concedes toward its facility's price as long as
 ## the market leaves its want unanswered, never past that price read within its band as far as its
 ## market reaches ([method FacilityProxy.get_inventory_market_worth]; TRADE_MODEL.md, "The
-## facility trader", the price), reading
-## others' quotes at its own scale, past orders under [constant MarketProxy.SLIVER_SHARE] of its
-## lot, what its facility moves of the resource in an [constant INTERVAL] but no less than an
-## amount that matters ([method TraderProxy.get_lot]). A two-sided posture,
+## facility trader", the price). A search holds where it stood while its want stands closed, its
+## clock stopped for the [param elapsed] since the last interval, and one opening on a later quarter
+## starts where the sooner quarter's last quoted. It reads others' quotes at its own scale, past
+## orders under [constant MarketProxy.SLIVER_SHARE] of its lot, what its facility moves of the
+## resource in an [constant INTERVAL] but no less than an amount that matters
+## ([method TraderProxy.get_lot]). A two-sided posture,
 ## [param standing_quarters] more than none, places no order smaller than a lot and keeps a lot
 ## standing on the side its gap doesn't ask for in each quarter out to that many ahead, where the
 ## def trades that side (TRADE_MODEL.md, "Ports, as built"); any other quotes its gaps from the
 ## amount that matters up.
 func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
-		standing_quarters: int) -> void:
+		standing_quarters: int, elapsed: float) -> void:
 	var standing := standing_quarters > 0
 	var buys: bool = def.get(&"buy", false)
 	var sells: bool = def.get(&"sell", false)
@@ -477,6 +480,12 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	var quarter_price := reference_price # the market price, or a later quarter's own
 	var sooner_ask := NAN # the lowest ask of another trader's in this quarter or a sooner one
 	var sooner_bid := NAN # the highest bid, as sooner_ask
+	# Where this trader's own search on each side last quoted in the nearest sooner quarter that has
+	# one: opened at the market's price, a later quarter's search started over below where its last
+	# one stood unanswered (TRADE_MODEL.md, "Where it stands", the traders read against common
+	# sense).
+	var sooner_bid_search := NAN
+	var sooner_ask_search := NAN
 	var reach := end
 	if standing:
 		reach = maxf(end, Utils.get_time_at_ordinal_quarter(current_quarter + standing_quarters))
@@ -673,7 +682,10 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		var time_span := maxf(opens_in + horizon, INTERVAL)
 		var bid_price := 0.0 # none, where it bids nothing
 		var ask_price := 0.0
-		if bid:
+		var buying := bid > 0.0
+		var selling := ask > 0.0
+		if buying:
+			var opens := !_bid_searches.has(key)
 			var search := _get_search(_bid_searches, key, now, time_span, lot, _bids)
 			var reservation := bid_reservation
 			var ceiling := bid_ceiling
@@ -681,9 +693,12 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			if position_quantity < 0.0 and quarter_price > 0.0:
 				reservation = maxf(reservation, quarter_price)
 				ceiling = maxf(ceiling, quarter_price)
+			if opens and sooner_bid_search > search[2] and ceiling > search[2]:
+				_age_search(search, minf(sooner_bid_search, ceiling), ceiling, now)
 			var limit := ceiling
 			if ceiling > search[2]:
 				limit = _concede(search[2], ceiling, (now - search[0]) / search[1])
+			search[4] = limit
 			# What is offered within what its facility would pay it takes at the offer's price, and
 			# wants there what its facility's curve wants there. Quoted above an offer, at where its
 			# search had conceded to, it wanted what the curve wanted at that price, which fell under a
@@ -696,8 +711,11 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			bid = maxf(_get_wanted(flows, curve_prices, bid_price * landed, foreseen, step,
 					must, laid_up_given, return_cost, buys, sells) - netted, 0.0)
 		else:
-			_bid_searches.erase(key)
-		if ask:
+			_hold_search(_bid_searches, key, elapsed, lot, _bids, selling)
+		if _bid_searches.has(key):
+			sooner_bid_search = _bid_searches[key][4]
+		if selling:
+			var opens := !_ask_searches.has(key)
 			var search := _get_search(_ask_searches, key, now, time_span, lot, _asks)
 			var reservation := ask_reservation
 			var floor_price := ask_floor
@@ -705,16 +723,21 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			if position_quantity > 0.0 and quarter_price > 0.0:
 				reservation = minf(reservation, quarter_price)
 				floor_price = minf(floor_price, quarter_price)
+			if opens and sooner_ask_search < search[2] and floor_price < search[2]:
+				_age_search(search, maxf(sooner_ask_search, floor_price), floor_price, now)
 			var limit := floor_price
 			if floor_price < search[2]:
 				limit = _concede(search[2], floor_price, (now - search[0]) / search[1])
+			search[4] = limit
 			if others_bid > 0.0 and others_bid >= reservation:
 				limit = others_bid # taken at its price, as a bid takes what is offered
 			ask_price = limit
 			ask = maxf(netted - _get_wanted(flows, curve_prices, ask_price - leg, foreseen,
 					step, must, laid_up_given, return_cost, buys, sells), 0.0)
 		else:
-			_ask_searches.erase(key)
+			_hold_search(_ask_searches, key, elapsed, lot, _asks, buying)
+		if _ask_searches.has(key):
+			sooner_ask_search = _ask_searches[key][4]
 		# Quoted off the reference alone, a market whose traders' gaps had closed held its last
 		# trade's price while every facility's own moved away from it. A port's lot stands where its
 		# own plan would trade that lot, read off its facility's curve: stood between the market's
@@ -975,26 +998,58 @@ func _get_others_bid(market: MarketProxy, key: PackedInt32Array, depth: float) -
 
 
 # The search for a quote on [param key] in [param searches], opened at [param now] with
-# [param time_span] to run where none is open, or anew where the market answered the last quote:
-# filled a lot or more of it, or all of it, so that no order of it rests in [param orders]
-# ([member _bids] or [member _asks]). Its start price is the caller's to set, 0.0 in a search just
-# opened.
+# [param time_span] to run where none is open, or anew where the market answered the last quote
+# (see [method _is_answered]; [param orders] is [member _bids] or [member _asks]). Its start price
+# is the caller's to set, 0.0 in a search just opened, and so is the price it quotes at.
 func _get_search(searches: Dictionary[PackedInt32Array, PackedFloat64Array],
 		key: PackedInt32Array, now: float, time_span: float, lot: float,
 		orders: Dictionary[PackedInt32Array, PackedFloat64Array]) -> PackedFloat64Array:
-	if searches.has(key):
-		var open_search := searches[key]
-		# What the market filled of the order the quote left resting: read off the position, it was
-		# netted of what settlement delivered, and a buyer topping up what was delivered each week
-		# was never answered while its search conceded on past the offers that filled it
-		# (TRADE_MODEL.md, "Where it stands", a bid under an ask within its reservation, traced).
-		var resting := orders[key][0] if orders.has(key) else 0.0
-		var filled := open_search[3] - resting
-		if !(filled > 0.0 and (filled >= lot or !(resting > 0.0))):
-			return open_search
-	var search := PackedFloat64Array([now, time_span, 0.0, 0.0])
+	if searches.has(key) and !_is_answered(searches[key], key, lot, orders):
+		return searches[key]
+	var search := PackedFloat64Array([now, time_span, 0.0, 0.0, 0.0])
 	searches[key] = search
 	return search
+
+
+# Holds the search on [param key] in [param searches] where its want stands closed, its clock
+# stopped for the [param elapsed] since the last interval so that it resumes where it stood; ends
+# it where the market answered its quote, as [method _get_search] reads it, or where [param ends],
+# the trader's gap there turned to the other side. Ended there, a search started over at the
+# market's price each time its want lapsed (TRADE_MODEL.md, "Where it stands", the traders read
+# against common sense).
+func _hold_search(searches: Dictionary[PackedInt32Array, PackedFloat64Array],
+		key: PackedInt32Array, elapsed: float, lot: float,
+		orders: Dictionary[PackedInt32Array, PackedFloat64Array], ends: bool) -> void:
+	if !searches.has(key):
+		return
+	var search := searches[key]
+	if ends or _is_answered(search, key, lot, orders):
+		searches.erase(key)
+		return
+	search[0] += elapsed # in-place write-back
+
+
+# True where the market answered the quote [param search] left resting on [param key] since it
+# last quoted: filled a lot or more of it, or all of it, so that no order of it rests in
+# [param orders].
+func _is_answered(search: PackedFloat64Array, key: PackedInt32Array, lot: float,
+		orders: Dictionary[PackedInt32Array, PackedFloat64Array]) -> bool:
+	# What the market filled of the order the quote left resting: read off the position, it was
+	# netted of what settlement delivered, and a buyer topping up what was delivered each week was
+	# never answered while its search conceded on past the offers that filled it (TRADE_MODEL.md,
+	# "Where it stands", a bid under an ask within its reservation, traced).
+	var resting := orders[key][0] if orders.has(key) else 0.0
+	var filled := search[3] - resting
+	return filled > 0.0 and (filled >= lot or !(resting > 0.0))
+
+
+# Sets [param search]'s clock back as far as conceding from its start price to [param price], on
+# its way toward [param reservation], takes it, so that it concedes on from there.
+static func _age_search(search: PackedFloat64Array, price: float, reservation: float,
+		now: float) -> void:
+	var share := log(price / search[2]) / log(reservation / search[2])
+	if share > 0.0:
+		search[0] = now - minf(share, 1.0) * search[1]
 
 
 # Marks in each open search on [param key] what its quote left resting, from which
