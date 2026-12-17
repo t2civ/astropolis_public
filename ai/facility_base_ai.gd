@@ -15,12 +15,12 @@ extends BaseAI
 ## trader's posture, a port's trader its merchant and any other its facility's support; a strategy
 ## for each tradable resource, from what the facility can make and use, its own shortage and its
 ## player's directives, which sets the resource's stock lever and what of it the facility may not
-## make or use, the lever holding more against the end of a glut its stock has shown it, as far as
-## its price's return to what its laid-up plant's return costs pays the keep
-## ([constant SPECULATION_TIME]); the facility's posture, from its
-## player's directive for it, which sets its expansion share, its owners' required return and at an
-## agency its research shares, a wind-down taking every module off auto and cancelling every
-## buildout; the [member interest_cover]; and its operations' run policy, from its posture.
+## make or use, the lever holding more against the end of a glut its market's report shows, where
+## its market's plant in service can't meet its use, as far as its price's return to what its
+## laid-up plant's return costs pays the keep ([constant SPECULATION_TIME]); the facility's posture,
+## from its player's directive for it, which sets its expansion share, its owners' required return
+## and at an agency its research shares, a wind-down taking every module off auto and cancelling
+## every buildout; the [member interest_cover]; and its operations' run policy, from its posture.
 ##
 ## To implement a custom facility AI, extend this class and add
 ## [code]const OVERRIDE_AI := true[/code].[br][br]
@@ -188,10 +188,10 @@ enum OperationStrategies {
 const SWING_HORIZONS := 1.0
 ## How long a port's reckoning of its prices' swings remembers them.
 const SWING_MEMORY := IVUnits.YEAR
-## How long a resource's speculative stock, held against the end of a glut its stock has shown the
-## facility (PRODUCTION_MODEL.md, "Plan: a holder keeps a stock against a glut it has seen"), takes
-## to follow its target, and how long the stock's fall that reckons the end is averaged over. A
-## month: slow against the interval, so that the lever it moves answers its price and its stock over
+## How long a resource's speculative stock, held against the end of a glut its market's report shows
+## (PRODUCTION_MODEL.md, "Open questions", what holding stock earns), takes to follow its target,
+## and how long the market's stock's fall that reckons the end is averaged over. A month: slow
+## against the interval, so that the lever it moves answers its price and its market's stock over
 ## weeks, never the interval's.
 const SPECULATION_TIME := 30.0 * IVUnits.DAY
 
@@ -211,8 +211,8 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 	&"_last_prices",
 	&"_speculative_horizons",
 	&"_glut_ends",
-	&"_stock_falls",
-	&"_last_stocks",
+	&"_market_falls",
+	&"_last_market_stocks",
 ]
 
 
@@ -308,10 +308,10 @@ static var interest_cover := 3.0
 ## [member FacilityProxy.cash_reserve]). Thirty days, from recall of the month or so of outgoings a
 ## firm holds in cash; an AI that runs leaner keeps less.
 static var cash_reserve_span := 30.0 * IVUnits.DAY
-## How far past its usual level, in time horizons of its use, a resource's stock must stand while it
-## falls for the facility to read a glut in its market, whose end it holds a speculative stock
-## against ([constant SPECULATION_TIME]). One, a month or so of its use past a usual cover of about a
-## week; an AI that reads its market from its own warehouse less readily sets more.
+## How far past its users' desired levels, in time horizons of their use, a market's stock of a
+## resource must stand while it falls for the facility to read a glut in it, whose end it holds a
+## speculative stock against ([constant SPECULATION_TIME]). One, a month or so of their use past
+## their usual cover; an AI that reads a glut less readily sets more.
 static var glut_horizons := 1.0
 
 static var _table_n_rows := IVTableData.table_n_rows
@@ -343,8 +343,8 @@ var _price_swings: PackedFloat64Array # each local price's move an interval, in 
 var _last_prices: PackedFloat64Array # each local price at the last interval
 var _speculative_horizons: PackedFloat64Array # time horizons of use held against a glut's end
 var _glut_ends: PackedFloat64Array # time to a glut's reckoned end; NAN none seen, INF none foreseen
-var _stock_falls: PackedFloat64Array # each stock's fall a second while it gives stock up, averaged
-var _last_stocks: PackedFloat64Array # each stock at the last interval, NAN before the first
+var _market_falls: PackedFloat64Array # its market's stock's fall a second while in glut, averaged
+var _last_market_stocks: PackedFloat64Array # its market's stock at the last interval; NAN: none
 
 # *****************************************************************************
 
@@ -364,9 +364,9 @@ func _init() -> void:
 	_speculative_horizons.resize(n_resources)
 	_glut_ends.resize(n_resources)
 	_glut_ends.fill(NAN)
-	_stock_falls.resize(n_resources)
-	_last_stocks.resize(n_resources)
-	_last_stocks.fill(NAN)
+	_market_falls.resize(n_resources)
+	_last_market_stocks.resize(n_resources)
+	_last_market_stocks.fill(NAN)
 	if !_tradable_resources:
 		var trade_classes: Array[int] = IVTableData.db_tables[&"resources"][&"trade_class"]
 		var researches: Array[bool] = IVTableData.db_tables[&"resources"][&"research"]
@@ -730,7 +730,7 @@ func _update_price_swings(delta: float) -> void:
 
 
 ## Moves each tradable resource's speculative stock over [param delta] toward its target
-## ([constant SPECULATION_TIME]): where its stock has shown a glut, its reach less the time from the
+## ([constant SPECULATION_TIME]): where its market shows a glut, its reach less the time from the
 ## glut's reckoned end, either side of it ([method _read_glut], [method _get_speculative_reach]); a
 ## glut past its end by its reach is let go. None where [member BaseAI.held_at_seeds]: what it reads
 ## is what the market brings.
@@ -754,31 +754,35 @@ func _update_speculative_horizons(delta: float) -> void:
 		_speculative_horizons[resource_type] = horizons + (target - horizons) * weight
 
 
-## Returns the time from now to the end of the glut [param resource_type]'s stock has shown, counted
-## down over [param delta]: NAN where it has shown none, INF where its end isn't foreseen. A glut is
-## seen where the stock stands past its usual level by [member glut_horizons] of its use while it
-## falls, and its end reckoned as the time the stock takes to reach its critical level at its fall,
-## averaged by [param weight]; both are read only while the stock stands past its desired level, so
-## that the facility's own buying never enters them.
+## Returns the time from now to the end of the glut of [param resource_type] the facility's market
+## report shows, its locus's sums (PRODUCTION_MODEL.md, "What the facility publishes"), counted down
+## over [param delta]: NAN where it shows none, INF where its end isn't foreseen. A glut is seen
+## where the market's stock stands past its users' desired levels by [member glut_horizons] of their
+## use while it falls, and its end reckoned as the time the stock takes to reach their critical
+## levels at its fall, averaged by [param weight]; both are read only while the stock stands past
+## their desired levels. What its holders trade among themselves moves nothing in or out of the
+## stock.
 func _read_glut(resource_type: int, delta: float, weight: float) -> float:
-	var stock := proxy.get_inventory_stock(resource_type)
-	var last := _last_stocks[resource_type]
-	_last_stocks[resource_type] = stock
+	var locus := proxy.locus
+	var stock := locus.get_operations_stock(resource_type) if locus else NAN
+	var last := _last_market_stocks[resource_type]
+	_last_market_stocks[resource_type] = stock
 	var glut_end := _glut_ends[resource_type] - delta
-	var use := proxy.get_inventory_use(resource_type)
-	var horizon := proxy.time_horizon
-	if is_nan(last) or !(use > 0.0) or !(horizon > 0.0) \
-			or !(stock > proxy.get_inventory_desired_level(resource_type)):
+	if is_nan(stock):
 		_glut_ends[resource_type] = glut_end
 		return glut_end
-	var fall := _stock_falls[resource_type]
+	var use := locus.get_operations_use(resource_type)
+	var horizon := proxy.time_horizon
+	var desired := locus.get_operations_desired_level(resource_type)
+	if is_nan(last) or !(use > 0.0) or !(horizon > 0.0) or !(stock > desired):
+		_glut_ends[resource_type] = glut_end
+		return glut_end
+	var fall := _market_falls[resource_type]
 	fall += ((last - stock) / delta - fall) * weight
-	_stock_falls[resource_type] = fall
-	var critical := proxy.get_inventory_critical_level(resource_type)
+	_market_falls[resource_type] = fall
+	var critical := locus.get_operations_critical_level(resource_type)
 	if is_nan(glut_end):
-		var strategy := facility_resource_strategies[resource_type]
-		var usual := critical + _get_usual_lever(resource_type, strategy) * use * horizon
-		if fall > 0.0 and stock - usual > glut_horizons * use * horizon:
+		if fall > 0.0 and stock - desired > glut_horizons * use * horizon:
 			glut_end = (stock - critical) / fall
 	else:
 		glut_end = (stock - critical) / fall if fall > 0.0 else INF
@@ -789,12 +793,17 @@ func _read_glut(resource_type: int, delta: float, weight: float) -> float:
 ## Returns how far ahead, in time horizons of its use, a unit of [param resource_type] bought now
 ## could wait for its price's return to what its laid-up plant's return costs and still pay its keep
 ## at [param owners_return], a share a second. None where its price stands at that cost or past it,
-## or none of its plant could come back.
+## none of its plant could come back, or its market's plant in service could meet its use at full
+## run, so that a glut's end would need none back.
 func _get_speculative_reach(resource_type: int, owners_return: float) -> float:
 	var horizon := proxy.time_horizon
 	var return_cost := proxy.get_inventory_return_cost(resource_type)
 	var price := proxy.get_inventory_local_price(resource_type)
 	if !(horizon > 0.0) or !(price > 0.0) or !(return_cost > price):
+		return 0.0
+	var locus := proxy.locus
+	if !locus or !(locus.get_operations_production_capacity(resource_type)
+			< locus.get_operations_use(resource_type)):
 		return 0.0
 	var keep := _resource_decays[resource_type] + owners_return
 	var storage_class := _resource_storage_classes[resource_type]

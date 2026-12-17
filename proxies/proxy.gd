@@ -567,6 +567,70 @@ func get_operations_market_counts() -> PackedFloat64Array:
 	return PackedFloat64Array()
 
 
+## Returns what the facility holds of [param _resource_type] in its stores. At an aggregate, the
+## sum: a locus's is what its market's holders hold, the stock of its market report
+## (PRODUCTION_MODEL.md, "What the facility publishes").
+func get_operations_stock(_resource_type: int) -> float:
+	return 0.0
+
+
+## Returns the per-resource stocks array, or empty if this proxy has no operations.
+## Read-only reference; do not mutate.
+func get_operations_stocks() -> PackedFloat64Array:
+	return PackedFloat64Array()
+
+
+## Returns the facility's critical level of [param _resource_type], the stock its operations' and
+## its residents' existence needs until resupply can land. At an aggregate, the sum.
+func get_operations_critical_level(_resource_type: int) -> float:
+	return 0.0
+
+
+## Returns the per-resource critical levels array, or empty if this proxy has no operations.
+## Read-only reference; do not mutate.
+func get_operations_critical_levels() -> PackedFloat64Array:
+	return PackedFloat64Array()
+
+
+## Returns the facility's desired level of [param _resource_type], the stock it aims at. At an
+## aggregate, the sum.
+func get_operations_desired_level(_resource_type: int) -> float:
+	return 0.0
+
+
+## Returns the per-resource desired levels array, or empty if this proxy has no operations.
+## Read-only reference; do not mutate.
+func get_operations_desired_levels() -> PackedFloat64Array:
+	return PackedFloat64Array()
+
+
+## Returns all the facility's use of [param _resource_type] per second, averaged over its time
+## horizon, unitary or not (compare [method get_operations_internal_volume]). At an aggregate, the
+## sum.
+func get_operations_use(_resource_type: int) -> float:
+	return 0.0
+
+
+## Returns the per-resource uses array, or empty if this proxy has no operations.
+## Read-only reference; do not mutate.
+func get_operations_uses() -> PackedFloat64Array:
+	return PackedFloat64Array()
+
+
+## Returns the most the facility's plant in service makes of [param _resource_type] per second at
+## full run, its inputs supplied. At an aggregate, the sum, where against
+## [method get_operations_use] it says whether the plant in service could meet the use without
+## plant laid up.
+func get_operations_production_capacity(_resource_type: int) -> float:
+	return 0.0
+
+
+## Returns the per-resource production capacities array, or empty if this proxy has no operations.
+## Read-only reference; do not mutate.
+func get_operations_production_capacities() -> PackedFloat64Array:
+	return PackedFloat64Array()
+
+
 # Financials data (read-only). Default 0.0/empty; Facility, Player, and
 # player-specific Join proxies override. "lfq" = last four quarters.
 
