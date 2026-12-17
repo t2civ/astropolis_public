@@ -100,6 +100,16 @@ var budgets := PackedFloat64Array()
 ## none (see [member budget_shares]). Server-authoritative.
 ## Resizable container — not threadsafe! Use [method get_budget_line].
 var budget_lines: Dictionary[int, float] = {}
+## What each of its treasuries' revenue gives it to spend a year past its committed lines, its budget
+## where it has no budget target (see [method set_budget_target]), by [code]Enums.Accounts[/code],
+## as of its administrative center's last interval; empty where it has none. Server-authoritative.
+## Resizable container — not threadsafe! Use [method get_revenue_budget].
+var revenue_budgets := PackedFloat64Array()
+## A polity's: what its reverse tax asks a year at its line (see [method set_tax]), as of its
+## administrative center's last interval, before what its government treasury passes its residents
+## cuts it, every decile's payment alike, where that is less (FINANCIAL_MODEL.md, "A government's
+## taxes and transfers"). Server-authoritative.
+var reverse_tax_claim := 0.0
 ## What each of its treasuries' lenders read of it, by [enum FacilityProxy.CreditReadings], one
 ## block of them to a treasury by [code]Enums.Accounts[/code], as of its administrative center's
 ## last settlement, NAN where a treasury has no such reading, as it has no debt capacity
@@ -183,6 +193,15 @@ func get_budget(account: int) -> float:
 	if account < 0 or account >= budgets.size():
 		return NAN
 	return budgets[account]
+
+
+## Returns what the revenue of the treasury [param account], an [code]Enums.Accounts[/code], gives
+## it to spend a year past its committed lines (see [member revenue_budgets]), or NAN where the
+## player has no treasuries. proxy thread only!
+func get_revenue_budget(account: int) -> float:
+	if account < 0 or account >= revenue_budgets.size():
+		return NAN
+	return revenue_budgets[account]
 
 
 ## Returns what the lenders of the treasury [param account], an [code]Enums.Accounts[/code], read
