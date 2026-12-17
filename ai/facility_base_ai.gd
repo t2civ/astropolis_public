@@ -250,10 +250,12 @@ static var facility_strategy_defs: Array[Dictionary] = [
 ## [enum FacilityResourceStrategies] value. Keys are facility-side knob params
 ## read by [method _apply_strategy_knobs]: [code]level_lever[/code] (stock held beyond
 ## the critical level, in time horizons of use; see
-## [method FacilityProxy.set_inventory_level_lever]), [code]prohibit_production[/code],
+## [method FacilityProxy.set_inventory_level_lever]), [code]import_horizons[/code] (a reserve, in
+## time horizons of what the facility uses past what its plant makes, held where that is more than
+## the level lever; FINANCIAL_MODEL.md, "A government cut off"), [code]prohibit_production[/code],
 ## [code]prohibit_consumption[/code], and [code]speculates[/code], false where the resource keeps no
 ## speculative stock ([constant SPECULATION_TIME]). Empty entries take all defaults (nothing beyond
-## the critical level, no flags, a speculative stock).
+## the critical level, no reserve, no flags, a speculative stock).
 static var facility_resource_strategy_defs: Array[Dictionary] = [
 	{&"level_lever": 0.25}, # NEUTRAL
 	{}, # PRIMARY_PRODUCT
@@ -265,7 +267,7 @@ static var facility_resource_strategy_defs: Array[Dictionary] = [
 	{}, # ROUTINE_INPUT
 	{}, # CONSUMABLE
 	{}, # CLOSED_LOOP_INTERMEDIATE
-	{&"level_lever": 2.0}, # STRATEGIC_RESERVE
+	{&"level_lever": 0.25, &"import_horizons": 3.0}, # STRATEGIC_RESERVE
 	{}, # SPECULATIVE_POSITION
 	{&"prohibit_production": true, &"speculates": false}, # PHASE_OUT
 ]
@@ -698,6 +700,15 @@ func _reconcile_trader_strategy() -> int:
 	return TS.MERCHANT if proxy.port else TS.FACILITY_SUPPORT
 
 
+## Returns what the facility uses of [param resource_type] past what its plant in service makes at
+## full run, a share of its use: what it must bring in. Nothing where it uses none.
+func _get_import_share(resource_type: int) -> float:
+	var use := proxy.get_inventory_use(resource_type)
+	if !(use > 0.0):
+		return 0.0
+	return clampf(1.0 - proxy.get_inventory_production_capacity(resource_type) / use, 0.0, 1.0)
+
+
 ## True if the trader's posture keeps lots standing on [param resource_type] here, for which a
 ## port holds stock against its market's swings.
 func _is_port_resource(resource_type: int) -> bool:
@@ -708,11 +719,14 @@ func _is_port_resource(resource_type: int) -> bool:
 
 
 ## Returns the stock lever [param resource_type]'s [param strategy] asks past any speculative stock:
-## its def's, and a port's holding more against its prices' swings except where
-## [member BaseAI.held_at_seeds].
+## its def's, or its reserve of what the facility imports where that is more, and a port's holding
+## more against its prices' swings except where [member BaseAI.held_at_seeds].
 func _get_usual_lever(resource_type: int, strategy: int) -> float:
 	var def := facility_resource_strategy_defs[strategy]
 	var lever: float = def.get(&"level_lever", 0.0)
+	var import_horizons: float = def.get(&"import_horizons", 0.0)
+	if import_horizons > 0.0:
+		lever = maxf(lever, import_horizons * _get_import_share(resource_type))
 	if !held_at_seeds and _is_port_resource(resource_type):
 		lever += SWING_HORIZONS * _price_swings[resource_type]
 	return lever
