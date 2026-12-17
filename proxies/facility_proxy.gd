@@ -821,9 +821,10 @@ func get_inventory_tariff(resource_type: int) -> float:
 ## Returns the rate at which demand for [param resource_type] went unserved over the last
 ## interval (>= 0.0), counted only where this resource was what held its consumer back: an
 ## operation short of electricity draws less of its other inputs too, and only the
-## electricity counts. Residents, buildout and maintenance count what they went without, but
-## not a backlog carried from earlier intervals, such as deferred maintenance (see
-## PRODUCTION_MODEL.md, "What a facility's actors read").
+## electricity counts. Residents, buildout and maintenance count what they went without,
+## maintenance all it owes as it first goes owed, never again as a backlog (see
+## [method get_inventory_deferred_maintenance]; PRODUCTION_MODEL.md, "What a facility's actors
+## read").
 @abstract func get_inventory_unmet_rate(resource_type: int) -> float
 
 
@@ -843,6 +844,28 @@ func get_inventory_tariff(resource_type: int) -> float:
 ## Returns the per-resource curtailed rates array. Return is proxy array reference;
 ## read only!
 @abstract func get_inventory_curtailed_rates() -> PackedFloat64Array
+
+
+## Returns the maintenance of [param resource_type] the facility owes (>= 0.0): what its plant
+## asked and didn't get, for want of it or where buying it cost more than owing it, paid down over
+## the facility's horizon as it can be had. Owing it costs efficiency and speeds wear
+## ([method get_inventory_owing_cost_rate]).
+@abstract func get_inventory_deferred_maintenance(resource_type: int) -> float
+
+
+## Returns the per-resource deferred maintenance array. Return is proxy array reference; read only!
+@abstract func get_inventory_deferred_maintenances() -> PackedFloat64Array
+
+
+## Returns what owing [method get_inventory_deferred_maintenance] of [param resource_type] costs
+## the plant, in money a second (>= 0.0): the efficiency it loses and the wear it speeds, each worn
+## unit costing what a new one would be worth (PRODUCTION_MODEL.md, "Wear and replacement", what
+## owing costs).
+@abstract func get_inventory_owing_cost_rate(resource_type: int) -> float
+
+
+## Returns the per-resource owing cost rates array. Return is proxy array reference; read only!
+@abstract func get_inventory_owing_cost_rates() -> PackedFloat64Array
 
 
 ## Returns the most this facility's most tolerant consuming operation could pay per unit
