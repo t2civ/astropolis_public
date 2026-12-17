@@ -42,6 +42,7 @@ This calculation has several consequences:
 
 - Dispersion provides an orders-of-magnitude boost over mean abundance. E.g., Earth near-surface concentrations of precious metal ores with mean abundance ~0.0001% and dispersion ~2.8 have a "discovered" value of ~0.06% with good survey level. This makes mining economically viable.
 - Minimum `survey_level` 2.5 (at extraction operations) corresponds to a 37.5% reduction in `effective_dispersion` compared to `dispersion`. Each incremental +1.0 in `survey_level` increases `effective_dispersion` by 25% of `dispersion`.
+- As a deposit is drawn, its dispersion shrinks in proportion to the mass left, so `discovered` falls faster than the mass: the larger the dispersion, the faster a deposit's grade falls as it is worked, and the stratum's mass of the resource sets how long that takes.
 - The `discovered` cap at 1.0 provides a natural cap on the effect of `survey_level` for high abundance resources. E.g., Stone typically has `discovered` value 1.0, so increasing `survey_level` has no marginal benefit for Stone Quarrying.
 - Resources with dispersion = 0 (e.g., atmospheric components) have `discovered` equal to their mass fraction. These resources are extracted in proportion to their mass fraction.
  
