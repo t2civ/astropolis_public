@@ -1188,8 +1188,8 @@ func release_expansion_share() -> void:
 ## holds half of it at [param price], toward all of it as its price falls and toward none as it
 ## climbs, never either, so that it keeps something to sell however high its price climbs and room
 ## to buy however low it falls (PRODUCTION_MODEL.md, "A facility's stock of a resource", the
-## speculative stock). 0.0 holds none. The server holds it past the desired level as far as its storage class has room, or a new
-## store's space can be built, and never disposes of it. Proxy-authoritative: this change flows
+## speculative stock). 0.0 holds none. The server holds it past the desired level as far as its
+## storage class has room, or a new store's space can be built, and never disposes of it. Proxy-authoritative: this change flows
 ## proxy -> server. No-op on an out-of-range index or a negative or infinite value.
 @abstract func set_inventory_speculative_stock(type: int, quantity: float, price: float) -> void
 

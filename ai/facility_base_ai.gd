@@ -184,9 +184,9 @@ enum OperationStrategies {
 
 
 ## How long a port expects to hold its speculative stock before its market's price comes back to
-## what supplying it costs, over which it carries the stock (PRODUCTION_MODEL.md, "Plan: a port's
-## speculative stock"). A year, from recall of how long a commodity's price takes to come back to its
-## cost after a shock.
+## what supplying it costs, over which it carries the stock (PRODUCTION_MODEL.md, "A facility's
+## stock of a resource", a port's stock). A year, from recall of how long a commodity's price takes
+## to come back to its cost after a shock.
 const SPECULATION_HORIZON := IVUnits.YEAR
 ## How long a resource's speculative stock and the price it is held at take to follow their targets,
 ## and how long the market's stock's fall that reckons a glut's end is averaged over. A month: slow
