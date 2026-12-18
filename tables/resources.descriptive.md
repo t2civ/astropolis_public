@@ -171,7 +171,7 @@ Notes:
 - **Passenger Services** — Movement of people within a body: transit systems, regional carriers, taxis, and mobility services.
 - **Power Transmission** — Moving electricity from where it is made or held to where it is used, over transmission lines and distribution networks, counted in megawatt-hours carried a kilometre.
 - **Pipeline Transport** — Moving fluids through pipes: water mains, oil and product lines, and gas transmission, counted in tonnes carried a kilometre.
-- **Freight Transport** — Moving goods by road, rail and waterway, or on a Moon base's haul roads and a station's carts and arms, counted in tonnes carried a kilometre.
+- **Freight Transport** — Moving goods by road, rail and waterway, or on a Moon base's haul roads and a station's carts and arms, counted in tonnes carried a kilometre at what land freight costs on average, so a tonne carried by rail, barge or conveyor counts for the small share of it that its way of moving costs (`resources.tsv`, haul).
 - **Retail Services** — Sale and last-mile distribution of goods to end consumers through storefronts, markets, and direct fulfillment.
 - **Hospitality** — Lodging, food service, and tourism: hotels, restaurants, and travel accommodation.
 - **Live Entertainment** — Leisure and recreation with the audience or player present: venues, live events, sports, parks, attractions, and gaming halls.
