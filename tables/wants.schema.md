@@ -91,6 +91,7 @@ residents' draw, as built" there).
    tenths of schooling and a little less of health care, from recall.
 6. Base humans' committed shares are what the poorest of the seeded nations, India, consumed
    of each want per head in 2015, in volume, over the want: from the International Comparison
-   Program's consumption by purpose against the USA's, and household electricity and private
-   cars, which its purposes don't part from housing and transport, from their quantities (the
-   development repository's `docs/earth/wants.md`).
+   Program's consumption by purpose against the USA's; household electricity and private cars,
+   which its purposes don't part from housing and transport, from their quantities; and the
+   delivered utilities from India's households' part of what its utilities make (the development
+   repository's `docs/earth/wants.md`).
