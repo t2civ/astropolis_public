@@ -17,7 +17,7 @@ extends BaseAI
 ## player's directives, which sets the resource's stock lever and what of it the facility may not
 ## make or use; at a port, the stock of each resource it holds for its market past its own use,
 ## sized by what its market delivers and held at a price below what it expects a unit to fetch, its
-## market's cost of supply, less carrying it and its price's risk ([constant SPECULATION_TIME]); the
+## market's cost of supply, less carrying it ([constant SPECULATION_TIME]); the
 ## facility's posture, from its player's directive for it, which sets its expansion share, its
 ## owners' required return and at an agency its research shares, a wind-down taking every module off
 ## auto and cancelling every buildout; the [member interest_cover]; and its operations' run policy,
@@ -184,9 +184,9 @@ enum OperationStrategies {
 
 
 ## How long a port expects to hold its speculative stock before its market's price comes back to
-## what supplying it costs, over which it carries the stock and its price swings, and how long it
-## remembers its price's swings (PRODUCTION_MODEL.md, "Plan: a port's speculative stock"). A year,
-## from recall of how long a commodity's price takes to come back to its cost after a shock.
+## what supplying it costs, over which it carries the stock (PRODUCTION_MODEL.md, "Plan: a port's
+## speculative stock"). A year, from recall of how long a commodity's price takes to come back to its
+## cost after a shock.
 const SPECULATION_HORIZON := IVUnits.YEAR
 ## How long a resource's speculative stock and the price it is held at take to follow their targets,
 ## and how long the market's stock's fall that reckons a glut's end is averaged over. A month: slow
@@ -206,8 +206,6 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 	&"trader_strategy",
 	&"facility_resource_strategies",
 	&"operation_strategies",
-	&"_price_swings",
-	&"_last_prices",
 	&"_speculative_stocks",
 	&"_speculative_prices",
 	&"_glut_ends",
@@ -346,8 +344,6 @@ var operation_strategies: PackedInt32Array
 # *****************************************************************************
 # persisted
 
-var _price_swings: PackedFloat64Array # each local price's move, in e-folds a root second, averaged
-var _last_prices: PackedFloat64Array # each local price at the last interval
 var _speculative_stocks: PackedFloat64Array # what each is held of for its market, as it follows
 var _speculative_prices: PackedFloat64Array # the local price it is held at, as it follows; 0.0 none
 var _glut_ends: PackedFloat64Array # time to a glut's reckoned end; NAN none seen, INF none foreseen
@@ -369,8 +365,6 @@ func _init() -> void:
 	facility_resource_strategies.resize(n_resources)
 	var n_operations: int = _table_n_rows[&"operations"]
 	operation_strategies.resize(n_operations)
-	_price_swings.resize(n_resources)
-	_last_prices.resize(n_resources)
 	_speculative_stocks.resize(n_resources)
 	_speculative_prices.resize(n_resources)
 	_glut_ends.resize(n_resources)
@@ -422,7 +416,6 @@ func ai_init() -> void:
 ## Authors every strategy again, so that a change of the capability, directive or stock one is read
 ## from reaches it within an interval; a strategy's signal fires only on its change.
 func process_ai_interval(delta: float) -> void:
-	_update_price_swings(delta)
 	_update_speculative_stocks(delta)
 	_author_strategies()
 
@@ -739,27 +732,6 @@ func _get_usual_lever(resource_type: int, strategy: int) -> float:
 	return lever
 
 
-## Folds how far each tradable resource's local price moved over [param delta], since the last
-## interval, into its swing, in e-folds over the root of the time it moved over, as a random walk
-## moves: over a span of time, its swing times that span's root.
-func _update_price_swings(delta: float) -> void:
-	if !(delta > 0.0):
-		return
-	var weight := 1.0 - exp(-delta / SPECULATION_HORIZON)
-	for resource_type in _tradable_resources:
-		var price := proxy.get_inventory_local_price(resource_type)
-		var last := _last_prices[resource_type]
-		_last_prices[resource_type] = price
-		if !(price > 0.0 and last > 0.0):
-			continue
-		# A glut's price can fall to a denormal, past which its ratio to the next overflows.
-		var move := absf(log(price / last)) / sqrt(delta)
-		if !is_finite(move):
-			continue
-		var swing := _price_swings[resource_type]
-		_price_swings[resource_type] = swing + (move - swing) * weight
-
-
 ## Moves each tradable resource's speculative stock and the local price it is held at over
 ## [param delta] toward their targets ([constant SPECULATION_TIME]): at a port, what its market's
 ## trades delivered over its window less what its own trader bought and sold, over the facility's
@@ -803,9 +775,8 @@ func _update_speculative_stocks(delta: float) -> void:
 ## Returns the local price at which the facility would hold half its speculative stock of
 ## [param resource_type]: what it expects a unit to fetch here when it sells, less carrying it there
 ## at [param owners_return], a share a second, and its class's decay, less keeping it in its class's
-## space until then ([method _get_space_cost]), less a margin for its price's risk, its swing over the
-## time to the sale. Where its market shows a glut,
-## its end [param glut_end] from now ([method _read_glut]), whose end needs laid-up plant back
+## space until then ([method _get_space_cost]), its full carry. Where its market shows a glut, its
+## end [param glut_end] from now ([method _read_glut]), whose end needs laid-up plant back
 ## ([method _is_return_needed]), it expects that plant's return cost at the end; otherwise its
 ## market's price back at its cost of supply within [constant SPECULATION_HORIZON], as its locus's
 ## survey publishes it, less the leg a sale out pays. 0.0 where it expects nothing: where the survey
@@ -824,9 +795,7 @@ func _get_speculative_price(resource_type: int, glut_end: float, owners_return: 
 		return 0.0
 	var kept := (expected * exp(-(_resource_decays[resource_type] + owners_return) * time)
 			- _get_space_cost(resource_type) * time)
-	if !(kept > 0.0):
-		return 0.0
-	return kept * exp(-_price_swings[resource_type] * sqrt(time))
+	return kept if kept > 0.0 else 0.0
 
 
 ## Returns what keeping a unit of [param resource_type] for a second costs in its class's space, at
