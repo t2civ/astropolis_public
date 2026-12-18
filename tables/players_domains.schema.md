@@ -1,10 +1,10 @@
 # Schema for players_domains.tsv
 
 This Entity x Entity table seeds each player's technology at simulation start in 2015 by knowledge
-domain (`domains.tsv`): how far behind the frontier it stood in the domain's technologies, and how
-the research its funders allocate is shared among the domains (`TECHNOLOGY_MODEL.md` in the
-development repository, "Research", "The step, as built"). Its rows are domains and its columns players, transposed on import to
-table[player_type][domain_type].
+domain (`domains.tsv`): how far behind the frontier its know-how and its economy stood in the
+domain's technologies, and how the research its funders allocate is shared among the domains
+(`TECHNOLOGY_MODEL.md` in the development repository, "Research", "The step, as built"). Its rows
+are domains and its columns players, transposed on import to table[player_type][domain_type].
 
 
 ## Table Data
@@ -12,7 +12,7 @@ table[player_type][domain_type].
 The data type is ARRAY[FLOAT]; each cell holds 3 values delimited by semicolons:
 
 - 1 value, with an inline `y` — the research's gap: how far behind the frontier the player's
-  scientists and engineers stood, in years.
+  scientists and engineers stood, in years, its know-how.
 - 1 value, with an inline `y` — the practice's gap: how far behind it the player's economy worked
   on average, in years.
 - 1 value — the research's share: of the research the player's funders allocate, a polity's public
@@ -20,10 +20,12 @@ The data type is ARRAY[FLOAT]; each cell holds 3 values delimited by semicolons:
   technologies; its business research goes where its operations practice. A player's shares sum
   to 1.
 
-A player's gap in each of the domain's technologies is its two gaps blended by the technology's
-`practice` share (`technologies.tsv`), the research's weighing as far as its advance comes from
-research; `technologies` and `technology_gaps` in `players.tsv` name the technologies where it
-stands apart. The frontier at the start is the best player's level in each technology, so a gap is
+A player's average practice in each of the domain's technologies stands behind the frontier by its
+two gaps blended by the technology's `practice` share (`technologies.tsv`), the research's weighing
+as far as its advance comes from research, and its know-how by its research's gap, or by that blend
+where it is less (`TECHNOLOGY_MODEL.md` in the development repository, "What a technology is",
+average practice); `technologies`, `technology_gaps` and `practice_gaps` in `players.tsv` name the
+technologies where it stands apart. The frontier at the start is the best player's level in each technology, so a gap is
 read against the leader's.
 
 Every polity fills every domain. An agency fills the domains it researches and holds its polity's
