@@ -160,8 +160,8 @@ parity level P and a ceiling C it is C / (1 + (C − 1) e^(−r (L − P))). Bla
 born, and for a made type whose hour does a person's wherever it works.
 
 - parity_levels — ARRAY[FLOAT] in years, one for each of the type's `work_resources`: the level of
-  the kind's technologies, in years past the frontier at the start, at which an hour of the type
-  does a person's of the reference schooling there.
+  the kind's technologies, in years past the state of the art at the start, at which an hour of the
+  type does a person's of the reference schooling there.
 - capability_ceilings — ARRAY[FLOAT], one for each of the type's `work_resources`: the most an hour
   of the type does at the kind, in persons' hours, the physical limit of that work for its body
   and mind. Above one.

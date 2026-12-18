@@ -25,8 +25,8 @@ two gaps blended by the technology's `practice` share (`technologies.tsv`), the 
 as far as its advance comes from research, and its know-how by its research's gap, or by that blend
 where it is less (`TECHNOLOGY_MODEL.md` in the development repository, "What a technology is",
 average practice); `technologies`, `technology_gaps` and `practice_gaps` in `players.tsv` name the
-technologies where it stands apart. The frontier at the start is the best player's level in each technology, so a gap is
-read against the leader's.
+technologies where it stands apart. Each level is read against the best player's in its technology
+at the start, the state of the art then, so a gap is read against the leader's.
 
 Every polity fills every domain. An agency fills the domains it researches and holds its polity's
 levels in the rest, blank cells; its shares sum to 1 over the domains it fills.
