@@ -16,11 +16,12 @@ extends BaseAI
 ## for each tradable resource, from what the facility can make and use, its own shortage and its
 ## player's directives, which sets the resource's stock lever and what of it the facility may not
 ## make or use; at a port, the stock of each resource it holds for its market past its own use,
-## sized by what its market trades and held at a price below what it expects a unit to fetch, less
-## carrying it and its price's risk ([constant SPECULATION_TIME]); the facility's posture,
-## from its player's directive for it, which sets its expansion share, its owners' required return
-## and at an agency its research shares, a wind-down taking every module off auto and cancelling
-## every buildout; the [member interest_cover]; and its operations' run policy, from its posture.
+## sized by what its market delivers and held at a price below what it expects a unit to fetch, its
+## market's cost of supply, less carrying it and its price's risk ([constant SPECULATION_TIME]); the
+## facility's posture, from its player's directive for it, which sets its expansion share, its
+## owners' required return and at an agency its research shares, a wind-down taking every module off
+## auto and cancelling every buildout; the [member interest_cover]; and its operations' run policy,
+## from its posture.
 ##
 ## To implement a custom facility AI, extend this class and add
 ## [code]const OVERRIDE_AI := true[/code].[br][br]
@@ -182,11 +183,11 @@ enum OperationStrategies {
 }
 
 
-## How long a facility remembers its market's prices and its own price's swings: the geometric mean
-## it expects its market's price back at, within as long, and the swing its speculative stock's
-## margin grows with (PRODUCTION_MODEL.md, "A facility's stock of a resource", the speculative
-## stock). A year, so that its own buying, which lifts its price, lifts what it expects slowly.
-const PRICE_MEMORY := IVUnits.YEAR
+## How long a port expects to hold its speculative stock before its market's price comes back to
+## what supplying it costs, over which it carries the stock and its price swings, and how long it
+## remembers its price's swings (PRODUCTION_MODEL.md, "Plan: a port's speculative stock"). A year,
+## from recall of how long a commodity's price takes to come back to its cost after a shock.
+const SPECULATION_HORIZON := IVUnits.YEAR
 ## How long a resource's speculative stock and the price it is held at take to follow their targets,
 ## and how long the market's stock's fall that reckons a glut's end is averaged over. A month: slow
 ## against the interval, so that the levers it moves answer its price and its market over weeks,
@@ -207,8 +208,6 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 	&"operation_strategies",
 	&"_price_swings",
 	&"_last_prices",
-	&"_price_memories",
-	&"_memory_spans",
 	&"_speculative_stocks",
 	&"_speculative_prices",
 	&"_glut_ends",
@@ -326,6 +325,7 @@ static var _tradable_resources: PackedInt32Array
 static var _research_resources: PackedInt32Array # research in resources.tsv
 static var _resource_storage_classes: PackedInt32Array # -1 for none
 static var _resource_decays: PackedFloat64Array # its storage class's, a share a second
+static var _class_spaces: PackedInt32Array # each storage class's space resource; -1 for none
 
 var proxy: FacilityProxy
 
@@ -348,8 +348,6 @@ var operation_strategies: PackedInt32Array
 
 var _price_swings: PackedFloat64Array # each local price's move, in e-folds a root second, averaged
 var _last_prices: PackedFloat64Array # each local price at the last interval
-var _price_memories: PackedFloat64Array # each market price's log, averaged; NAN: none yet
-var _memory_spans: PackedFloat64Array # how long each memory has followed its market's price
 var _speculative_stocks: PackedFloat64Array # what each is held of for its market, as it follows
 var _speculative_prices: PackedFloat64Array # the local price it is held at, as it follows; 0.0 none
 var _glut_ends: PackedFloat64Array # time to a glut's reckoned end; NAN none seen, INF none foreseen
@@ -373,9 +371,6 @@ func _init() -> void:
 	operation_strategies.resize(n_operations)
 	_price_swings.resize(n_resources)
 	_last_prices.resize(n_resources)
-	_price_memories.resize(n_resources)
-	_price_memories.fill(NAN)
-	_memory_spans.resize(n_resources)
 	_speculative_stocks.resize(n_resources)
 	_speculative_prices.resize(n_resources)
 	_glut_ends.resize(n_resources)
@@ -390,6 +385,8 @@ func _init() -> void:
 		var researches: Array[bool] = IVTableData.db_tables[&"resources"][&"research"]
 		var storage_classes: Array[int] = IVTableData.db_tables[&"resources"][&"storage_class"]
 		var class_decays: Array[float] = IVTableData.db_tables[&"storage_classes"][&"decay"]
+		var class_spaces: Array[int] = IVTableData.db_tables[&"storage_classes"][&"space"]
+		_class_spaces = PackedInt32Array(class_spaces)
 		_resource_storage_classes.resize(n_resources)
 		_resource_decays.resize(n_resources)
 		for resource_type in n_resources:
@@ -426,7 +423,6 @@ func ai_init() -> void:
 ## from reaches it within an interval; a strategy's signal fires only on its change.
 func process_ai_interval(delta: float) -> void:
 	_update_price_swings(delta)
-	_update_price_memories(delta)
 	_update_speculative_stocks(delta)
 	_author_strategies()
 
@@ -749,7 +745,7 @@ func _get_usual_lever(resource_type: int, strategy: int) -> float:
 func _update_price_swings(delta: float) -> void:
 	if !(delta > 0.0):
 		return
-	var weight := 1.0 - exp(-delta / PRICE_MEMORY)
+	var weight := 1.0 - exp(-delta / SPECULATION_HORIZON)
 	for resource_type in _tradable_resources:
 		var price := proxy.get_inventory_local_price(resource_type)
 		var last := _last_prices[resource_type]
@@ -764,41 +760,18 @@ func _update_price_swings(delta: float) -> void:
 		_price_swings[resource_type] = swing + (move - swing) * weight
 
 
-## Folds each tradable resource's market price, as the facility's player reads it, into its memory
-## of it over [param delta], its geometric mean over [constant PRICE_MEMORY]. A market with no price
-## leaves its memory as it stands; a seeded price is none, so the memory starts with its first
-## trade.
-func _update_price_memories(delta: float) -> void:
-	var market := proxy.market
-	if !market or !(delta > 0.0):
-		return
-	var player_id := proxy.player.player_id
-	var weight := 1.0 - exp(-delta / PRICE_MEMORY)
-	for resource_type in _tradable_resources:
-		var price := market.get_price(resource_type, player_id)
-		if !(price > 0.0):
-			continue
-		var logged := log(price)
-		if !is_finite(logged):
-			continue
-		var memory := _price_memories[resource_type]
-		if is_nan(memory):
-			_price_memories[resource_type] = logged
-			_memory_spans[resource_type] = 0.0
-			continue
-		_price_memories[resource_type] = memory + (logged - memory) * weight
-		_memory_spans[resource_type] += delta
-
-
 ## Moves each tradable resource's speculative stock and the local price it is held at over
-## [param delta] toward their targets ([constant SPECULATION_TIME]): at a port, what its market
-## traded over its window less what its own trader bought and sold, over the facility's time
-## horizon, held at [method _get_speculative_price]; none where it expects no price, nor anywhere
-## but a port. None where [member BaseAI.held_at_seeds]: what it reads is what the market brings.
-## What its market's others trade sizes it, never its own trades, which would feed its buying back
-## into its size.
+## [param delta] toward their targets ([constant SPECULATION_TIME]): at a port, what its market's
+## trades delivered over its window less what its own trader bought and sold, over the facility's
+## time horizon, held at [method _get_speculative_price]; none where it expects no price, nor
+## anywhere but a port, nor before its locus's first survey. None where
+## [member BaseAI.held_at_seeds]: what it reads is what the market brings. What its market's others
+## deliver sizes it, never its own trades, which would feed its buying back into its size.
 func _update_speculative_stocks(delta: float) -> void:
 	if held_at_seeds or !(delta > 0.0):
+		return
+	var locus := proxy.locus
+	if !locus or locus.get_survey_time() == -INF:
 		return
 	var weight := 1.0 - exp(-delta / SPECULATION_TIME)
 	var owners_return := proxy.required_return / IVUnits.YEAR
@@ -813,7 +786,7 @@ func _update_speculative_stocks(delta: float) -> void:
 		var price := _get_speculative_price(resource_type, glut_end, owners_return)
 		var target := 0.0
 		if price > 0.0 and horizon > 0.0 and market and _is_port_resource(resource_type):
-			var others := (market.get_volume(resource_type, player_id)
+			var others := (market.get_delivered_volume(resource_type, player_id)
 					- proxy.get_operations_bought_rate(resource_type)
 					- proxy.get_operations_sold_rate(resource_type))
 			target = maxf(others, 0.0) * horizon
@@ -829,30 +802,51 @@ func _update_speculative_stocks(delta: float) -> void:
 
 ## Returns the local price at which the facility would hold half its speculative stock of
 ## [param resource_type]: what it expects a unit to fetch here when it sells, less carrying it there
-## at [param owners_return], a share a second, its class's decay and storage rent besides, less a
-## margin for its price's risk, its swing over the time to the sale. Where its market shows a glut,
+## at [param owners_return], a share a second, and its class's decay, less keeping it in its class's
+## space until then ([method _get_space_cost]), less a margin for its price's risk, its swing over the
+## time to the sale. Where its market shows a glut,
 ## its end [param glut_end] from now ([method _read_glut]), whose end needs laid-up plant back
 ## ([method _is_return_needed]), it expects that plant's return cost at the end; otherwise its
-## market's price back at its memory of it within [constant PRICE_MEMORY], less the leg a sale out
-## pays, once its memory spans that long. 0.0 where it expects nothing: a seeded price is no memory.
+## market's price back at its cost of supply within [constant SPECULATION_HORIZON], as its locus's
+## survey publishes it, less the leg a sale out pays. 0.0 where it expects nothing: where the survey
+## withholds its cost of supply, as where fewer than three facilities there make it, and where
+## keeping it would cost more than it expects.
 func _get_speculative_price(resource_type: int, glut_end: float, owners_return: float) -> float:
 	var expected := NAN
-	var time := PRICE_MEMORY
+	var time := SPECULATION_HORIZON
 	if glut_end >= 0.0 and is_finite(glut_end) and _is_return_needed(resource_type):
 		expected = proxy.get_inventory_return_cost(resource_type)
 		time = glut_end
-	elif _memory_spans[resource_type] >= PRICE_MEMORY:
-		expected = exp(_price_memories[resource_type]) - proxy.get_inventory_leg(resource_type)
+	else:
+		expected = (proxy.locus.get_survey_supply_cost(resource_type)
+				- proxy.get_inventory_leg(resource_type))
 	if !(expected > 0.0) or !is_finite(expected):
 		return 0.0
-	var keep := _resource_decays[resource_type] + owners_return
+	var kept := (expected * exp(-(_resource_decays[resource_type] + owners_return) * time)
+			- _get_space_cost(resource_type) * time)
+	if !(kept > 0.0):
+		return 0.0
+	return kept * exp(-_price_swings[resource_type] * sqrt(time))
+
+
+## Returns what keeping a unit of [param resource_type] for a second costs in its class's space, at
+## the more of its storage rent now and what a new store's space would cost: a speculative stock
+## held past the room its class has now is held in new space. 0.0 where its class has no space of
+## its own, and where its space has no price.
+func _get_space_cost(resource_type: int) -> float:
 	var storage_class := _resource_storage_classes[resource_type]
-	if storage_class != -1:
-		var storage_rent := proxy.get_inventory_storage_rent(storage_class)
-		if storage_rent > 0.0:
-			keep += storage_rent / expected
-	var margin := _price_swings[resource_type] * sqrt(time)
-	return expected * exp(-keep * time - margin)
+	if storage_class == -1:
+		return 0.0
+	var space_cost := proxy.get_inventory_storage_rent(storage_class)
+	if !(space_cost > 0.0) or !is_finite(space_cost):
+		space_cost = 0.0
+	var space := _class_spaces[storage_class]
+	if space == -1:
+		return space_cost
+	var new_space_cost := proxy.get_inventory_long_run_marginal_cost(space)
+	if new_space_cost > space_cost and is_finite(new_space_cost):
+		space_cost = new_space_cost
+	return space_cost
 
 
 ## Returns the time from now to the end of the glut of [param resource_type] its market shows,

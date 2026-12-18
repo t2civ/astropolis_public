@@ -25,9 +25,9 @@ extends Proxy
 ## leg" and "Physical settlement").[br][br]
 ##
 ## Published per-resource values: [b]price[/b] — the market price, the price of the last real trade
-## of any quarter, none where nothing has traded (TRADE_MODEL.md, "Price discovery"); [b]volume[/b]
-## — what traded over the market's trailing window; [b]ask[/b] / [b]bid[/b] — the current-quarter
-## top-of-book. [member instruments] also carries each
+## of any quarter, none where nothing has traded (TRADE_MODEL.md, "Price discovery");
+## [b]delivered volume[/b] — what its trades delivered over the market's trailing window;
+## [b]ask[/b] / [b]bid[/b] — the current-quarter top-of-book. [member instruments] also carries each
 ## instrument's price and depth for every quarter, and [member price_index] what the market's prices
 ## are worth against the game's start. What a locus's facilities buy and sell here is their own,
 ## summed on [LocusProxy] (see [method Proxy.get_operations_bought_rate]).[br][br]
@@ -115,11 +115,12 @@ func get_market() -> MarketProxy:
 @abstract func get_price(type: int, player_id := -1) -> float
 
 
-## Returns what [param type] traded over the market's trailing window, the shortest time horizon of
-## the facilities that trade here, as a rate, each trade weighed by how far it stands from the
-## window's far end and slivers counting nothing; nothing where nothing traded over it. Read as the
-## player [param player_id] reads it, among the traders it may deal with (see the class doc).
-@abstract func get_volume(type: int, player_id := -1) -> float
+## Returns what the market's trades of [param type] delivered over its trailing window, the shortest
+## time horizon of the facilities that trade here, as a rate, each delivery weighed by how far it
+## stands from the window's far end: each contract once, however often it changed hands before it
+## delivered; nothing where nothing was delivered over it. Read as the player [param player_id] reads
+## it, among the traders it may deal with (see the class doc).
+@abstract func get_delivered_volume(type: int, player_id := -1) -> float
 
 
 ## Returns the current ask price for [param type], or NAN if no current ask.
