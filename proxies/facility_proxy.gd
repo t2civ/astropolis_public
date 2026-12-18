@@ -615,6 +615,16 @@ func get_credit_reading(reading: int) -> float:
 @abstract func get_inventory_level_levers() -> PackedFloat64Array
 
 
+## Returns the stock of [param resource_type] the AI holds for the facility's market past its own
+## use, its speculative stock (see [method set_inventory_speculative_stock]).
+@abstract func get_inventory_speculative_stock(resource_type: int) -> float
+
+
+## Returns the local price at which the AI holds half the speculative stock of
+## [param resource_type] (see [method set_inventory_speculative_stock]).
+@abstract func get_inventory_speculative_price(resource_type: int) -> float
+
+
 ## Returns the share of what its budget's committed lines leave that the facility spends on
 ## [param resource_type] as research and development (see [method set_inventory_research_share]).
 @abstract func get_inventory_research_share(resource_type: int) -> float
@@ -1171,6 +1181,17 @@ func release_expansion_share() -> void:
 ## [method get_inventory_desired_level]). Proxy-authoritative: this change flows proxy ->
 ## server. No-op on an out-of-range index or invalid value.
 @abstract func set_inventory_level_lever(type: int, value: float) -> void
+
+
+## Sets the stock of [param type] the facility holds for its market past its own use, its
+## speculative stock, to [param quantity], and the local price it holds it at to [param price]: it
+## holds half of it at [param price], toward all of it as its price falls and toward none as it
+## climbs, never either, so that it keeps something to sell however high its price climbs and room
+## to buy however low it falls (PRODUCTION_MODEL.md, "A facility's stock of a resource", the
+## speculative stock). 0.0 holds none. The server holds it past the desired level as far as its storage class has room, or a new
+## store's space can be built, and never disposes of it. Proxy-authoritative: this change flows
+## proxy -> server. No-op on an out-of-range index or a negative or infinite value.
+@abstract func set_inventory_speculative_stock(type: int, quantity: float, price: float) -> void
 
 
 ## Sets the share of what its budget leaves past its committed lines (see [member budget_lines])
