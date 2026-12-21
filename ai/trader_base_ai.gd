@@ -303,8 +303,8 @@ func _init() -> void:
 	_past_dues.resize(n_resources)
 	if _cyber_resource.is_empty():
 		const TRADE_CLASS_CYBER := Enums.TradeClasses.TRADE_CLASS_CYBER
-		var resources_table: Dictionary[StringName, Array] = IVTableData.db_tables[&"resources"]
-		var trade_classes := PackedInt32Array(resources_table[&"trade_class"])
+		var resources_table: Dictionary = IVTableData.db_tables[&"resources"]
+		var trade_classes: PackedInt64Array = resources_table[&"trade_class"]
 		_cyber_resource.resize(trade_classes.size())
 		for resource_type in trade_classes.size():
 			_cyber_resource[resource_type] = 1 if trade_classes[resource_type] == TRADE_CLASS_CYBER else 0

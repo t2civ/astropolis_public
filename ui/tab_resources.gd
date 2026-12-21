@@ -20,8 +20,7 @@ const MIN_DISCOVERED_BOOST := 1.1
 
 
 var _db_tables := IVTableData.db_tables
-var _extraction_resources: PackedInt32Array = PackedInt32Array(IVTableData.get_db_true_rows(
-		&"resources", &"extraction"))
+var _extraction_resources := IVTableData.get_db_true_rows(&"resources", &"extraction")
 var _n_extraction_resources := _extraction_resources.size()
 var _stratum_names: Array[StringName] = _db_tables[&"stratum_groups"][&"name"]
 var _survey_names: Array[StringName] = _db_tables[&"surveys"][&"name"]

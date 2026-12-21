@@ -489,11 +489,12 @@ func _init() -> void:
 				Enums.UniqueLineItems.REVERSE_TAX_PAID)
 		_item_public_provision_paid = IVTableData.db_find(&"line_items", &"unique_type",
 				Enums.UniqueLineItems.PUBLIC_PROVISION_PAID)
-		var wants_table: Dictionary[StringName, Array] = IVTableData.db_tables[&"wants"]
-		_want_needs = PackedInt32Array(wants_table[&"need"])
-		_want_populations = PackedInt32Array(wants_table[&"population"])
-		_seeded_public_shares = PackedFloat64Array(wants_table[&"public_share"])
-		var tiers: Array[int] = IVTableData.db_tables[&"needs"][&"tier"]
+		var wants_table: Dictionary = IVTableData.db_tables[&"wants"]
+		_want_needs = wants_table[&"need"]
+		_want_populations = wants_table[&"population"]
+		var public_shares: PackedFloat64Array = wants_table[&"public_share"]
+		_seeded_public_shares = public_shares.slice(0)
+		var tiers: PackedInt64Array = IVTableData.db_tables[&"needs"][&"tier"]
 		for want in _seeded_public_shares.size():
 			if (is_nan(_seeded_public_shares[want])
 					or tiers[_want_needs[want]] == Enums.NeedTiers.NEED_TIER_EXISTENCE):
@@ -501,7 +502,7 @@ func _init() -> void:
 		for need in tiers.size():
 			if tiers[need] == Enums.NeedTiers.NEED_TIER_WELLBEING:
 				_provided_needs.append(need)
-		var trade_classes: Array[int] = IVTableData.db_tables[&"resources"][&"trade_class"]
+		var trade_classes: PackedInt64Array = IVTableData.db_tables[&"resources"][&"trade_class"]
 		for resource_type in trade_classes.size():
 			if trade_classes[resource_type] == Enums.TradeClasses.TRADE_CLASS_LOCUS:
 				_goods.append(resource_type)
@@ -550,16 +551,17 @@ func _author_budget_shares() -> void:
 			Enums.UniqueLineItems.PUBLIC_PROVISION_PAID)
 	var public_research_paid := IVTableData.db_find(&"line_items", &"unique_type",
 			Enums.UniqueLineItems.PUBLIC_RESEARCH_PAID)
-	var appropriation_shares: Array[float] = IVTableData.db_tables[&"players"][&"appropriation_share"]
-	var provision_shares: Array[float] = IVTableData.db_tables[&"players"][&"provision_share"]
-	var research_shares: Array[float] = IVTableData.db_tables[&"players"][&"research_share"]
+	var appropriation_shares: PackedFloat64Array = (
+			IVTableData.db_tables[&"players"][&"appropriation_share"])
+	var provision_shares: PackedFloat64Array = IVTableData.db_tables[&"players"][&"provision_share"]
+	var research_shares: PackedFloat64Array = IVTableData.db_tables[&"players"][&"research_share"]
 	var funding_items: Array[int] = [
 		IVTableData.db_find(&"line_items", &"unique_type",
 				Enums.UniqueLineItems.GOVERNMENT_FUNDING_PAID),
 		IVTableData.db_find(&"line_items", &"unique_type",
 				Enums.UniqueLineItems.CORPORATE_FUNDING_PAID),
 	]
-	var funding_shares: Array[float] = IVTableData.db_tables[&"facilities"][&"funding_share"]
+	var funding_shares: PackedFloat64Array = IVTableData.db_tables[&"facilities"][&"funding_share"]
 	var has_residual := proxy.player_class != PLAYER_CLASS_AGENCY
 	# What relief borrows goes to its provision, and what it repays comes out of its rest: the
 	# government's other lines keep what its revenue gives them.
@@ -1063,11 +1065,11 @@ func _author_taxes() -> void:
 		var row := IVTableData.get_row(proxy.name)
 		if row == -1:
 			return
-		var players_table: Dictionary[StringName, Array] = IVTableData.db_tables[&"players"]
-		var wealth_tax_rates: Array[float] = players_table[&"wealth_tax_rate"]
-		var wealth_tax_thresholds: Array[float] = players_table[&"wealth_tax_threshold"]
-		var reverse_tax_rates: Array[float] = players_table[&"reverse_tax_rate"]
-		var reverse_tax_thresholds: Array[float] = players_table[&"reverse_tax_threshold"]
+		var players_table: Dictionary = IVTableData.db_tables[&"players"]
+		var wealth_tax_rates: PackedFloat64Array = players_table[&"wealth_tax_rate"]
+		var wealth_tax_thresholds: PackedFloat64Array = players_table[&"wealth_tax_threshold"]
+		var reverse_tax_rates: PackedFloat64Array = players_table[&"reverse_tax_rate"]
+		var reverse_tax_thresholds: PackedFloat64Array = players_table[&"reverse_tax_threshold"]
 		proxy.set_tax(TAX_WEALTH, wealth_tax_rates[row], wealth_tax_thresholds[row])
 		proxy.set_tax(TAX_REVERSE, reverse_tax_rates[row], reverse_tax_thresholds[row])
 		return
@@ -1135,7 +1137,7 @@ func _get_reverse_tax_take(center: FacilityProxy) -> float:
 func _get_seeded_immigration_most() -> float:
 	var row := IVTableData.get_row(proxy.name)
 	if row != -1:
-		var seeds: Array[float] = IVTableData.db_tables[&"players"][&"immigration_most"]
+		var seeds: PackedFloat64Array = IVTableData.db_tables[&"players"][&"immigration_most"]
 		if !is_nan(seeds[row]):
 			return seeds[row]
 	var def := global_strategy_defs[global_strategy]
@@ -1148,7 +1150,7 @@ func _get_seeded_tariff() -> float:
 	var row := IVTableData.get_row(proxy.name)
 	if row == -1:
 		return 0.0
-	var seeds: Array[float] = IVTableData.db_tables[&"players"][&"tariff_rate"]
+	var seeds: PackedFloat64Array = IVTableData.db_tables[&"players"][&"tariff_rate"]
 	return seeds[row] if !is_nan(seeds[row]) else 0.0
 
 

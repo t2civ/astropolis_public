@@ -122,14 +122,14 @@ var _n_populations: int = IVTableData.table_n_rows[&"populations"]
 var _n_needs: int = IVTableData.table_n_rows[&"needs"]
 var _population_names: Array[StringName] = _db_tables[&"populations"][&"name"]
 var _age_group_widths: Array[Array] = _db_tables[&"populations"][&"age_group_widths"]
-var _first_adult_age_groups: Array[int] = _db_tables[&"populations"][&"first_adult_age_group"]
-var _first_elder_age_groups: Array[int] = _db_tables[&"populations"][&"first_elder_age_group"]
-var _starvation_thresholds: Array[float] = _db_tables[&"populations"][&"starvation_threshold"]
+var _first_adult_age_groups: PackedInt64Array = _db_tables[&"populations"][&"first_adult_age_group"]
+var _first_elder_age_groups: PackedInt64Array = _db_tables[&"populations"][&"first_elder_age_group"]
+var _starvation_thresholds: PackedFloat64Array = _db_tables[&"populations"][&"starvation_threshold"]
 var _work_resources: Array[Array] = _db_tables[&"populations"][&"work_resources"] # its kinds
 var _need_names: Array[StringName] = _db_tables[&"needs"][&"name"]
-var _need_tiers: Array[int] = _db_tables[&"needs"][&"tier"]
+var _need_tiers: PackedInt64Array = _db_tables[&"needs"][&"tier"]
 var _resource_names: Array[StringName] = _db_tables[&"resources"][&"name"]
-var _quantity_kinds: Array[int] = _db_tables[&"resources"][&"quantity_kind"]
+var _quantity_kinds: PackedInt64Array = _db_tables[&"resources"][&"quantity_kind"]
 # By [type * _n_needs + need]: whether the type has a want for the need, and the resources that
 # fill its wants for it.
 var _has_wants := PackedByteArray()
@@ -220,10 +220,11 @@ func timer_update() -> void:
 
 
 func _index_satisfiers() -> void:
-	var wants_table: Dictionary[StringName, Array] = _db_tables[&"wants"]
-	var want_populations := PackedInt32Array(wants_table[&"population"])
-	var want_needs := PackedInt32Array(wants_table[&"need"])
-	var want_inputs := Utils.to_array_of_packed_int32(wants_table[&"in_inventory"])
+	var wants_table: Dictionary = _db_tables[&"wants"]
+	var want_populations: PackedInt32Array = wants_table[&"population"]
+	var want_needs: PackedInt32Array = wants_table[&"need"]
+	var want_inputs_column: Array[Array] = wants_table[&"in_inventory"]
+	var want_inputs := Utils.to_array_of_packed_int32(want_inputs_column)
 	_has_wants.resize(_n_populations * _n_needs)
 	_satisfiers.resize(_n_populations * _n_needs)
 	for want in want_populations.size():

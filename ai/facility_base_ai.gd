@@ -375,12 +375,11 @@ func _init() -> void:
 	_reading_times.fill(NAN)
 	_from_surveys.resize(n_resources)
 	if !_tradable_resources:
-		var trade_classes: Array[int] = IVTableData.db_tables[&"resources"][&"trade_class"]
-		var researches: Array[bool] = IVTableData.db_tables[&"resources"][&"research"]
-		var storage_classes: Array[int] = IVTableData.db_tables[&"resources"][&"storage_class"]
-		var class_decays: Array[float] = IVTableData.db_tables[&"storage_classes"][&"decay"]
-		var class_spaces: Array[int] = IVTableData.db_tables[&"storage_classes"][&"space"]
-		_class_spaces = PackedInt32Array(class_spaces)
+		var trade_classes: PackedInt64Array = IVTableData.db_tables[&"resources"][&"trade_class"]
+		var researches: PackedByteArray = IVTableData.db_tables[&"resources"][&"research"]
+		var storage_classes: PackedInt32Array = IVTableData.db_tables[&"resources"][&"storage_class"]
+		var class_decays: PackedFloat64Array = IVTableData.db_tables[&"storage_classes"][&"decay"]
+		_class_spaces = IVTableData.db_tables[&"storage_classes"][&"space"]
 		_resource_storage_classes.resize(n_resources)
 		_resource_decays.resize(n_resources)
 		for resource_type in n_resources:

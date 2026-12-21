@@ -187,11 +187,11 @@ var _suppress_tab_listener := true
 # table indexing
 var _db_tables := IVTableData.db_tables
 var _resource_names: Array[StringName] = _db_tables[&"resources"][&"name"]
-var _trade_classes: Array[int] = _db_tables[&"resources"][&"trade_class"]
-var _quantity_kinds: Array[int] = _db_tables[&"resources"][&"quantity_kind"]
-var _resource_resource_classes: Array[int] = _db_tables[&"resources"][&"resource_class"]
+var _trade_classes: PackedInt64Array = _db_tables[&"resources"][&"trade_class"]
+var _quantity_kinds: PackedInt64Array = _db_tables[&"resources"][&"quantity_kind"]
+var _resource_resource_classes: PackedInt32Array = _db_tables[&"resources"][&"resource_class"]
 var _resource_classes_resources: Array[PackedInt32Array] = (
-		Utils.invert_many_to_one_indexing_to_packed(_resource_resource_classes,
+		Utils.invert_packed_many_to_one_indexing(_resource_resource_classes,
 		IVTableData.table_n_rows[&"resource_classes"]))
 var _times: Array = IVGlobal.times
 

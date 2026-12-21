@@ -308,11 +308,11 @@ var held_research_shares: Dictionary[int, float] = {}
 func _init() -> void:
 	super()
 	if _resource_carriers.is_empty():
-		var resources_table: Dictionary[StringName, Array] = _db_tables[&"resources"]
-		var storage_classes := PackedInt32Array(resources_table[&"storage_class"])
-		var storage_classes_table: Dictionary[StringName, Array] = _db_tables[&"storage_classes"]
-		var class_carriers := PackedInt32Array(storage_classes_table[&"carrier"])
-		_resource_hauls = PackedFloat64Array(resources_table[&"haul"])
+		var resources_table: Dictionary = _db_tables[&"resources"]
+		var storage_classes: PackedInt32Array = resources_table[&"storage_class"]
+		var storage_classes_table: Dictionary = _db_tables[&"storage_classes"]
+		var class_carriers: PackedInt32Array = storage_classes_table[&"carrier"]
+		_resource_hauls = resources_table[&"haul"]
 		_resource_carriers.resize(storage_classes.size())
 		for resource_type in storage_classes.size():
 			var storage_class := storage_classes[resource_type]

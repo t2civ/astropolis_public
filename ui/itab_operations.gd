@@ -74,9 +74,9 @@ var _operation_names: Array[StringName] = _db_tables[&"operations"][&"name"]
 var _operation_sublabels: Array[StringName] = _db_tables[&"operations"][&"sublabel"]
 var _module_names: Array[StringName] = _db_tables[&"modules"][&"name"]
 var _module_operations: Array[Array] = _db_tables[&"modules"][&"operations"]
-var _module_foldables: Array[bool] = _db_tables[&"modules"][&"foldable"]
-var _module_op_classes: Array[int] = _db_tables[&"modules"][&"op_class"]
-var _op_classes_modules: Array[PackedInt32Array] = Utils.invert_many_to_one_indexing_to_packed(
+var _module_foldables: PackedByteArray = _db_tables[&"modules"][&"foldable"]
+var _module_op_classes: PackedInt32Array = _db_tables[&"modules"][&"op_class"]
+var _op_classes_modules: Array[PackedInt32Array] = Utils.invert_packed_many_to_one_indexing(
 		_module_op_classes, IVTableData.table_n_rows[&"op_classes"])
 
 var _revenue_hdrs: Array[Label] = []

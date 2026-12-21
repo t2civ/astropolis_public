@@ -241,33 +241,6 @@ static func invert_packed_many_to_one_indexing(base: PackedInt32Array, size: int
 	return result
 
 
-## As [method invert_packed_many_to_one_indexing], but accepts a typed
-## [code]Array[int][/code] input.
-static func invert_many_to_one_indexing_to_packed(base: Array[int], size: int
-		) -> Array[PackedInt32Array]:
-	var result: Array[PackedInt32Array] = []
-	for result_index in size:
-		var indexes := PackedInt32Array()
-		for index in base.size():
-			if base[index] == result_index:
-				indexes.append(index)
-		result.append(indexes)
-	return result
-
-
-## Convert Array of items evaluated as true or false to PackedByteArray of
-## 1's and 0's.
-static func bool_array_to_packed_bytes(array: Array) -> PackedByteArray:
-	var size := array.size()
-	var result := PackedByteArray()
-	result.resize(size)
-	var i := 0
-	while i < size:
-		result[i] = 1 if array[i] else 0
-		i += 1
-	return result
-
-
 ## Convert [code]Array[Array][/code] of float arrays to [code]Array[PackedFloat32Array][/code].
 static func to_array_of_packed_float32(array: Array[Array]) -> Array[PackedFloat32Array]:
 	var size := array.size()

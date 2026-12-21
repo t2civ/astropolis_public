@@ -119,7 +119,7 @@ var auto_width := 40.0  ## Min width of the Funding subtab's Auto column.
 var _db_tables := IVTableData.db_tables
 var _n_line_items: int = IVTableData.table_n_rows[&"line_items"]
 var _item_names: Array[StringName] = _db_tables[&"line_items"][&"name"]
-var _item_statements: Array[int] = _db_tables[&"line_items"][&"statement"]
+var _item_statements: PackedInt64Array = _db_tables[&"line_items"][&"statement"]
 var _statement_keys := Enums.StatementTypes.keys()
 var _account_keys := Enums.Accounts.keys()
 var _income_statement := Enums.StatementTypes.STATEMENT_INCOME
@@ -225,17 +225,17 @@ func timer_update() -> void:
 
 
 func _precompute_display_names() -> void:
-	var item_revenue: Array[bool] = _db_tables[&"line_items"][&"revenue"]
-	var item_operating_expense: Array[bool] = _db_tables[&"line_items"][&"operating_expense"]
-	var item_is_tax: Array[bool] = _db_tables[&"line_items"][&"tax"]
-	var item_balance_classes: Array[int] = _db_tables[&"line_items"][&"balance_class"]
+	var item_revenue: PackedByteArray = _db_tables[&"line_items"][&"revenue"]
+	var item_operating_expense: PackedByteArray = _db_tables[&"line_items"][&"operating_expense"]
+	var item_is_tax: PackedByteArray = _db_tables[&"line_items"][&"tax"]
+	var item_balance_classes: PackedInt64Array = _db_tables[&"line_items"][&"balance_class"]
 	_item_keys.resize(_n_line_items)
 	_item_subtotals.resize(_n_line_items)
 	_item_balance_classes.resize(_n_line_items)
-	var item_accounts: Array[int] = _db_tables[&"line_items"][&"account"]
-	_item_accounts = PackedInt32Array(item_accounts)
-	var item_keyed_bys: Array[int] = _db_tables[&"line_items"][&"keyed_by"]
-	_item_keyed_bys = PackedInt32Array(item_keyed_bys)
+	var item_accounts: PackedInt64Array = _db_tables[&"line_items"][&"account"]
+	_item_accounts = PackedInt32Array(Array(item_accounts))
+	var item_keyed_bys: PackedInt64Array = _db_tables[&"line_items"][&"keyed_by"]
+	_item_keyed_bys = PackedInt32Array(Array(item_keyed_bys))
 	for item in _n_line_items:
 		_item_keys[item] = String(_item_names[item])
 		if item_is_tax[item]:
@@ -279,7 +279,7 @@ func _precompute_display_names() -> void:
 		_find_item(Enums.UniqueLineItems.GOVERNMENT_CASH),
 		_find_item(Enums.UniqueLineItems.CORPORATE_CASH),
 	])
-	var researches: Array[bool] = _db_tables[&"resources"][&"research"]
+	var researches: PackedByteArray = _db_tables[&"resources"][&"research"]
 	for resource_type in researches.size():
 		if researches[resource_type]:
 			_research_resources.append(resource_type)
@@ -554,7 +554,7 @@ func _collect_signed_group(proxy: Proxy, accountings: Dictionary[int, float], su
 	# revenue_adds and a cost subtracts (the tax group, TAX_REVENUE less
 	# INCOME_TAX, the net tax effect on net income), or the reverse (the opex group, its
 	# costs less its gains). Each displayed leaf keeps its raw magnitude.
-	var item_revenue: Array[bool] = _db_tables[&"line_items"][&"revenue"]
+	var item_revenue: PackedByteArray = _db_tables[&"line_items"][&"revenue"]
 	var rows := []
 	var group_series := PackedFloat64Array()
 	for item in _n_line_items:
@@ -563,7 +563,7 @@ func _collect_signed_group(proxy: Proxy, accountings: Dictionary[int, float], su
 			continue
 		for leaf: Array in _get_leaves(proxy, accountings, item):
 			var leaf_series: PackedFloat64Array = leaf[1]
-			if item_revenue[item] == revenue_adds:
+			if bool(item_revenue[item]) == revenue_adds:
 				_add_series(group_series, leaf_series)
 			else:
 				_subtract_into_series(group_series, leaf_series)
@@ -588,7 +588,7 @@ func _collect_account_groups(proxy: Proxy, accountings: Dictionary[int, float],
 	# One group per treasury with any nonzero leaf in this statement, its series the net of its
 	# leaves: revenue, inflows and assets add, and the rest subtracts.
 	# A treasury with unlimited money is never short, so its cash shows as unbounded.
-	var item_revenue: Array[bool] = _db_tables[&"line_items"][&"revenue"]
+	var item_revenue: PackedByteArray = _db_tables[&"line_items"][&"revenue"]
 	var is_unbounded := statement == _balance_statement and _has_unlimited_money(proxy)
 	var player := proxy as PlayerProxy
 	if proxy is FacilityProxy:
@@ -601,7 +601,7 @@ func _collect_account_groups(proxy: Proxy, accountings: Dictionary[int, float],
 			if _item_statements[item] != statement or _item_accounts[item] != account:
 				continue
 			var adds := (_item_balance_classes[item] == Enums.BalanceClasses.BALANCE_CLASS_ASSET
-					if statement == _balance_statement else item_revenue[item])
+					if statement == _balance_statement else bool(item_revenue[item]))
 			for leaf: Array in _get_leaves(proxy, accountings, item):
 				var leaf_series: PackedFloat64Array = leaf[1]
 				if is_unbounded and _treasury_cash_items.has(item):

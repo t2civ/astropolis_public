@@ -39,8 +39,8 @@ func _ready() -> void:
 
 
 func _on_data_tables_postprocessed() -> void:
-	var resources_table: Dictionary[StringName, Array] = IVTableData.db_tables[&"resources"]
-	resource_min_quantities = PackedFloat64Array(resources_table[&"min_quantity"])
+	var resources_table: Dictionary = IVTableData.db_tables[&"resources"]
+	resource_min_quantities = resources_table[&"min_quantity"]
 	for min_quantity in resource_min_quantities:
 		assert(min_quantity > 0.0 and is_finite(min_quantity), "a min_quantity is above nothing")
 	var playable_names := get_playable_start_players()
@@ -53,7 +53,7 @@ func _on_data_tables_postprocessed() -> void:
 ## [code]players.tsv[/code] starts the game with and marks playable, in table order.
 func get_playable_start_players() -> Array[StringName]:
 	var names: Array[StringName] = IVTableData.db_tables[&"players"][&"name"]
-	var playables: Array[bool] = IVTableData.db_tables[&"players"][&"playable"]
+	var playables: PackedByteArray = IVTableData.db_tables[&"players"][&"playable"]
 	var playable_names: Array[StringName] = []
 	for player_type in IVTableData.get_db_true_rows(&"players", &"start"):
 		if playables[player_type]:
