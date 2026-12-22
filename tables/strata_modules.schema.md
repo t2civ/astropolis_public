@@ -5,7 +5,7 @@ This Entity x Entity table says which modules can work each stratum, and how the
 
 ## Table Data
 
-The data type is FLOAT: the stratum's yield for the module, a factor on what its operations extract for what drives them. 1 leaves each operation's own values.
+The data type is FLOAT32: the stratum's yield for the module, a factor on what its operations extract for what drives them. 1 leaves each operation's own values.
 
 An empty cell means the module can't work the stratum: a facility standing on it can't have the module's operations.
 

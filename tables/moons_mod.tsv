@@ -1,5 +1,5 @@
 	solar_transmission
-Type	FLOAT
+Type	FLOAT32
 Default	1.0
 Unit	
 Prefix/MOON_	

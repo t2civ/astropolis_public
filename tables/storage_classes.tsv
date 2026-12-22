@@ -1,5 +1,5 @@
 name\Field	overflow	space	decay	carrier
-Type	FLOAT	TABLE_ROW	FLOAT	TABLE_ROW
+Type	FLOAT32	TABLE_ROW	FLOAT32	TABLE_ROW
 Unit			1/y	
 Default			0	
 Prefix/STORAGE_CLASS_		RESOURCE_		RESOURCE_

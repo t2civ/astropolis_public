@@ -25,20 +25,20 @@ own content is written, which comes with the first game that holds them
   make a type long-lived or quick to age. A population's pace of aging divides its adults' and
   elders' widths. Base humans' age groups are 0-4, 5-14, 15-24, 25-39, 40-54, 55-64, 65-79 and 80+
   (`POPULATION_MODEL.md`, "Demographics").
-- first_adult_age_group — INT, the first age group whose members are adults. The age groups below it
+- first_adult_age_group — INT32, the first age group whose members are adults. The age groups below it
   are the young, so a type with no youth, such as one made as an adult, has 0.
-- first_elder_age_group — INT, the first age group whose members are elders.
+- first_elder_age_group — INT32, the first age group whose members are elders.
 - birth_weights — ARRAY[FLOAT], eight values: the births per head of each age group, relative
   to the others. A population's fertility level scales them. Zero wherever an age group bears
   no children.
-- starvation_rate — FLOAT per year: the deaths per head a year that the type suffers on top
+- starvation_rate — FLOAT32 per year: the deaths per head a year that the type suffers on top
   of its death rates with no life support at all. Going without life support kills on a time
   constant the type sets: weeks for a biological body, far longer for a machine.
-- starvation_threshold — FLOAT, between 0 and 1: the share of its life-support needs met
+- starvation_threshold — FLOAT32, between 0 and 1: the share of its life-support needs met
   below which the type starts to starve. Starvation rises with the square of the shortfall
   below it. Births fall as the share falls from 1 toward it, with the square of the shortfall
   over the gap between the two, to none at it (`POPULATION_MODEL.md`, "Demographics").
-- store_time — FLOAT in days, default `14`: how long a decile's stores of each input of its
+- store_time — FLOAT32 in days, default `14`: how long a decile's stores of each input of its
   existence last it at its level, its pantry and emergency kit; a decile that can buy no more
   draws on them, and fills them again over about that long. A game starts them full. `0` keeps
   none, as for the made, whose owner keeps them (`POPULATION_MODEL.md`, "Needs", a household's
@@ -57,33 +57,33 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   with the need met, at a frailty of one.
 - mortality_elasticities — ARRAY[FLOAT], eight values: how steeply each age group's death rate
   rises as the need goes short, the exponent above. The young respond most.
-- mortality_floor — FLOAT, the satisfaction below which going further without kills no
+- mortality_floor — FLOAT32, the satisfaction below which going further without kills no
   faster.
-- mortality_response_time — FLOAT in years: how long the death rates take to move most of
+- mortality_response_time — FLOAT32 in years: how long the death rates take to move most of
   the way to what a changed satisfaction implies, the time constant of their relaxation.
 - fertility_needs — ARRAY[TABLE_ROW] `needs.tsv`, the needs whose satisfactions set the
   fertility. Blank holds it at its seed. Base humans' are learning, whose lack raises it,
   and shelter, whose lack, crowding, lowers it.
-- served_fertility — FLOAT per year, the fertility with the needs met, at a fecundity and a pace
+- served_fertility — FLOAT32 per year, the fertility with the needs met, at a fecundity and a pace
   of aging of one: births per head, each weighted by `birth_weights`.
 - fertility_elasticities — ARRAY[FLOAT], one for each of `fertility_needs`: how steeply the
   fertility moves as the need goes short, negative where it falls.
-- fertility_floor — FLOAT, the satisfaction below which going further without moves the
+- fertility_floor — FLOAT32, the satisfaction below which going further without moves the
   fertility no further.
-- fertility_response_time — FLOAT in years, as `mortality_response_time`, for the fertility.
+- fertility_response_time — FLOAT32 in years, as `mortality_response_time`, for the fertility.
 - participation_needs — ARRAY[TABLE_ROW] `needs.tsv`, the needs whose satisfactions set the
   participation, the most of its able hours a population offers. Blank holds it at its seed.
   Default `HEALTH`: the sick work less.
-- served_participation — FLOAT, the participation with the needs met. Default `0.651`, the
+- served_participation — FLOAT32, the participation with the needs met. Default `0.651`, the
   USA's seed, the best-served polity's.
 - participation_elasticities — ARRAY[FLOAT], one for each of `participation_needs`: how
   steeply the participation moves as the need goes short, negative where it falls. Default
   `-0.15`.
-- participation_floor — FLOAT, the satisfaction below which going further without moves the
+- participation_floor — FLOAT32, the satisfaction below which going further without moves the
   participation no further. Default `0.01`.
-- participation_response_time — FLOAT in years, as `mortality_response_time`, for the
+- participation_response_time — FLOAT32 in years, as `mortality_response_time`, for the
   participation. Default `5 y`.
-- premium — FLOAT, more than 1: what the first units of a want are worth to the type over a unit at
+- premium — FLOAT32, more than 1: what the first units of a want are worth to the type over a unit at
   its level (`POPULATION_MODEL.md`, "What a want is worth"), holding money among them, its level a
   year of what its residents buy themselves. A decile pays no more than this times what its budget
   for a want would pay for a unit at its level, and buys past its level as the want costs less,
@@ -98,16 +98,16 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   offered and paid at its own price (`POPULATION_MODEL.md` in the development repository,
   "Kinds of work, as built"). Default `LABOR`, the work done in person, which nearly every
   operation draws.
-- work_response_time — FLOAT in years, how long the type's people take to move their hours to a
+- work_response_time — FLOAT32 in years, how long the type's people take to move their hours to a
   kind of work that pays better, as people change trades: a share moves at most its own size over
   this time. Read only where the type makes more than one kind. Servitors' is a year, an android
   being retasked faster than a person retrains. Default `5 y`.
-- work_share_floor — FLOAT from 0 to 1, the least share of the type's hours each kind keeps, so a
+- work_share_floor — FLOAT32 from 0 to 1, the least share of the type's hours each kind keeps, so a
   kind newly wanted can always draw some. Read only where the type makes more than one kind.
   Default `0.002`.
 - work_stage_weights — ARRAY[FLOAT], three values, young, adults and elders: how much of a
   working head each member of a life stage counts as. Default `0;1;0.2`.
-- work_hours — FLOAT in hours per year, the hours a working head works. A population's able
+- work_hours — FLOAT32 in hours per year, the hours a working head works. A population's able
   hours are its weighted heads times these hours times its participation
   (`facilities_populations.tsv`), and staff on loan work them in full. Its deciles offer them
   down to their spending per hour lived. Default `1800 h/y`.
@@ -133,7 +133,7 @@ that work at its owner's technology (`labor_saving` in `operations.tsv`).
   gains holds what its people will carry out of it, since its people leave it at one rate however
   long they have been in it. Default `0;0.95;0.43;0;0;0;0;0`: 9.5 years by 15 and 13.8 by 25, what
   the USA's young held in 2015, from recall.
-- schooling_elasticity — FLOAT, how steeply the schooling gained falls as the need goes short:
+- schooling_elasticity — FLOAT32, how steeply the schooling gained falls as the need goes short:
   the rates times each decile's satisfaction of the need to this power, averaged over the
   deciles, as the slow responses average theirs. One gains in proportion to the need met. Default
   `0.27`, from recall: India's young, served about a fifth of the learning the USA's are, held
@@ -142,7 +142,7 @@ that work at its owner's technology (`labor_saving` in `operations.tsv`).
   the last, which has no end; each kind of work it makes names its return to a year in each level
   (`schooling_returns` in `resources.tsv`), so one more return than these values. Default `6;12`:
   primary to six years, secondary to twelve and tertiary past it.
-- reference_schooling — FLOAT in years: the workforce's schooling at which an hour makes an hour
+- reference_schooling — FLOAT32 in years: the workforce's schooling at which an hour makes an hour
   of work at every kind, its people weighted as `work_stage_weights` counts them.
   Base humans' is where the hours the USA's plant draws of its workforce as seeded for 2015, its
   schooling spread over its deciles and its people sorted among the kinds of work by it, make an
@@ -165,7 +165,7 @@ born, and for a made type whose hour does a person's wherever it works.
 - capability_ceilings — ARRAY[FLOAT], one for each of the type's `work_resources`: the most an hour
   of the type does at the kind, in persons' hours, the physical limit of that work for its body
   and mind. Above one.
-- capability_rate — FLOAT a year: how fast its capability rises with its owner's level, its log
+- capability_rate — FLOAT32 a year: how fast its capability rises with its owner's level, its log
   rising by this for a year of progress far short of its parity level.
 
 The last columns are a made type's: the good or service its individuals are made of until they
@@ -176,9 +176,9 @@ type that is born.
   moved as any good until its owner commissions them, or the service that instantiates one:
   capital commissions as many as their work would pay for, as it builds plant. Blank for a type
   that is born.
-- good_qty — FLOAT in tonnes, or hours of a service: how much of its good one individual is made
+- good_qty — FLOAT32 in tonnes, or hours of a service: how much of its good one individual is made
   of, what a commissioning draws for each.
-- commissioning_time — FLOAT in years: how long a commissioning of a type's room takes on its
+- commissioning_time — FLOAT32 in years: how long a commissioning of a type's room takes on its
   schedule, as a module's `build_time` is for its buildouts.
 
 The last columns are the type's migration (`POPULATION_MODEL.md`, "Migration"): how readily its
@@ -186,7 +186,7 @@ people move among the places of a locus toward where their type is better served
 polities' borders let them (`players.tsv`, `immigration_openness` and
 `emigration_openness`).
 
-- mobility — FLOAT per year: the share of a population's people who move a year for each unit of
+- mobility — FLOAT32 per year: the share of a population's people who move a year for each unit of
   the gap between its attractiveness, how well its needs are met, and its locus's prospect, the
   attractiveness of the places that let a mover in, where its border is open. Zero for a type that
   goes only where it is sent; an owned population of any type moves only as its owner sends it.

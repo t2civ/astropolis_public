@@ -1,5 +1,5 @@
 name\Field	resource_class	unique_type	ai_tags	convert_extraction	trade_class	storage_class	quantity_kind	min_quantity	start_price	extraction	volatile	disposal_sink	waste_form	sort_override	mass_err_mult	shade_form	in_house	in_house_rate	overflow	haul	research	schooling_returns	made_technologies
-Type	TABLE_ROW	Enums.UniqueResources	ARRAY[STRING_NAME]	TABLE_ROW	Enums.TradeClasses	TABLE_ROW	Enums.QuantityKinds	FLOAT	FLOAT	BOOL	BOOL	Enums.DisposalSinks	TABLE_ROW	INT	FLOAT	TABLE_ROW	TABLE_ROW	FLOAT	FLOAT	FLOAT	BOOL	ARRAY[FLOAT]	ARRAY[TABLE_ROW]
+Type	TABLE_ROW	Enums.UniqueResources	ARRAY[STRING_NAME]	TABLE_ROW	Enums.TradeClasses	TABLE_ROW	Enums.QuantityKinds	FLOAT32	FLOAT32	BOOL	BOOL	Enums.DisposalSinks	TABLE_ROW	INT32	FLOAT32	TABLE_ROW	TABLE_ROW	FLOAT32	FLOAT32	FLOAT32	BOOL	ARRAY[FLOAT]	ARRAY[TABLE_ROW]
 Unit								kg	$/t													1/y	
 Default								1	0					0	1				0	1			
 Prefix/RESOURCE_	RESOURCE_CLASS_			RESOURCE_	TRADE_CLASS_	STORAGE_CLASS_	QUANTITY_KIND_					DISPOSAL_SINK_	RESOURCE_			RESOURCE_	RESOURCE_						TECHNOLOGY_

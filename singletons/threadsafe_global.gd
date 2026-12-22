@@ -12,7 +12,7 @@ extends Node
 ## The least amount of each resource that matters at the smallest facility, in sim units
 ## ([code]min_quantity[/code] in [code]resources.tsv[/code]), indexed by resource_type: less is
 ## dust. Thread-safe.
-var resource_min_quantities: PackedFloat64Array
+var resource_min_quantities: PackedFloat32Array
 
 # game start options: set while threads are stopped, before a game starts or loads, and kept in
 # its saves (see set_start_options); thread-safe to read once it runs

@@ -1,5 +1,5 @@
 name\Field	alt_of	op_class	unique_type	ai_tags	reconfig_time	reconfig_cost	crew	crew_population	zone	occupies	occupancy	foldable	operations	maintenance	maintenance_size	service_life	build_time	design	design_rate	construction	construction_rate	teardown_cost	capital_saving	capital_saving_ceiling	buildout	buildout_qty	buildout_scrap	buildout_scrap_qty	recoverable	recoverable_qty
-Type	TABLE_ROW	TABLE_ROW	Enums.UniqueModules	ARRAY[STRING_NAME]	FLOAT	FLOAT	FLOAT	TABLE_ROW	TABLE_ROW	TABLE_ROW	FLOAT	BOOL	ARRAY[TABLE_ROW]	TABLE_ROW	FLOAT	FLOAT	FLOAT	TABLE_ROW	FLOAT	TABLE_ROW	FLOAT	FLOAT	FLOAT	FLOAT	ARRAY[TABLE_ROW]	ARRAY[FLOAT]	ARRAY[TABLE_ROW]	ARRAY[FLOAT]	ARRAY[TABLE_ROW]	ARRAY[FLOAT]
+Type	TABLE_ROW	TABLE_ROW	Enums.UniqueModules	ARRAY[STRING_NAME]	FLOAT32	FLOAT32	FLOAT32	TABLE_ROW	TABLE_ROW	TABLE_ROW	FLOAT32	BOOL	ARRAY[TABLE_ROW]	TABLE_ROW	FLOAT32	FLOAT32	FLOAT32	TABLE_ROW	FLOAT32	TABLE_ROW	FLOAT32	FLOAT32	FLOAT32	FLOAT32	ARRAY[TABLE_ROW]	ARRAY[FLOAT]	ARRAY[TABLE_ROW]	ARRAY[FLOAT]	ARRAY[TABLE_ROW]	ARRAY[FLOAT]
 Unit					d											y	y		h/t		h/t		1/y			t		t		t
 Default						0.06	0	BASE_HUMAN										ENGINEERING_DESIGN	0	CONSTRUCTION	0	0.25	0	1						
 Prefix/MODULE_	MODULE_	OP_CLASS_						POPULATION_	ZONE_	CAPACITY_			OPERATION_	RECIPE_				RESOURCE_		RESOURCE_					RESOURCE_		RESOURCE_		RESOURCE_	

@@ -1,5 +1,5 @@
 name\Field	stratum_group	resource	growth_rate	seeded_share	free_capacity
-Type	TABLE_ROW	TABLE_ROW	FLOAT	FLOAT	TABLE_ROW
+Type	TABLE_ROW	TABLE_ROW	FLOAT32	FLOAT32	TABLE_ROW
 Unit			1/y		
 Default					
 Prefix/PROCESS_	STRATUM_GROUP_	RESOURCE_			CAPACITY_

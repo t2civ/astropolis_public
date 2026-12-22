@@ -1,5 +1,5 @@
 	substring	density_error	mass_error	variance_error	deposits_sigma	#comments
-Type	STRING_NAME	FLOAT	FLOAT	FLOAT	FLOAT	
+Type	STRING_NAME	FLOAT32	FLOAT32	FLOAT32	FLOAT32	
 Default					0	
 Prefix/SURVEY_						
 TYPED		0.15	0.75	0.75		e.g., it's a C-type asteroid

@@ -211,7 +211,7 @@ enum BuildoutHolds {
 const N_CURVE_POINTS := 3
 
 static var _resource_carriers := PackedInt32Array() # its storage class's carrier; -1: none
-static var _resource_hauls := PackedFloat64Array() # of the haul, what moving a unit of it covers
+static var _resource_hauls := PackedFloat32Array() # of the haul, what moving a unit of it covers
 
 
 var facility_id := -1  ## Index into [member ProxyBus.facility_proxies].

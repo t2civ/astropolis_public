@@ -29,26 +29,26 @@ residents' draw, as built" there).
   stage (young, adults, elders; `Enums.LifeStages`) draws, relative to the rates. Default
   `1;1;1`, and always for a need its type names per hour worked (`hourly_needs` in
   `populations.tsv`), whose rates are a working head's and whose hours weigh the life stages.
-- spending_share — FLOAT, what the want is worth at its level, as a share of what a decile spends
+- spending_share — FLOAT32, what the want is worth at its level, as a share of what a decile spends
   past its existence wants where it buys every want whole: each input of what its committed share
   leaves of it is bought with this share, times that part, of what a unit of the decile's shares
   fetches, at whatever the input costs, past the want as it costs less. Blank for an existence
   want, which comes first. The shares are relative: a type's are scaled to sum to one. Where public
   provision buys part of a want, its share shrinks with what is left to the decile to buy, and the
   others take up what it no longer spends.
-- committed_share — FLOAT, the share of a need a decile buys before it spends at its discretion,
+- committed_share — FLOAT32, the share of a need a decile buys before it spends at its discretion,
   what the type's poorest still hold to of it: each input of its committed part is a bundle of its
   own, bought from the decile's money with its existence wants, all of them sharing it by what
   each costs where it can't pay for all of them. Of what public provision leaves the decile to buy.
   Blank: none. Blank for an existence want, bought whole first, and for a want of a need whose tier
   is fulfillment, which has no committed part (`POPULATION_MODEL.md`, principle 7).
-- public_share — FLOAT, the share of the want that governments provide in ordinary times, which
+- public_share — FLOAT32, the share of the want that governments provide in ordinary times, which
   seeds each polity's provision of it, its public share, its government's lever
   (`FINANCIAL_MODEL.md`, "A government's taxes and transfers"): what its public provision buys for
   every decile alike, as far as the line of its government treasury's budget for it goes
   (`FINANCIAL_MODEL.md`, "The treasuries' budgets"); each decile buys the rest. Blank: none, a
   private want. An existence want takes none.
-- spread — FLOAT, how readily its substitution group's members stand in for one another: the
+- spread — FLOAT32, how readily its substitution group's members stand in for one another: the
   share of what its cheapest member costs, for what it fills, over which their shares change
   e-fold. Wide where one form stands in for another only in part. Blank: 0.2.
 - in_inventory, in_inventory_rates, in_inventory_groups, in_inventory_mixes — What it draws from

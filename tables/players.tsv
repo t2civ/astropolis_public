@@ -1,5 +1,5 @@
 name\Field	player_class	start	gui_hide	playable	polity	homeworld	corporate_tax_rate	payroll_tax_rate	wealth_tax_rate	wealth_tax_threshold	reverse_tax_rate	reverse_tax_threshold	interest_tax_rate	dividend_tax_rate	tariff_rate	cyber_tariff_rate	immigration_openness	emigration_openness	immigration_most	appropriation_share	provision_share	research_share	vigor	aging_time	technologies	technology_gaps	practice_gaps
-Type	Enums.PlayerClasses	BOOL	BOOL	BOOL	TABLE_ROW	STRING_NAME	FLOAT	FLOAT	FLOAT	FLOAT	FLOAT	FLOAT	FLOAT	FLOAT	FLOAT	FLOAT	FLOAT	FLOAT	FLOAT	FLOAT	FLOAT	FLOAT	FLOAT	FLOAT	ARRAY[TABLE_ROW]	ARRAY[FLOAT]	ARRAY[FLOAT]
+Type	Enums.PlayerClasses	BOOL	BOOL	BOOL	TABLE_ROW	STRING_NAME	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	ARRAY[TABLE_ROW]	ARRAY[FLOAT]	ARRAY[FLOAT]
 Default		TRUE				PLANET_EARTH	0.2	0.0	0.0	1.0	0.0	0.0	0.0	0.0	0.0	0.0	0.0	1.0					1.0	inf
 Unit																								y		y	y
 Prefix/PLAYER_	PLAYER_CLASS_				PLAYER_																				TECHNOLOGY_

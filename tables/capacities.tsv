@@ -1,5 +1,5 @@
 name\Field	quality_exponent
-Type	FLOAT
+Type	FLOAT32
 Unit	
 Default	
 Prefix/CAPACITY_	

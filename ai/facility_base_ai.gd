@@ -378,7 +378,7 @@ func _init() -> void:
 		var trade_classes: PackedInt64Array = IVTableData.db_tables[&"resources"][&"trade_class"]
 		var researches: PackedByteArray = IVTableData.db_tables[&"resources"][&"research"]
 		var storage_classes: PackedInt32Array = IVTableData.db_tables[&"resources"][&"storage_class"]
-		var class_decays: PackedFloat64Array = IVTableData.db_tables[&"storage_classes"][&"decay"]
+		var class_decays: PackedFloat32Array = IVTableData.db_tables[&"storage_classes"][&"decay"]
 		_class_spaces = IVTableData.db_tables[&"storage_classes"][&"space"]
 		_resource_storage_classes.resize(n_resources)
 		_resource_decays.resize(n_resources)

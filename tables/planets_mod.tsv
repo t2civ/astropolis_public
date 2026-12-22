@@ -1,5 +1,5 @@
 	solar_transmission	wind_factor	geothermal_factor
-Type	FLOAT	FLOAT	FLOAT
+Type	FLOAT32	FLOAT32	FLOAT32
 Default	1.0
 Unit
 Prefix/PLANET_

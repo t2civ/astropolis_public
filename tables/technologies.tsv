@@ -1,5 +1,5 @@
 name\Field	area	log_pace	log_pace_spread	practice	diffusion_time	sources	source_links
-Type	TABLE_ROW	FLOAT	FLOAT	FLOAT	FLOAT	ARRAY[TABLE_ROW]	ARRAY[VECTOR4]
+Type	TABLE_ROW	FLOAT32	FLOAT32	FLOAT32	FLOAT32	ARRAY[TABLE_ROW]	ARRAY[VECTOR4]
 Unit		1/y			y
 Default		0.03/y	0.3				
 Prefix/TECHNOLOGY_	AREA_					TECHNOLOGY_

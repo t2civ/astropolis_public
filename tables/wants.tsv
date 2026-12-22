@@ -1,5 +1,5 @@
 name\Field	population	need	stage_weights	spending_share	committed_share	public_share	spread	in_inventory	in_inventory_rates	in_inventory_groups	in_inventory_mixes	in_atmos	in_atmos_rates	out_inventory	out_inventory_rates	out_atmos	out_atmos_rates
-Type	TABLE_ROW	TABLE_ROW	ARRAY[FLOAT]	FLOAT	FLOAT	FLOAT	FLOAT	ARRAY[TABLE_ROW]	ARRAY[FLOAT]	ARRAY[INT]	ARRAY[FLOAT]	ARRAY[TABLE_ROW]	ARRAY[FLOAT]	ARRAY[TABLE_ROW]	ARRAY[FLOAT]	ARRAY[TABLE_ROW]	ARRAY[FLOAT]
+Type	TABLE_ROW	TABLE_ROW	ARRAY[FLOAT]	FLOAT32	FLOAT32	FLOAT32	FLOAT32	ARRAY[TABLE_ROW]	ARRAY[FLOAT]	ARRAY[INT]	ARRAY[FLOAT]	ARRAY[TABLE_ROW]	ARRAY[FLOAT]	ARRAY[TABLE_ROW]	ARRAY[FLOAT]	ARRAY[TABLE_ROW]	ARRAY[FLOAT]
 Unit									t/y				t/y		t/y		t/y
 Default			1;1;1														
 Prefix/WANT_	POPULATION_	NEED_						RESOURCE_				RESOURCE_		RESOURCE_		RESOURCE_	

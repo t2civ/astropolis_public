@@ -53,4 +53,4 @@ MOON_MOON_POLAR_SHADED_REGOLITH																1
 MOON_MOON_CRUST_TERRAE								1
 MOON_MOON_CRUST_MARIA									1
 @ENTITY_X_ENTITY																	
-@DATA_TYPE=FLOAT																	
+@DATA_TYPE=FLOAT32																	

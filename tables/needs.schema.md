@@ -16,7 +16,7 @@ need (`POPULATION_MODEL.md`, "A population is what it needs" and "Needs").
     `committed_share` first with every other want's, then by `spending_share` (`wants.tsv`).
   - `FULFILLMENT` — What sentient beings require beyond the other two. It is bought as
     wellbeing is.
-- satiation_headroom — FLOAT, the need's reach: the most a want for it satisfies past the
+- satiation_headroom — FLOAT32, the need's reach: the most a want for it satisfies past the
   want, approached with diminishing returns as a decile buys past it, past a fill f of one a
   satisfaction of 1 + h(1 − e^(−(f − 1)/h)) (`FINANCIAL_MODEL.md`, "Saving and borrowing").
   Default `0.1`, where more past the want buys little more life or learning. Room's is long,
