@@ -39,7 +39,7 @@ func _ready() -> void:
 
 
 func _on_data_tables_postprocessed() -> void:
-	var resources_table: Dictionary = IVTableData.db_tables[&"resources"]
+	var resources_table: Dictionary[StringName, Variant] = IVTableData.db_tables[&"resources"]
 	resource_min_quantities = resources_table[&"min_quantity"]
 	for min_quantity in resource_min_quantities:
 		assert(min_quantity > 0.0 and is_finite(min_quantity), "a min_quantity is above nothing")

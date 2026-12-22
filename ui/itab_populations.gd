@@ -220,7 +220,7 @@ func timer_update() -> void:
 
 
 func _index_satisfiers() -> void:
-	var wants_table: Dictionary = _db_tables[&"wants"]
+	var wants_table: Dictionary[StringName, Variant] = _db_tables[&"wants"]
 	var want_populations: PackedInt32Array = wants_table[&"population"]
 	var want_needs: PackedInt32Array = wants_table[&"need"]
 	var want_inputs_column: Array[Array] = wants_table[&"in_inventory"]

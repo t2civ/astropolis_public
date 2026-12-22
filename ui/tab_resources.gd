@@ -25,7 +25,7 @@ var _n_extraction_resources := _extraction_resources.size()
 var _stratum_names: Array[StringName] = _db_tables[&"stratum_groups"][&"name"]
 var _survey_names: Array[StringName] = _db_tables[&"surveys"][&"name"]
 var _survey_substring: Array[StringName] = _db_tables[&"surveys"][&"substring"]
-var _stratum_types: Dictionary # table name enumeration
+var _stratum_types: Dictionary[StringName, int] # table name enumeration
 
 var _locus_name: StringName
 var _selection_name: StringName

@@ -150,7 +150,7 @@ func _set_data(targets_: Array[StringName], column_names_: Array[StringName],
 			use_name = targets_[i]
 		headers.append(use_name)
 
-	var populations_table: Dictionary = IVTableData.db_tables[&"populations"]
+	var populations_table: Dictionary[StringName, Variant] = IVTableData.db_tables[&"populations"]
 	var population_names: Array[StringName] = populations_table[&"name"]
 	var nonsentients: PackedByteArray = populations_table[&"nonsentient"]
 	var population_rows: Array[Array] = []

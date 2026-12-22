@@ -489,7 +489,7 @@ func _init() -> void:
 				Enums.UniqueLineItems.REVERSE_TAX_PAID)
 		_item_public_provision_paid = IVTableData.db_find(&"line_items", &"unique_type",
 				Enums.UniqueLineItems.PUBLIC_PROVISION_PAID)
-		var wants_table: Dictionary = IVTableData.db_tables[&"wants"]
+		var wants_table: Dictionary[StringName, Variant] = IVTableData.db_tables[&"wants"]
 		_want_needs = wants_table[&"need"]
 		_want_populations = wants_table[&"population"]
 		var public_shares: PackedFloat32Array = wants_table[&"public_share"]
@@ -1065,7 +1065,7 @@ func _author_taxes() -> void:
 		var row := IVTableData.get_row(proxy.name)
 		if row == -1:
 			return
-		var players_table: Dictionary = IVTableData.db_tables[&"players"]
+		var players_table: Dictionary[StringName, Variant] = IVTableData.db_tables[&"players"]
 		var wealth_tax_rates: PackedFloat32Array = players_table[&"wealth_tax_rate"]
 		var wealth_tax_thresholds: PackedFloat32Array = players_table[&"wealth_tax_threshold"]
 		var reverse_tax_rates: PackedFloat32Array = players_table[&"reverse_tax_rate"]

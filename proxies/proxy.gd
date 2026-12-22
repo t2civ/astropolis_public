@@ -90,7 +90,7 @@ static var _times: Array = IVGlobal.times
 static var _date: Array = IVGlobal.date
 static var _clock: Array = IVGlobal.clock
 static var _db_tables := IVTableData.db_tables
-static var _table_n_rows: Dictionary = IVTableData.table_n_rows
+static var _table_n_rows := IVTableData.table_n_rows
 @warning_ignore_restore("unused_private_class_variable")
 
 
