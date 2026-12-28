@@ -62,7 +62,7 @@ Notes:
 - **Regolith Processing Plants** — Bulk electrochemical or carbothermic reduction facilities for extracting oxygen and metal–metalloid separates from unsorted regolith without prior ore beneficiation. Key early-stage ISRU installations on airless bodies and Mars.
 - **Isotope Separation Plants** — Cryogenic distillation and electrolysis cascade facilities for separating deuterium from natural-abundance hydrogen or water to produce fusion-grade fuel.
 - **Recycling Centers** — Municipal waste collection, mechanical and optical sorting, and material recovery facilities with waste-to-energy incineration or plasma gasification for non-recyclable residual. Essential for mass-closure in space habitats.
-- **Industrial Recycling Facilities** — Mechanical shredding, pyrometallurgical smelting, and hydrometallurgical processing facilities for end-of-life equipment, manufacturing scrap, spent catalysts, and mixed industrial waste. Essential for mass-closure in space habitats.
+- **Industrial Recycling Facilities** — Crushing, screening, and sorting plants that turn ash, slag, rubble, and works' residues into aggregate.
 - **Nuclear Fuel Reprocessing Plants** — Aqueous or pyrochemical separation facilities for recovering fissile material from irradiated uranium and thorium fuel assemblies and concentrating fission products into vitrified high-level waste.
 
 
