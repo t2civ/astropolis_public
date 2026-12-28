@@ -14,7 +14,7 @@ The data type is ARRAY[FLOAT]; each cell holds 3 values delimited by semicolons:
 - 1 value, with an inline `y` — the research's gap: how far behind the frontier the player's
   scientists and engineers stood, in years, its know-how.
 - 1 value, with an inline `y` — the practice's gap: how far behind it the player's economy worked
-  on average, in years.
+  on average, in years, in what its plant practices.
 - 1 value — the research's share: of the research the player's funders allocate, a polity's public
   research and an agency's research, what goes to the domain, spread evenly over the domain's
   technologies; its business research goes where its operations practice. A player's shares sum
@@ -24,7 +24,10 @@ A player's average practice in each of the domain's technologies stands behind t
 two gaps blended by the technology's `practice` share (`technologies.tsv`), the research's weighing
 as far as its advance comes from research, and its know-how by its research's gap, or by that blend
 where it is less (`TECHNOLOGY_MODEL.md` in the development repository, "What a technology is",
-average practice); `technologies`, `technology_gaps` and `practice_gaps` in `players.tsv` name the
+average practice). Where none of the player's own plant at the start practices a technology
+(`facilities_modules.tsv`; `practices` in `operations.tsv`), its practice is its know-how: the
+practice's gap says how old its standing plant's ways are, and its first plant will be worked with
+what it knows. `technologies`, `technology_gaps` and `practice_gaps` in `players.tsv` name the
 technologies where it stands apart. Each level is read against the best player's in its technology
 at the start, the state of the art then, so a gap is read against the leader's.
 
