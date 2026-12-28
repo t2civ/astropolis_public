@@ -36,8 +36,8 @@ stood; the practice's so that its operations, drawing their work at their labor 
 (`labor_saving` in `operations.tsv`), take what an hour made in each of its sectors against the
 USA's in 2015 past what its schooling gives, its schooling spread over its deciles and its people
 going to the kinds of work by it, and its plant draws about the USA's share of the work its people
-offer (`tests/calibration/seed_audit.py`): the goods domains' (Industry, Materials,
-Chemistry and Energy) from its manufacturing's labor productivity, Society's from its services',
+offer (`tests/calibration/seed_audit.py`): the goods domains' (Industry,
+Extraction, Materials, Chemistry and Energy) from its manufacturing's labor productivity, Society's from its services',
 and farming's, the widest, named by technology in `players.tsv`, split between its industrial and
 traditional techniques. The shares are seeded from recall of each nation's government research by
 field, defense, health, energy and the sciences above all, and an agency's by program.
