@@ -36,10 +36,11 @@ residents' draw, as built" there).
   want, which comes first. The shares are relative: a type's are scaled to sum to one. Where public
   provision buys part of a want, its share shrinks with what is left to the decile to buy, and the
   others take up what it no longer spends.
-- committed_share — FLOAT32, the share of a need a decile buys before it spends at its discretion,
-  what the type's poorest still hold to of it: each input of its committed part is a bundle of its
-  own, bought from the decile's money with its existence wants, all of them sharing it by what
-  each costs where it can't pay for all of them. Of what public provision leaves the decile to buy.
+- committed_share — FLOAT32, under 1, the share of a need a decile buys before it spends at its
+  discretion, what the type's poorest still hold to of it: each input of its committed part is a
+  bundle of its own, bought after the decile's existence wants at up to what the part is worth to
+  it, all of them short alike where its money can't cover them. Of what public provision leaves the
+  decile to buy.
   Blank: none. Blank for an existence want, bought whole first, and for a want of a need whose tier
   is fulfillment, which has no committed part (`POPULATION_MODEL.md`, principle 7).
 - public_share — FLOAT32, the share of the want that governments provide in ordinary times, which
