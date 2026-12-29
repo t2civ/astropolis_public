@@ -38,10 +38,12 @@ Notes:
 - **Mines (near-surface)** — Underground and deep open-pit mining capacity for strata at approximately 0.1–0.5 km depth, including sub-seafloor operations on continental shelves.
 - **Mines (subsurface)** — Underground mining capacity for strata at approximately 0.5–2.0 km depth.
 - **Mines (deep subsurface)** — Underground mining capacity for deep strata at approximately 2.0–5.0 km depth.
-- **Wells (near-surface)** — Well drilling and completion equipment for hydrocarbon and groundwater extraction from formations at approximately 0.1–0.5 km depth, including offshore continental shelf.
-- **Wells (subsurface)** — Well drilling and completion equipment for hydrocarbon and groundwater extraction from formations at approximately 0.5–2.0 km depth.
-- **Wells (deep subsurface)** — Well drilling and completion equipment for hydrocarbon extraction from formations at approximately 2.0–5.0 km depth.
-- **Wells (extreme subsurface)** — Well drilling and completion equipment for hydrocarbon extraction from formations at approximately 5.0–12.0 km depth.
+- **Oil & Gas Wells (near-surface)** — Oil and gas wells drilled to formations at approximately 0.1–0.5 km depth, including offshore continental shelf, with their casing, wellheads, pumps and field equipment and the drilling and completing of them, nearly half their cost. They wear out as fast as a field's flow falls with no new wells drilled.
+- **Water Wells (near-surface)** — Groundwater wells of approximately 0.1–0.5 km depth, with their casing, screens and pumps.
+- **Oil & Gas Wells (subsurface)** — Oil and gas wells, as near the surface, to formations at approximately 0.5–2.0 km depth.
+- **Water Wells (subsurface)** — Groundwater wells of approximately 0.5–2.0 km depth, with their casing, screens and pumps.
+- **Oil & Gas Wells (deep subsurface)** — Oil and gas wells, as near the surface, to formations at approximately 2.0–5.0 km depth.
+- **Oil & Gas Wells (extreme subsurface)** — Gas wells, as near the surface, to formations at approximately 5.0–12.0 km depth.
 - **Desalination Plants** — Reverse osmosis, multi-stage flash distillation, or electrodialysis facilities producing fresh water from seawater, brackish water, or brine, with integrated mineral recovery from concentrated reject brine. On ocean worlds, applicable to melt-probe or plume-sourced water.
 - **Volatiles Extraction Plants** — Thermal processing, sublimation trapping, and mechanical extraction facilities for recovering water, carbon dioxide, ammonia, and other volatile species from ice deposits, permafrost, regolith, and brine reservoirs.
 - **Volatiles Extraction Plants (alt)**, **Mines (subsurface alt)** — The same plants and mines working a second area beside the first at the same depth, such as a permanently shadowed polar crater beside the sunlit regolith, or the mare crust beside the highlands.

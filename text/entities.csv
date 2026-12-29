@@ -157,10 +157,12 @@ MODULE_D_T_FUSION_PLANTS,D-T Fusion Plants
 MODULE_D_3HE_FUSION_PLANTS,D-³He Fusion Plants
 MODULE_3HE_3HE_FUSION_PLANTS,³He-³He Fusion Plants
 MODULE_RADIOISOTOPE_GENERATORS,Radioisotope Generators
-MODULE_NEAR_SURFACE_WELLS,Wells (near-surface)
-MODULE_SUBSURFACE_WELLS,Wells (subsurface)
-MODULE_DEEP_SUBSURFACE_WELLS,Wells (deep subsurface)
-MODULE_EXTREME_SUBSURFACE_WELLS,Wells (extreme subsurf)
+MODULE_NEAR_SURFACE_WELLS,Oil & Gas Wells (near-surface)
+MODULE_NEAR_SURFACE_WATER_WELLS,Water Wells (near-surface)
+MODULE_SUBSURFACE_WELLS,Oil & Gas Wells (subsurface)
+MODULE_SUBSURFACE_WATER_WELLS,Water Wells (subsurface)
+MODULE_DEEP_SUBSURFACE_WELLS,Oil & Gas Wells (deep subsurface)
+MODULE_EXTREME_SUBSURFACE_WELLS,Oil & Gas Wells (extreme subsurf)
 MODULE_SURFACE_MINES,Mines (surface)
 MODULE_NEAR_SURFACE_MINES,Mines (near-surface)
 MODULE_SUBSURFACE_MINES,Mines (subsurface)
