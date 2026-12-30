@@ -16,8 +16,8 @@ extends RefCounted
 ## Emitted on the proxy thread when a new [Proxy] joins the registry.
 signal proxy_added(proxy: Proxy)
 
-## Emitted when player ownership changes. FIXME — added for NetworkLobby;
-## not hooked up anywhere else yet.
+## Emitted when player ownership changes. Nothing listens to it yet.
+# FIXME: _NetworkLobby emits two arguments, a player name and -1.
 signal player_owner_changed(fixme: Variant)
 
 

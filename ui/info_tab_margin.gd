@@ -12,7 +12,7 @@ extends MarginContainer
 ## [InfoPanel]'s header. Added programmatically so it persists with the
 ## panel.
 
-const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL  ## Save/load mode (procedural node).
+const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL
 
 ## The hosted [InfoTabContainer]. Created in [code]_init()[/code] when
 ## [param new_] is true; otherwise restored from save state.

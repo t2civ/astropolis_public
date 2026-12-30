@@ -27,7 +27,7 @@ extends MarginContainer
 ## that facility. Header and row tooltips define the values; the model behind them is
 ## POPULATION_MODEL.md.
 
-const SCENE := "res://public/ui/itab_populations.tscn"  ## Scene file for instancing.
+const SCENE := "res://public/ui/itab_populations.tscn"
 
 enum {
 	TAB_DEMOGRAPHY,
@@ -85,8 +85,7 @@ const ALERT_COLOR := Color(1.0, 0.4, 0.4)
 const BAR_COLOR := Color(0.62, 0.62, 0.62)
 const SECTION_COLOR := Color(0.62, 0.62, 0.62)
 
-const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL  ## Save/load mode (procedural node).
-## Member names persisted by save/load.
+const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL
 const PERSIST_PROPERTIES: Array[StringName] = [
 	&"population_type",
 	&"current_tab",

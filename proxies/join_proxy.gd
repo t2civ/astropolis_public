@@ -34,7 +34,7 @@ extends Proxy
 ##
 ## JOIN_<star>_PLANETS_<player> (<-data from planet Facilities for Player)
 ## JOIN_<star>_MOONS_<player> (<-data from JOIN_<planet>_MOONS_<player> below)
-## JOIN_<star>_SPACE_<player> (<-data from JOIN_<planet>_SPACE_<player>)
+## JOIN_<star>_SPACE_<player> (<-data from JOIN_<planet>_SPACE_<player> & non-planet spacecraft)
 ## JOIN_<star>_PLANETOIDS_<player> (<-data from planetoid Facilities for Player)
 ##
 ## JOIN_<planet>_MOONS_<player> (<-data from all moon Facilities of a planet)

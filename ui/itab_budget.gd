@@ -8,55 +8,34 @@
 class_name ITabBudget
 extends MarginContainer
 
-## "Budget" tab subpanel for [InfoPanel]. Shows the selected entity's chart of
-## accounts as one subtab per financial statement (income, cash flow, balance), and
-## its budgets in the Funding subtab. A selected body shows links to the facilities
-## at it instead.
+## "Budget" tab subpanel for [InfoPanel]. Shows the selected entity's chart of accounts as one
+## subtab per financial statement (income, cash flow, balance), and its budgets in the Funding
+## subtab. A selected body shows links to the facilities at it instead.
 ##
-## The income statement is a waterfall: revenue and cost-of-goods groups, a
-## derived gross-profit line, an operating-expense group, a derived
-## operating-income line, a tax group, and a derived net-income line; each
-## group expands to its leaves. The cash-flow statement shows inflow and
-## outflow groups (by per-leaf direction) plus a derived net-cash-flow line.
-## The balance statement shows asset, liability, and equity groups. Each statement
-## shows the facility's own account above its bottom line; a player's treasuries,
-## booked at its administrative center, follow it, each as one group of its own
-## (FINANCIAL_MODEL.md, "The accounts"). A line item kept per counterparty, such as a treasury's
-## funding by facility, is a row for each counterparty, named by both.
-##
-## Each statement is a grid of recent quarters, newest at right. A header row
-## labels the quarters ("2025Q1", ...) and its leftmost cell names the USD
-## display unit; the "<" / ">" buttons shift the visible quarter window. Values
-## show with SI prefixes ("55.5k").
+## Each statement is a grid of recent quarters, newest at right, its groups expanding to their line
+## items. It shows the facility's own account above its bottom line; a player's treasuries, booked
+## at its administrative center, follow it, each as one group of its own (FINANCIAL_MODEL.md, "The
+## accounts"). A line item kept per counterparty, such as a treasury's funding by facility, is a row
+## for each counterparty, named by both.
 ##
 ## The Funding subtab shows budgets, each as a bar graph of its lines (FINANCIAL_MODEL.md,
-## "Budgets"): its committed lines as shares of what it has to spend a year, and its discretionary
-## lines as shares of what they leave, the rest of its budget last. At an administrative center or
-## for a player it shows each of its player's treasuries' budgets, each under its credit rating, its
-## spread and the rate the credit market lends to it at, and at a facility its own budget, below its
-## owners' lines for it where it isn't its player's center and its credit, what its lenders read of
-## it: its rating, spread and rate, what it owes as a share of its debt capacity, and the income
-## that carries its debt, now and through the cycle (FINANCIAL_MODEL.md, "Risk"). Each bar is its
-## line's share, marked on the same scale where the line drew last quarter and where its current
-## trend, this quarter's pace, puts it. The bar's tooltip gives both draws, beside a legend of its
-## colors. A line its owner sets, a treasury's funding of a facility, a polity's appropriation of an
-## agency and its public provision and a facility's R&D and expansion, shows the share it is set at,
-## a facility by its short name; with no share it shows what it funds: an appropriation all its
-## agency lacks, unbounded across the bar's width, and a funding line nothing. An agency's budgets,
-## its treasury's and its facilities', have no rest: what it is appropriated is spent.[br][br]
+## "Budgets"): at an administrative center or for a player, each of its player's treasuries'; at a
+## facility, its own, with what its lenders read of it (FINANCIAL_MODEL.md, "Risk"). Each bar is its
+## line's share, marked where the line drew last quarter and where this quarter's pace puts it. With
+## no share set, an appropriation shows all its agency lacks, unbounded across the bar's width, and
+## a funding line nothing.[br][br]
 ##
 ## Where this machine's human plays the player ([method PlayerProxy.is_local_human]), each line its
 ## owner sets has an Auto checkbox, checked while the player's AI sets it; unchecked, the line is
 ## held and its bar drags. What it moves is taken up by the budget's lines on auto and its rest, as
 ## far as they go, or where it has neither, by its other lines. With unlimited money
 ## ([code]ThreadsafeGlobal.sandbox_unlimited_money[/code]) each of its treasuries' budgets has one
-## too, and unchecked its total is typed in. The Balance subtab shows such a treasury's cash as
-## unbounded.
+## too, and unchecked its total is typed in.
 ##
 ## The Funding subtab comes first, then placeholder grants and R&D subtabs, then the
 ## statements' subtabs in [code]Enums.StatementTypes[/code] order.
 
-const SCENE := "res://public/ui/itab_budget.tscn"  ## Scene file for instancing.
+const SCENE := "res://public/ui/itab_budget.tscn"
 
 const SUBGROUP_INDENT := 25
 
@@ -94,8 +73,7 @@ shares of research across knowledge domains, their
 research areas and their technologies."""],
 ]
 
-const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL  ## Save/load mode (procedural node).
-## Member names persisted by save/load.
+const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL
 const PERSIST_PROPERTIES: Array[StringName] = [
 	&"current_tab",
 	&"_on_ready_tab",
@@ -494,8 +472,7 @@ func _get_proxy_data(target_name: StringName) -> void:
 		footer = ["SUBTOTAL_NET_CASH_FLOW", _subtract_series(inflow_series, outflow_series)]
 	elif statement == _balance_statement:
 		# Asset / liability / equity groups (by per-leaf balance_class); a group with
-		# no nonzero leaf is dropped so unused sections stay hidden. No footer (the
-		# balancing identity is a later step).
+		# no nonzero leaf is dropped so unused sections stay hidden.
 		_append_balance_group(groups, proxy, accountings,
 				Enums.BalanceClasses.BALANCE_CLASS_ASSET, "SUBTOTAL_ASSETS")
 		_append_balance_group(groups, proxy, accountings,
@@ -574,8 +551,6 @@ func _collect_signed_group(proxy: Proxy, accountings: Dictionary[int, float], su
 
 func _append_balance_group(groups: Array, proxy: Proxy, accountings: Dictionary[int, float],
 		balance_class: int, title: String) -> void:
-	# Appends the balance-class group unless it has no nonzero leaf (keeps empty
-	# Liabilities / Equity sections hidden).
 	var group := _collect_summed_group(proxy, accountings, _balance_statement,
 			_item_balance_classes, balance_class, title)
 	var rows: Array = group[2]

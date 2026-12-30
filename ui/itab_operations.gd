@@ -15,7 +15,7 @@ extends MarginContainer
 ##
 ## Tab indices follow row enumerations in [code]op_classes.tsv[/code].
 
-const SCENE := "res://public/ui/itab_operations.tscn"  ## Scene file for instancing.
+const SCENE := "res://public/ui/itab_operations.tscn"
 
 
 enum {
@@ -65,8 +65,6 @@ var headers_texts: Array[Array] = [
 var _unit_multipliers := IVUnits.unit_multipliers
 var _selection_manager: AstroSelectionManager
 var _suppress_tab_listener := true
-
-#var _name_column_width := 250.0 # TODO: resize on GUI resize (also in RowItem)
 
 # table indexing
 var _db_tables := IVTableData.db_tables
@@ -336,13 +334,11 @@ func _get_proxy_data(target_name: StringName) -> void:
 
 func _update_tab_display(target_name: StringName, tab: int, n_modules: int, has_financials: bool,
 		data: Array) -> void:
-	# header changes
 	var revenue_hdr: Label = _revenue_hdrs[tab]
 	var margin_hdr: Label = _margin_hdrs[tab]
 	revenue_hdr.text = "Revenue\n($M/y)" if has_financials else ""
 	margin_hdr.text = "Margin\n(% gr)" if has_financials else ""
 
-	# make ModuleFoldables as needed
 	var vbox: VBoxContainer = _vboxes[tab]
 	var n_children := vbox.get_child_count()
 	while n_children < n_modules:
@@ -359,7 +355,6 @@ func _update_tab_display(target_name: StringName, tab: int, n_modules: int, has_
 		module_box.show()
 		i += 1
 
-	# hide unused
 	while i < n_children:
 		var module_box: ModuleFoldable = vbox.get_child(i)
 		module_box.hide()
@@ -426,7 +421,6 @@ class ModuleFoldable extends FoldableContainer:
 			ops_row.show()
 			i += 1
 		
-		# hide unused
 		i = n_ops
 		while i < n_children:
 			var ops_row: RowItem = _foldable_vbox.get_child(i)
@@ -451,7 +445,7 @@ class RowItem extends HBoxContainer:
 	var flow_label := Label.new()
 	var revenue_label := Label.new()
 	var margin_label := Label.new()
-	var controler := Control.new() # TODO
+	var controler := Control.new()
 	
 	var _module: bool
 	var _base_column_width: float

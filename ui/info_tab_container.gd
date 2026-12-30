@@ -12,11 +12,9 @@ extends TabContainer
 ## populations, operations, markets, physical, orbit, build, budget).
 ##
 ## Added programmatically (rather than via .tscn) so its subpanels persist
-## across save/load. TODO: Generalize so subpanel classes don't have to be
-## maintained here.
+## across save/load.
 
-const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL  ## Save/load mode (procedural node).
-## Member names persisted by save/load.
+const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL
 const PERSIST_PROPERTIES: Array[StringName] = [
 	&"memory",
 	&"_on_ready_tab",

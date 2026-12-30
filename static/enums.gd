@@ -30,17 +30,14 @@ enum UniqueResources {
 }
 
 
-## Identifies a module as having unique internal (hard-coded) mechanics. One
-## and only one must exist in modules.tsv.
+## Tags in modules.tsv ([code]unique_type[/code]), each on one row. No code reads them yet.
 enum UniqueModules {
 	CONSTRUCTION_YARDS,
 }
 
 
-## Identifies an operation with unique internal (hard-coded) mechanics. Each
-## member must exist exactly once in operations.tsv. These are the renewable-power
-## operations, whose run rate the simulation sets from a computed environmental
-## capacity factor (by locus and site) rather than from a player or market lever.
+## Tags in operations.tsv ([code]unique_type[/code]), each on exactly one row: the renewable-power
+## operations, which code finds by them (operations.schema.md).
 enum UniqueOperations {
 	SOLAR_POWER,
 	WIND_POWER,
@@ -284,8 +281,6 @@ enum CreditRatings {
 ## Random-player selection options for game start.
 enum RandomPlayer {
 	RANDOM,
-#	RANDOM_SPACE_AGENCY,
-#	RANDOM_SPACE_COMPANY,
 }
 
 ## Astropolis additions to ivoyager [code]IVBody.BodyFlags[/code]. Bits 40+

@@ -22,8 +22,8 @@ extends TextureRect
 
 ## TextureRect widget that displays the current selection texture_2d. Acts like
 ## a button for "re-selection" (re-centers the selection).
-##
-## FIXME: Needs focus state display. Make this an image in a Button like [IVNavButton].
+
+# FIXME: Needs focus state display. Make this an image in a Button like IVNavButton.
 
 var _hint_extension := "\n\n" + tr(&"HINT_SELECTION_IMAGE")
 var _selection_manager: IVSelectionManager

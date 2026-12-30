@@ -11,17 +11,17 @@ extends BaseAI
 ## Default AI for every facility. A human player's facilities run it too, and it sets whatever
 ## their human leaves on auto (see [Proxy]).
 ##
-## A facility's management (AI_ARCHITECTURE.md, "Who each AI is"). Each interval it authors its
-## trader's posture, a port's trader its merchant and any other its facility's support; a strategy
-## for each tradable resource, from what the facility can make and use, its own shortage and its
-## player's directives, which sets the resource's stock lever and what of it the facility may not
-## make or use; at a port, the stock of each resource it holds for its market past its own use,
-## sized by what its market delivers and held at a price below what it expects a unit to fetch, its
-## market's cost of supply, less carrying it ([constant SPECULATION_TIME]); the
-## facility's posture, from its player's directive for it, which sets its expansion share, its
+## A facility's management (AI_ARCHITECTURE.md, "Who each AI is"). Each interval it decides:[br]
+## - its trader's posture, a port's trader its merchant and any other its facility's support;[br]
+## - a strategy for each tradable resource, which sets the resource's stock lever and what of it
+## the facility may not make or use;[br]
+## - at a port, the stock of each resource it holds for its market past its own use, and at what
+## price ([constant SPECULATION_TIME]);[br]
+## - the facility's posture, from its player's directive for it, which sets its expansion share, its
 ## owners' required return and at an agency its research shares, a wind-down taking every module off
-## auto and cancelling every buildout; the [member interest_cover]; and its operations' run policy,
-## from its posture.
+## auto and cancelling every buildout;[br]
+## - its [member interest_cover];[br]
+## - its operations' run policy, from its posture.
 ##
 ## To implement a custom facility AI, extend this class and add
 ## [code]const OVERRIDE_AI := true[/code].[br][br]
@@ -279,7 +279,7 @@ static var facility_resource_strategy_defs: Array[Dictionary] = [
 ## operation earns ([method FacilityProxy.set_operations_target_margin]).
 static var operation_strategy_defs: Array[Dictionary] = [
 	{}, # AUTO — full target, server reactive gating only
-	{}, # PROFIT_MAXIMIZE (margin floor is now the universal base mode)
+	{}, # PROFIT_MAXIMIZE — the margin floor that every operation has
 	{}, # VOLUME_MAXIMIZE — run full regardless of margin
 	{}, # BASELOAD — steady rate (tuning TBD)
 	{}, # PEAKER — idle until spike (tuning TBD)
@@ -485,11 +485,8 @@ func _capability_strategy(resource_type: int) -> int:
 	if !can_produce and !can_consume:
 		return _RS.NEUTRAL
 	if can_produce and can_consume:
-		# Produced and consumed here, where nothing but a stock covers an interval's
-		# gap between what is made and what is drawn: with no stock held past the
-		# critical level, what only builds, maintenance and the residents' other wants
-		# drew went short an interval at a time (PRODUCTION_MODEL.md, "A facility's
-		# stock of a resource").
+		# Produced and consumed here, where nothing but a stock covers an interval's gap between
+		# what is made and what is drawn (PRODUCTION_MODEL.md, "A facility's stock of a resource").
 		return _RS.NEUTRAL
 	if can_produce:
 		return _RS.PRIMARY_PRODUCT
@@ -635,15 +632,10 @@ func _reconcile_facility_strategy() -> int:
 	return FS.GROWTH # NEUTRAL and any add-on directive: autonomous growth
 
 
-## Translates the posture's def into the facility's expansion share (the share of its budget past
-## its committed lines its expansion buildouts spend; NAN holds;
-## [member FacilityProxy.expansion_share]), and into the research shares of the research resources
-## ([code]research[/code] in [code]resources.tsv[/code]), at an agency all expansion's share leaves
-## and elsewhere none. Where its human holds one, the other, with the payouts that are their
-## residual where it isn't an agency's, fills what the held one leaves, in proportion to their
-## shares (FINANCIAL_MODEL.md, "Budgets"). Leaves what is held alone. Sets the owners' required
-## return, the posture's or [member required_return], the facility's [member interest_cover], and
-## the cash it keeps, [member cash_reserve_span] of its outgoings once it has a budget.
+## Applies the posture's def: the facility's expansion share, its research shares, its owners'
+## required return, its [member interest_cover] and the cash it keeps, [member cash_reserve_span] of
+## its outgoings once it has a budget. Leaves a share its human holds alone, the others filling what
+## it leaves (FINANCIAL_MODEL.md, "Budgets").
 func _apply_facility_knobs(strategy: int) -> void:
 	var def := facility_strategy_defs[strategy]
 	var owners_return: float = def.get(&"required_return", required_return)
@@ -731,13 +723,11 @@ func _get_usual_lever(resource_type: int, strategy: int) -> float:
 	return lever
 
 
-## Moves each tradable resource's speculative stock and the local price it is held at over
-## [param delta] toward their targets ([constant SPECULATION_TIME]): at a port, what its market's
-## trades delivered over its window less what its own trader bought and sold, over the facility's
-## time horizon, held at [method _get_speculative_price]; none where it expects no price, nor
-## anywhere but a port, nor before its locus's first survey. None where
-## [member BaseAI.held_at_seeds]: what it reads is what the market brings. What its market's others
-## deliver sizes it, never its own trades, which would feed its buying back into its size.
+## Moves each tradable resource's speculative stock and the local price it is held at over [param
+## delta] toward their targets ([constant SPECULATION_TIME]), sized by what its market's others
+## deliver, never by its own trades, which would feed its buying back into its size
+## (PRODUCTION_MODEL.md, "A port's speculative stock"). None anywhere but a port, nor before
+## its locus's first survey, nor where [member BaseAI.held_at_seeds].
 func _update_speculative_stocks(delta: float) -> void:
 	if held_at_seeds or !(delta > 0.0):
 		return
@@ -771,16 +761,11 @@ func _update_speculative_stocks(delta: float) -> void:
 				if held > 0.0 else price)
 
 
-## Returns the local price at which the facility would hold half its speculative stock of
-## [param resource_type]: what it expects a unit to fetch here when it sells, less carrying it there
-## at [param owners_return], a share a second, and its class's decay, less keeping it in its class's
-## space until then ([method _get_space_cost]), its full carry. Where its market shows a glut, its
-## end [param glut_end] from now ([method _read_glut]), whose end needs laid-up plant back
-## ([method _is_return_needed]), it expects that plant's return cost at the end; otherwise its
-## market's price back at its cost of supply within [constant SPECULATION_HORIZON], as its locus's
-## survey publishes it, less the leg a sale out pays. 0.0 where it expects nothing: where the survey
-## withholds its cost of supply, as where fewer than three facilities there make it, and where
-## keeping it would cost more than it expects.
+## Returns the local price at which the facility would hold half its speculative stock of [param
+## resource_type]: what it expects a unit to fetch here when it sells, less its full carry until
+## then at [param owners_return], a share a second. [param glut_end] is when the glut its market
+## shows ends, from now ([method _read_glut]). 0.0 where it expects nothing: where the survey
+## withholds its cost of supply, and where keeping it would cost more than it fetches.
 func _get_speculative_price(resource_type: int, glut_end: float, owners_return: float) -> float:
 	var expected := NAN
 	var time := SPECULATION_HORIZON
@@ -820,14 +805,8 @@ func _get_space_cost(resource_type: int) -> float:
 ## Returns the time from now to the end of the glut of [param resource_type] its market shows,
 ## counted down over [param delta]: NAN where it shows none, INF where its end isn't foreseen. It
 ## reads its market from its locus's survey as each one lands (PRODUCTION_MODEL.md, "The survey"),
-## or where the survey withholds it, from the facility's own figures each interval, all of its
-## market where it stands alone; a change from one to the other starts its reading afresh. It takes
-## the least its market's users keep to be what it keeps itself, its own critical level's cover, as
-## a firm reckons its industry's operating minimum from its own. A glut is seen where the market's
-## cover, its stock over its use, stands past that by [member glut_horizons] time horizons while its
-## stock falls, and its end reckoned as the time the stock takes to fall to it at its fall, averaged
-## over [constant SPECULATION_TIME]; both are read only while the cover stands past it. What its
-## holders trade among themselves moves nothing in or out of the stock.
+## or where the survey withholds it, from the facility's own figures each interval. A glut is a
+## stock past what its users keep by [member glut_horizons] time horizons of its use.
 func _read_glut(resource_type: int, delta: float) -> float:
 	var glut_end := _glut_ends[resource_type] - delta
 	_glut_ends[resource_type] = glut_end
@@ -905,11 +884,10 @@ func _set_operation_strategy(operation_type: int, strategy_id: int) -> void:
 	operation_strategy_changed.emit(operation_type, strategy_id)
 
 
-## Authors per-operation run-rate policy and applies its server knobs — the
-## operation analog of [method _author_resource_strategies]. v1 derives one
-## posture-driven strategy for all of the facility's operations; the server's
-## per-interval gating then acts on it. Called wherever the facility posture is
-## (re)authored.
+## Authors per-operation run-rate policy and applies its server knobs — the operation analog of
+## [method _author_resource_strategies]: one posture-driven strategy for all of the facility's
+## operations; the server's per-interval gating then acts on it. Called wherever the facility
+## posture is (re)authored.
 func _author_operation_strategies() -> void:
 	const CAN_HAVE := FacilityProxy.OperationsFlags.CAN_HAVE
 	var strategy := _reconcile_operation_strategy()
@@ -920,10 +898,9 @@ func _author_operation_strategies() -> void:
 		_apply_operation_knobs(operation_type, strategy)
 
 
-## Maps the facility posture to a per-operation run-rate strategy. v1: a
-## profit-optimizing posture margin-gates operations; every other posture runs AUTO
-## (server-gated full run, today's behavior). A custom AI overrides this for richer
-## per-operation policy (e.g. from each op's resource strategies).
+## Maps the facility posture to a per-operation run-rate strategy: a profit-optimizing posture
+## margin-gates operations; every other posture runs AUTO (server-gated full run). A custom AI
+## overrides this for richer per-operation policy (e.g. from each op's resource strategies).
 func _reconcile_operation_strategy() -> int:
 	if facility_strategy == FacilityStrategies.PROFITABILITY:
 		return OperationStrategies.PROFIT_MAXIMIZE

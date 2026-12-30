@@ -22,7 +22,7 @@ extends MarginContainer
 ## Set [member local_only], [member header_text] and [member centered] before adding it to the
 ## tree.
 
-const SCENE := "res://public/ui_widgets/local_selections.tscn"  ## Scene file for instancing.
+const SCENE := "res://public/ui_widgets/local_selections.tscn"
 const HEADER_SPACING := 10.0
 
 ## Lists only the facilities at the selected body: no offworld or system sections.
@@ -179,7 +179,6 @@ func _set_selections_recursive(locus: LocusProxy, is_star: bool, root_call := fa
 			_offworld.append(locus_gui_name)
 		_selection_lookup[locus_gui_name] = locus.body_name
 	
-	# recurse satallites
 	for satellite_name in locus.satellites:
 		_set_selections_recursive(locus.satellites[satellite_name], is_star)
 
@@ -205,21 +204,18 @@ func _update_foldable(index: int) -> void:
 	var n_buttons := vbox.get_child_count()
 	var content: Array[String] = _section_content[index]
 	var n_items := content.size()
-	# add buttons as needed
 	while n_buttons < n_items:
 		var button := Button.new()
 		button.pressed.connect(_on_pressed.bind(button))
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		vbox.add_child(button)
 		n_buttons += 1
-	# set button texts
 	var item_index := 0
 	while item_index < n_items:
 		var button: Button = vbox.get_child(item_index)
 		button.text = content[item_index]
 		button.show()
 		item_index += 1
-	# hide unused
 	while item_index < n_buttons:
 		var button: Button = vbox.get_child(item_index)
 		button.hide()

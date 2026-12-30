@@ -15,7 +15,7 @@ extends Control
 ## the entire GUI on a hotkey, and lazily creates the [InfoPanel] on a new
 ## game.
 
-const PERSIST_MODE := IVGlobal.PERSIST_PROPERTIES_ONLY  ## Save/load mode; child GUIs persist.
+const PERSIST_MODE := IVGlobal.PERSIST_PROPERTIES_ONLY
 
 
 func _ready() -> void:
@@ -37,7 +37,7 @@ func _shortcut_input(event: InputEvent) -> void:
 func _on_system_tree_built(is_new_game: bool) -> void:
 	if !is_new_game:
 		return
-	var info_panel: InfoPanel = IVFiles.make_object_or_scene(InfoPanel) # FIXME: create()
+	var info_panel: InfoPanel = IVFiles.make_object_or_scene(InfoPanel)
 	info_panel.set_build_subpanels(true)
 	add_child(info_panel)
 	info_panel.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM, PRESET_MODE_MINSIZE)

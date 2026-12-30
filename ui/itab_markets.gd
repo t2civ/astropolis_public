@@ -23,14 +23,15 @@ extends MarginContainer
 ## local price where it has none, reads from 1.00 to 999 dollars ([ResourceUnits]). Header tooltips
 ## define the columns.[br][br]
 ##
-## The desired rate is read at the locus market's price, which stands at its seed where nothing
-## trades (PRODUCTION_MODEL.md, "A facility's flows with the market").[br][br]
+## The desired rate is read where the facility's trader could trade now, or at its own price where
+## its market has none (PRODUCTION_MODEL.md, "A facility's flows with the market", where they are
+## read).[br][br]
 ##
 ## Tab indices follow row enumerations in [code]resource_classes.tsv[/code], with a
 ## placeholder transport tab after them and last the credit market ([CreditMarketView]), the same
 ## at every selection.
 
-const SCENE := "res://public/ui/itab_markets.tscn"  ## Scene file for instancing.
+const SCENE := "res://public/ui/itab_markets.tscn"
 
 enum {
 	TAB_ENERGY,
@@ -156,8 +157,7 @@ const UNBOUNDED := "∞" ## Stock that nothing draws on.
 const WARNING_COLOR := Color(1.0, 0.75, 0.3)
 const ALERT_COLOR := Color(1.0, 0.4, 0.4)
 
-const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL  ## Save/load mode (procedural node).
-## Member names persisted by save/load.
+const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL
 const PERSIST_PROPERTIES: Array[StringName] = [
 	&"view",
 	&"current_tab",
@@ -918,7 +918,7 @@ class RowData extends RefCounted:
 	var disposal_rate: float
 	var decay_rate: float
 	var critical_rate: float
-	var desired_rate: float # NAN without a market price
+	var desired_rate: float # NAN where the facility has no price at all
 	var window_long: float
 	var window_short: float
 	var quarters: Array[QuarterData] = []

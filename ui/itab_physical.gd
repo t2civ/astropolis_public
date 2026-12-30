@@ -12,11 +12,11 @@ extends MarginContainer
 ## selected body (mass, radius, density, atmosphere, surface composition,
 ## stratum resources).
 
-const SCENE := "res://public/ui/itab_physical.tscn"  ## Scene file for instancing.
+const SCENE := "res://public/ui/itab_physical.tscn"
 
 
-const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL  ## Save/load mode (procedural node).
-const PERSIST_PROPERTIES: Array[StringName] = []  ## Member names persisted by save/load.
+const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL
+const PERSIST_PROPERTIES: Array[StringName] = []
 
 var _selection_manager: AstroSelectionManager
 

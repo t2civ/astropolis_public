@@ -13,10 +13,10 @@ extends MarginContainer
 ## (planetary, lunar, system space, etc.) using a [DevStats] widget.
 
 
-const SCENE := "res://public/ui/itab_development.tscn"  ## Scene file for instancing.
+const SCENE := "res://public/ui/itab_development.tscn"
 
-const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL  ## Save/load mode (procedural node).
-const PERSIST_PROPERTIES: Array[StringName] = []  ## Member names persisted by save/load.
+const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL
+const PERSIST_PROPERTIES: Array[StringName] = []
 
 var _selection_manager: AstroSelectionManager
 
@@ -25,9 +25,6 @@ var _selection_manager: AstroSelectionManager
 
 
 func _ready() -> void:
-	
-	# FIXME: SelectionManager handling & UI refresh
-	
 	visibility_changed.connect(_update_selection)
 	_dev_stats.has_stats_changed.connect(_update_no_development)
 	_selection_manager = IVSelectionManager.get_selection_manager(self)

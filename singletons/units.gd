@@ -25,11 +25,7 @@ extends Node
 ## This file replaces the Units plugin's template file at
 ## [code]addons/ivoyager_units/units.gd[/code], as set in
 ## [code]res://ivoyager_override.cfg[/code], to add the game's units: computation,
-## biodiversity and money ([constant USD]). The template's units are unchanged.
-## The Planetarium's
-## [url=https://github.com/ivoyager/planetarium/blob/master/planetarium/units.gd]
-## units.gd[/url] records the lighting and shadow trouble that scale
-## ([constant METER]) gave before Godot 4.7.[br][br]
+## biodiversity and money ([constant USD]). The template's units are unchanged.[br][br]
 ##
 ## See [IVQConvert] for unit quantity conversion API. In short, unit strings are
 ## first tested in [member unit_multipliers] and then in [member unit_lambdas].
@@ -82,7 +78,7 @@ const GRAVITATIONAL_CONSTANT := 6.67430e-11 * METER ** 3 / (KG * SECOND ** 2)
 
 # *********** Astropolis additions ***********
 
-const BIT := 1.0 # TODO: Backport to I, Voyager and use in unit_multipliers
+const BIT := 1.0
 const FLOP := 1.0 ## Time integral of [constant FLOPS].
 const FLOPS := FLOP / SECOND ## Same as real-world FLOPS except FP32-equivalent.
 const SPP := 1.0 ## Biodiversity (effective species).

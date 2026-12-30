@@ -68,13 +68,9 @@ const INTERVAL := 7.0 * IVUnits.DAY ## AI tick interval. See [constant BaseAI.IN
 ## index runs best off first (POPULATION_MODEL.md, "Demographics", inequality).
 const N_DECILES := 10
 
-## ivoyager save/load category. A Proxy persists NONE of its server data — Net
-## components and scalar fields all re-flow from the server entity via
-## _set_network_init() + dirty-sync. A subclass DOES persist its cross-proxy
-## references (and the few relationship scalars a peer sets), so save/load relinks
-## the proxy graph directly instead of re-resolving it, and the values held off
-## auto; list those in the subclass's PERSIST_PROPERTIES. Never persist a Net
-## component or entity data.
+## A subclass lists in its PERSIST_PROPERTIES its references to other proxies, the few relationship
+## scalars a peer sets and the values held off auto. Never persist what syncs from the server: it
+## comes again on load.
 const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL
 
 
@@ -85,7 +81,6 @@ static var proxy_bus: ProxyBus ## Shared [ProxyBus] for proxy-thread signals and
 static var n_resources: int ## Number of resource types.
 static var _base_class_instantiated := false
 
-# FIXME: Change below to public "convenience" values or remove...
 static var _times: Array = IVGlobal.times
 static var _date: Array = IVGlobal.date
 static var _clock: Array = IVGlobal.clock
@@ -615,8 +610,9 @@ func get_financials_cost_of_goods_sold_history() -> PackedFloat64Array:
 	return PackedFloat64Array()
 
 
-## Returns the derived subtotals array (revenue, cost-of-goods, gross-output,
-## gross-profit, net-cash-flow), or empty.
+## Returns the statements' derived subtotals, or empty: revenue, cost of goods, gross output, gross
+## profit, net cash flow, assets, liabilities, equity, operating expense, operating income, tax and
+## net income, in that order.
 func get_financials_subtotals() -> PackedFloat64Array:
 	return PackedFloat64Array()
 

@@ -37,7 +37,7 @@ var _fold_memory: Dictionary[StringName, bool] = {} # keep folded states
 
 
 func _ready() -> void:
-	_stratum_types = IVTableData.enumeration_dicts[&"strata"] # FIXME: why here?
+	_stratum_types = IVTableData.enumeration_dicts[&"strata"]
 
 
 ## Refreshes the resource grid for the cached selection. No-op if no
@@ -127,13 +127,7 @@ func _get_proxy_data(locus_name: StringName, selection_name: StringName) -> void
 
 
 func _sort_resources(a: Array, b: Array) -> bool:
-	# TODO: Remove sort override infrastructure if we don't really want it...
-	#var a_override: int = _resource_sort_overrides[a[0]]
-	#var b_override: int = _resource_sort_overrides[b[0]]
-	#if a_override != b_override:
-		#return a_override > b_override
-	
-	# sort on base_deposits
+	# base deposits
 	return a[1][4] > b[1][4]
 
 # ******************************** MAIN THREAD ********************************
@@ -145,13 +139,11 @@ func _update_display(selection_name: StringName, stratum_polities: Array, data: 
 	var is_single_polity := n_polities == 1
 	var n_polity_foldables := _strata_vbox.get_child_count()
 
-	# add PolityFoldables as needed
 	while n_polity_foldables < n_polities:
 		var polity_foldable := PolityFoldable.new(_fold_memory)
 		_strata_vbox.add_child(polity_foldable)
 		n_polity_foldables += 1
 
-	# set PolityFoldables we'll use & hide extras
 	var i := 0
 	while i < n_polities:
 		var polity_foldable: PolityFoldable = _strata_vbox.get_child(i)
@@ -307,7 +299,6 @@ class StratumFoldable extends FoldableContainer:
 		var has_dispersion := false
 		var has_deposit := false
 
-		# make cells as needed
 		while n_cells < n_cells_needed:
 			var label := Label.new()
 			label.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -364,7 +355,6 @@ class StratumFoldable extends FoldableContainer:
 				deposits_text = IVQFormat.metric_number(discovered)
 				has_deposit = true
 
-			# set resource texts
 			var resource_index := N_COLUMNS * (i + 1)
 			var label: Label = _resource_grid.get_child(resource_index)
 			label.text = resource_text
@@ -380,11 +370,9 @@ class StratumFoldable extends FoldableContainer:
 			label.show()
 			i += 1
 
-		# show/hide dispersion & deposits headers
 		_variance_label.text = &"LABEL_DISPERSION_LOG" if has_dispersion else &""
 		_deposits_label.text = &"LABEL_DISCOVERED_PERCENT" if has_deposit else &""
 
-		# hide unused Labels
 		i = n_cells
 		while i > n_cells_needed:
 			i -= 1

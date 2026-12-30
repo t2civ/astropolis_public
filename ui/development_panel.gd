@@ -11,7 +11,7 @@ extends PanelContainer
 ## entire system. Hosts a [DevStats] widget refreshed on a 1 s timer.
 
 
-const PERSIST_MODE := IVGlobal.PERSIST_PROPERTIES_ONLY  ## Save/load mode (anchors only).
+const PERSIST_MODE := IVGlobal.PERSIST_PROPERTIES_ONLY
 const PERSIST_PROPERTIES: Array[StringName] = [
 	&"anchor_top",
 	&"anchor_left",
@@ -21,9 +21,6 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 
 
 func _ready() -> void:
-	#var style_box := StyleBoxFlat.new()
-	#style_box.bg_color = Color(1.0, 1.0, 1.0, 0.05) # almost transparent
-	#set("theme_override_styles/panel", style_box)
 	($Timer as Timer).wait_time = InfoTabContainer.TIMER_INTERVAL
 	($Timer as Timer).timeout.connect(_refresh)
 	visibility_changed.connect(_refresh)
@@ -39,7 +36,7 @@ func _refresh() -> void:
 
 
 func _delayed_timer_start(_is_new_game: bool) -> void:
-	# wait 0.5 s to offset from InfoPanel/Timer
+	# offset from InfoPanel's timer
 	await get_tree().create_timer(0.6).timeout
 	($Timer as Timer).start()
 

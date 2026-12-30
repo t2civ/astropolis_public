@@ -11,22 +11,21 @@ extends PanelContainer
 ## Astropolis selection-info panel showing tabbed details for the current
 ## selection.
 ##
-## Original (unpinned) instances share [member AstropolisGUI.selection_manager];
-## cloned (pinned) instances each have their own [AstroSelectionManager]
+## The original (unpinned) instance uses the [AstroSelectionManager] of its GUI ancestor;
+## cloned (pinned) instances each have their own
 ## following an independent selection. [InfoTabMargin], [InfoTabContainer],
 ## and the per-tab subpanels are added procedurally so they save and restore
 ## on game load.
 
 
-const SCENE := "res://public/ui/info_panel.tscn"  ## Scene file for instancing.
+const SCENE := "res://public/ui/info_panel.tscn"
 
 ## Emitted when the user clicks the pin button. Listener should clone this
 ## panel and add the clone to the GUI tree.
 signal clone_and_pin_requested(info_panel: InfoPanel)
 
 
-const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL  ## Save/load mode (procedural node).
-## Member names persisted by save/load.
+const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL
 const PERSIST_PROPERTIES: Array[StringName] = [
 	&"anchor_top",
 	&"anchor_left",
@@ -50,11 +49,6 @@ var _build_subpanels := false
 
 
 func _ready() -> void:
-	# After system built (this panel only...)
-	
-	# FIXME: SelectionManager handling & UI refresh
-	
-	
 	IVStateManager.about_to_free_procedural_nodes.connect(_clear_procedural)
 	($TRButtons/Pin as Button).pressed.connect(_clone_and_pin)
 	if pinned:

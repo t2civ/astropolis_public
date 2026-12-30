@@ -22,7 +22,7 @@ extends MarginContainer
 ## pausing and cancelling from a row wait for the player's orders, and the Modules subtab, each
 ## module's plant, is a placeholder (PRODUCTION_MODEL.md, "Buildouts", the Build tab).
 
-const SCENE := "res://public/ui/itab_build.tscn"  ## Scene file for instancing.
+const SCENE := "res://public/ui/itab_build.tscn"
 
 const SUBGROUP_INDENT := 25
 const N_COLUMNS := 6
@@ -36,8 +36,7 @@ Each module's units in service, what wears of them a year,
 its operations' rooms past what is in flight, its build time
 and whether the planner builds it, where you will order buildouts."""
 
-const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL  ## Save/load mode (procedural node).
-## Member names persisted by save/load.
+const PERSIST_MODE := IVGlobal.PERSIST_PROCEDURAL
 const PERSIST_PROPERTIES: Array[StringName] = [
 	&"current_tab",
 	&"_on_ready_tab",

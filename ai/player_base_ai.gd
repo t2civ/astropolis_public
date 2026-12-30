@@ -16,25 +16,19 @@ extends BaseAI
 ## treasury spend what its revenue gives it (FINANCIAL_MODEL.md, "Budgets").
 ##
 ## A polity's is its government (AI_ARCHITECTURE.md, "Who each AI is"). Once a year, on the year
-## past, it decides its taxes and transfers (FINANCIAL_MODEL.md, "A government's taxes and
-## transfers"), raising the line below which its reverse tax pays its residents' deciles by what its
-## poorest decile went without and moving its wealth tax with what its residents saved past what the
-## credit market lent of their money; and its border (POPULATION_MODEL.md, "A government's border"),
-## moving its immigration openness toward what would bring the intake its levels plan sets by its
-## residents' work, its plan's share its law, players.tsv's immigration_most at the game's start.
+## past, it decides:[br]
+## - its taxes and transfers (FINANCIAL_MODEL.md, "A government's taxes and transfers");[br]
+## - its border, moving its immigration openness (POPULATION_MODEL.md, "A government's border");[br]
+## - its tariffs on the goods whose plant it keeps (FINANCIAL_MODEL.md, "A government cut
+## off").[br][br]
+##
 ## Each interval it sets its provision, the share of each want it buys for all its residents alike,
-## at wants.tsv's public_share; and it watches for a crisis, its poorest decile suddenly short of a
-## need its provision can buy, and answers one at once and past its revenue, as a supplementary
-## budget does: the share of the short need it provides raised and paid for at the prices before the
-## crisis, the relief ending as its poorest recover or after a year, and its debt repaid over years
-## after (FINANCIAL_MODEL.md, "A government in a crisis"). It watches for a cut-off too, its imports
-## suddenly fallen and most of what it imports priced at home past what bringing more in costs, as a
-## sanction or a missed delivery leaves it: while one lasts it releases its reserves, and once it
-## ends it holds a reserve of each good the cut-off rationed that it used past what its plant made,
-## its facilities sizing it to what they import, and keeps the plant built through it that replaced
-## a share of those imports, by a tariff its budget sets each year at what lifts the import's price
-## to what that plant's makers need, letting go a plant that would cost its people too much past the
-## import's price (FINANCIAL_MODEL.md, "A government cut off").
+## at wants.tsv's public_share, and watches for two emergencies:[br]
+## - a crisis, its poorest decile suddenly short of a need its provision can buy, which it answers
+## at once and past its revenue (FINANCIAL_MODEL.md, "A government in a crisis");[br]
+## - a cut-off, its imports suddenly fallen and dear, through which it releases its reserves, and
+## after which it holds reserves and keeps some of the plant built through it (FINANCIAL_MODEL.md,
+## "A government cut off").
 ##
 ## To implement a custom player AI, extend this class and add
 ## [code]const OVERRIDE_AI := true[/code].[br][br]
@@ -718,14 +712,9 @@ func _read_residents(delta: float) -> void:
 
 
 # Answers a crisis as a government does, at once and past its revenue (FINANCIAL_MODEL.md, "A
-# government in a crisis"): while one lasts ([method _read_crisis]) the share of each want its
-# provision buys stands past its seed by [code]relief_step[/code] times the most its poorest decile
-# has lost of the want's need, raised as that grows and never lowered within it, and its government
-# treasury borrows what the shares added cost at the prices before the crisis, so that relief never
-# chases the prices a shortage raises. Once its poorest recover, or after [constant RELIEF_SPAN],
-# the relief lapses, and it repays what its treasury then owes over
-# [code]relief_repay_years[/code], out of what its revenue would pass on. Held at its seeds, it
-# answers none.
+# government in a crisis"): while one lasts ([method _read_crisis]) its provision's shares stand
+# past their seeds, and after it the treasury repays what it borrowed. Held at its seeds, it answers
+# none.
 func _decide_relief(delta: float) -> void:
 	const ACCOUNT_GOVERNMENT := Enums.Accounts.ACCOUNT_GOVERNMENT
 	const READING_DEBT := FacilityProxy.CreditReadings.READING_DEBT
@@ -768,12 +757,10 @@ func _decide_relief(delta: float) -> void:
 	_relief_rate = -minf(minf(_relief_repay, _rest_share * budget), debt * IVUnits.YEAR / delta)
 
 
-# Reads, over [param delta], what its poorest decile went without of each need its provision can
-# buy against its memory of what it went without over [constant CRISIS_MEMORY]. A crisis begins
-# where its poorest go without one by [param margin] past its memory, once that memory spans
-# [constant KNOWN_NORMAL], keeping each need's memory and what its wants cost as it began; and it
-# ends once they go without none by half the margin past what they did as it began, or once it has
-# lasted [constant RELIEF_SPAN].
+# Reads, over [param delta], what its poorest decile went without of each need its provision can buy
+# against its memory of what it went without over [constant CRISIS_MEMORY], and begins or ends a
+# crisis, [param margin] past that memory being one (FINANCIAL_MODEL.md, "A government in a
+# crisis"). [member _crisis_references] is empty where none lasts.
 func _read_crisis(delta: float, margin: float) -> void:
 	if _need_memories.size() != _need_shortfalls.size():
 		_need_memories = _need_shortfalls.slice(0)
@@ -829,16 +816,9 @@ func _get_added_share(need: int) -> float:
 
 
 # Answers a cut-off as a government does (FINANCIAL_MODEL.md, "A government cut off"), from what it
-# imports ([method _read_imports]). Once its memory spans [constant KNOWN_NORMAL], one begins where,
-# over [constant RECENT_IMPORTS], what it imported falls under [code]cut_off_imports[/code] of what
-# it imported a year and more than [code]cut_off_share[/code] of what it imports stands priced past
-# what bringing more in costs, keeping what it imported, what it used of each good past what its
-# plant made and what that plant made; and it ends once its imports are back past that share of
-# what they were and no more of them stand so priced. As one ends, it holds a reserve of each good
-# it used past what its plant made that stood so priced through more than that share of it, and
-# keeps the plant built through it of each such good whose new plant makes past
-# [code]kept_share[/code] of that shortfall ([method _decide_tariffs]). Held at its seeds, it reads
-# none, and holds and keeps nothing.
+# imports ([method _read_imports]): begins or ends one, and as one ends, chooses the goods it holds
+# a reserve of and those whose plant it keeps ([method _decide_tariffs]). Held at its seeds, it
+# reads none, and holds and keeps nothing.
 func _decide_cut_off(delta: float) -> void:
 	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY
 			or !proxy.administrative_center or held_at_seeds):
@@ -900,13 +880,10 @@ func _decide_cut_off(delta: float) -> void:
 	_cut_off_rationed.clear()
 
 
-# Reads, over [param delta], what it imports of each good, valued at the exchange's prices as its
-# customs values them, into its memory over [constant IMPORT_MEMORY] and, summed, over
-# [constant RECENT_IMPORTS]; which goods stand priced at home past what bringing more in costs, or
-# with no way to bring more in at all, which imports aren't reaching (PRODUCTION_MODEL.md, "The
-# band: what a unit costs and what it fetches"); and the share of its memory those goods carry, and
-# that share over [constant RECENT_IMPORTS]. A good counts as rationed where any of its places
-# rations it.
+# Reads, over [param delta], what it imports of each good into its memories, over [constant
+# IMPORT_MEMORY] and [constant RECENT_IMPORTS], and which goods imports aren't reaching, priced at
+# home past what bringing more in costs (PRODUCTION_MODEL.md, "The band: what a unit costs and what
+# it fetches"). A good counts as rationed where any of its places rations it.
 func _read_imports(delta: float) -> void:
 	var n_resources: int = _table_n_rows[&"resources"]
 	if _import_values.size() != n_resources:
@@ -969,12 +946,8 @@ func _run_budget(time: float) -> void:
 
 
 # Moves a polity's taxes as its government's budget does once a year, on the year past
-# (FINANCIAL_MODEL.md, "A government's taxes and transfers"): its reverse tax's line rises by the
-# share of its needs its poorest decile went without, the less the more of what it passes on the
-# reverse tax already takes, and never falls, since a benefit once paid is seldom taken back; and
-# its wealth tax moves part of the way toward the most it levies times the share of what its
-# residents saved past what the credit market lent of their money, so that it rises while their
-# money piles up idle and falls as the market lends it. Held at its seeds, it moves neither.
+# (FINANCIAL_MODEL.md, "A government's taxes and transfers"): its reverse tax's line, which only
+# rises, and its wealth tax. Held at its seeds, it moves neither.
 func _decide_taxes() -> void:
 	const TAX_WEALTH := PlayerProxy.Taxes.TAX_WEALTH
 	var center := proxy.administrative_center
@@ -997,11 +970,10 @@ func _decide_taxes() -> void:
 
 
 # Moves a polity's border as its government's levels plan does once a year, on the year past
-# (POPULATION_MODEL.md, "A government's border"): its immigration openness halfway toward what
-# would have brought the year's planned intake, its law's share of its free people a year times
-# the share of the hours they could work that they worked, arrivals rising with the openness.
-# Where no one arrived, or its readings span less than [constant BORDER_LEAST_READ], it holds its
-# law, and held at its seeds it moves nothing. Its emigration openness stays where it is.
+# (POPULATION_MODEL.md, "A government's border"): its immigration openness, toward what would have
+# brought the year's planned intake. Where no one arrived, or its readings span less than [constant
+# BORDER_LEAST_READ], it holds its law, and held at its seeds it moves nothing. Its emigration
+# openness stays where it is.
 func _decide_border() -> void:
 	var center := proxy.administrative_center
 	if (proxy.player_class == Enums.PlayerClasses.PLAYER_CLASS_POLITY and center and !held_at_seeds
@@ -1020,13 +992,10 @@ func _decide_border() -> void:
 	_read_worked_hours = 0.0
 
 
-# Sets a polity's tariff on each good whose plant it keeps ([method _decide_cut_off]) as its
-# budget does once a year (FINANCIAL_MODEL.md, "A government cut off"): at what lifts the import's
-# price to what that plant's makers need to run all of it ([method _get_makers_price]), the most any
-# of its places needs, where that is no more than [code]protection_most[/code] of the import's
-# price, and at its seed where it is more, letting the plant go; never under its seed. A place that
-# can bring none in, or whose makers' price isn't known, reads nothing. Held at its seeds, it keeps
-# none.
+# Sets a polity's tariff on each good whose plant it keeps ([method _decide_cut_off]) as its budget
+# does once a year (FINANCIAL_MODEL.md, "A government cut off"): at what its makers need ([method
+# _get_makers_price]), or back at its seed where that is too dear, letting the plant go. Held at its
+# seeds, it keeps none.
 func _decide_tariffs() -> void:
 	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or held_at_seeds
 			or _kept.is_empty()):

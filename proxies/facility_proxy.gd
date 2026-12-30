@@ -521,9 +521,7 @@ func get_credit_reading(reading: int) -> float:
 @abstract func get_operations_flags_array() -> PackedInt64Array
 
 
-# Inventory (facility-only). Facility-only reads, plus proxy-authoritative knobs
-# (flags, level lever, buffer stock) with reverse data flow proxy -> server. Implemented
-# on the server-side facility proxy against its inventory component.
+# Inventory (facility-only). A proxy-authoritative member's data flows proxy -> server.
 
 ## Returns the [enum InventoryItems] fields selected by [param items_mask] for
 ## [param resource_type], as an untyped Array in ascending bit order.
@@ -540,12 +538,9 @@ func get_credit_reading(reading: int) -> float:
 
 
 ## Returns what this facility's transit buffer will still hold of [param resource_type], of what
-## is to come into its stock, when the current quarter ends (always >= 0.0): the interval of what is
-## contracted to come in that it holds back to take up uneven deliveries, what its pacing leaves of
-## the rest, all it holds once its facility has no step left in the quarter, and what is to arrive
-## after its facility's last step in the quarter. Its trader counts what its buffer holds against
-## the current quarter less this, and this against the next (PRODUCTION_MODEL.md, "The local price:
-## two flows and a stock").
+## is to come into its stock, when the current quarter ends (always >= 0.0). A trader counts what
+## the buffer holds against the current quarter less this, and this against the next
+## (PRODUCTION_MODEL.md, "A facility's flows with the market", the transit buffer).
 @abstract func get_inventory_carried(resource_type: int) -> float
 
 
@@ -1160,13 +1155,9 @@ func release_expansion_share() -> void:
 @abstract func hold_operations_buildout(id: int, hold: int) -> void
 
 
-## Sets whether the server's planner plans [param module_type]'s buildouts, true by default. On
-## auto, it reviews the facility's buildouts once a quarter: it sets each module's replacement to
-## what wears of the plant still needed, and opens an expansion for each operation whose room past
-## what is in flight is more than what its units wear in a quarter, where its return beats the cost
-## of capital (PRODUCTION_MODEL.md, "Buildouts", the planner and the AI). Off auto, it opens
-## nothing for the module. Proxy-authoritative: this change flows proxy -> server. No-op on an
-## out-of-range index.
+## Sets whether the server's planner plans [param module_type]'s buildouts, true by default
+## (PRODUCTION_MODEL.md, "Buildouts", the planner and the AI). Off auto, it opens nothing for the
+## module. Proxy-authoritative: this change flows proxy -> server. No-op on an out-of-range index.
 @abstract func set_operations_module_auto(module_type: int, is_auto: bool) -> void
 
 
