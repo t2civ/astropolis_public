@@ -67,6 +67,10 @@ static var _tag_operations: Dictionary[StringName, PackedInt32Array]
 static var _tag_modules: Dictionary[StringName, PackedInt32Array]
 
 
+## What this AI draws by chance from, settled by the game's seed and its proxy's name, so that games
+## of one seed draw alike: start a key of [method Utils.draw_uniform] with it, never the engine's
+## generator. Set by ProxyServer before [method bind_proxy], in a new game and after a load.
+var draw_seed := 0
 
 var _last_interval := -INF
 var _next_interval := -INF
@@ -153,7 +157,9 @@ func run_ai_interval(due: float, time: float) -> float:
 		return INF
 	if _next_interval == -INF:
 		_last_interval = time
-		_next_interval = time + randf_range(0.0, INTERVAL) # stagger AI processing
+		# stagger AI processing
+		_next_interval = Utils.get_next_grid_time(time, INTERVAL,
+				Utils.draw_uniform([draw_seed, &"interval"]))
 		return _next_interval
 	var delta := time - _last_interval
 	_last_interval = time

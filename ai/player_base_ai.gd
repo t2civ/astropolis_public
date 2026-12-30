@@ -956,7 +956,8 @@ func _read_imports(delta: float) -> void:
 # policies in one interval each year, at a quarter's turn.
 func _run_budget(time: float) -> void:
 	if _next_budget == -INF:
-		_next_budget = time + randf_range(0.0, BUDGET_PERIOD)
+		_next_budget = Utils.get_next_grid_time(time, BUDGET_PERIOD,
+				Utils.draw_uniform([draw_seed, &"budget"]))
 		return
 	if time < _next_budget:
 		return

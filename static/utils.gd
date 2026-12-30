@@ -9,8 +9,8 @@ class_name Utils
 extends Object
 
 ## Astropolis-wide static utilities for bit manipulation, quarter-calendar
-## time math, packed-array conversion, weighted-average computation, and
-## float-array math.
+## time math, draws settled by a key, packed-array conversion,
+## weighted-average computation, and float-array math.
 ##
 ## See [IVArrays] (in [code]ivoyager_core[/code]) for general-purpose array
 ## utilities; this class adds Astropolis-specific helpers.
@@ -91,6 +91,31 @@ static func get_ordinal_quarter_duration(ordinal_quarter: int) -> float:
 		return 0.0 # guard against AI: safe default (debug assert above)
 	return (get_time_at_ordinal_quarter(ordinal_quarter + 1)
 			- get_time_at_ordinal_quarter(ordinal_quarter))
+
+
+## Returns the first time after [param time] on a grid of [param period], the grid that stands
+## [param phase] of a period, from 0.0 to 1.0, past every multiple of the period.
+static func get_next_grid_time(time: float, period: float, phase: float) -> float:
+	return time + period - fposmod(time - phase * period, period)
+
+
+# draws settled by a key
+
+## Returns a draw spread evenly from 0.0 up to but not 1.0 that [param key] settles: the same
+## whenever and on whatever thread the same key is given, and unrelated to any other key's
+## (RANDOMNESS_MODEL.md, "Where chance comes in"). A key holds strings and ints: what the draw is
+## settled by first, the game's seed or an AI's own ([member BaseAI.draw_seed]), then what is drawn,
+## the name of what it is drawn for and, where that draws more than once, which draw it is.
+static func draw_uniform(key: Array) -> float:
+	const N_HASHES := 4294967296.0 # 2^32
+	return hash(key) / N_HASHES
+
+
+## Returns a draw from the normal distribution of mean 0.0 and standard deviation 1.0 that
+## [param key] settles, as [method draw_uniform] does.
+static func draw_normal(key: Array) -> float:
+	var radius := sqrt(-2.0 * log(1.0 - draw_uniform([key, 0])))
+	return radius * cos(TAU * draw_uniform([key, 1]))
 
 
 # line items
