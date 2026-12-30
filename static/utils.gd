@@ -99,6 +99,41 @@ static func get_next_grid_time(time: float, period: float, phase: float) -> floa
 	return time + period - fposmod(time - phase * period, period)
 
 
+# experiment work-days: the days one kind of work falls on settled by another seed
+
+static var _day_seeds := _read_day_seeds()
+
+
+static func _read_day_seeds() -> Dictionary[String, String]:
+	var day_seeds: Dictionary[String, String] = {}
+	for option: String in OS.get_cmdline_user_args() + OS.get_cmdline_args():
+		if option.begins_with("--day-seeds="):
+			for pair in option.trim_prefix("--day-seeds=").split(",", false):
+				day_seeds[pair.get_slice(":", 0)] = pair.get_slice(":", 1)
+	print("work-days: ", day_seeds)
+	return day_seeds
+
+
+## Where --day-switch=YEARS:SEED:kinds joined by + is given, the time from which those kinds' days are SEED's.
+static var switch_time := INF
+static var switch_seed := ""
+static var switch_kinds := PackedStringArray()
+
+
+static func read_day_switch(start_time: float) -> void:
+	for option: String in OS.get_cmdline_user_args() + OS.get_cmdline_args():
+		if option.begins_with("--day-switch="):
+			var parts := option.trim_prefix("--day-switch=").split(":")
+			switch_time = start_time + float(parts[0]) * IVUnits.YEAR
+			switch_seed = parts[1]
+			switch_kinds = parts[2].split("+")
+	print("work-days switch: ", switch_time, " ", switch_seed, " ", switch_kinds)
+
+
+static func get_day_seed(kind: String, game_seed: String) -> String:
+	return _day_seeds.get(kind, game_seed)
+
+
 # draws settled by a key
 
 ## Returns a draw spread evenly from 0.0 up to but not 1.0 that [param key] settles: the same
