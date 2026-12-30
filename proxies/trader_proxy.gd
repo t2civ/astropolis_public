@@ -34,6 +34,10 @@ signal positions_changed(position_key: PackedInt32Array, value: PackedFloat64Arr
 ## instrument ordinal quarters in [code][ordinal_qtr, ordinal_qtr +
 ## MAX_FORWARD_QUARTERS)[/code]; a call outside the range is a no-op.
 const MAX_FORWARD_QUARTERS := 40
+## How many of its facility's time horizons ahead a trader contracts, unless its resource strategy
+## overrides it: about a year for a facility on Earth, further for one resupplied seldom, as far as
+## [constant MAX_FORWARD_QUARTERS] reaches. The current quarter is always held whole.
+const CONTRACT_HORIZONS := 12.0
 
 
 var trader_id := -1  ## Index in [member ProxyBus.trader_proxies].

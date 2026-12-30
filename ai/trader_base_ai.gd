@@ -125,11 +125,6 @@ enum ResourceStrategies {
 ## Least a trader takes its facility's price to be, as a share of the market's: a facility that
 ## prices a resource at nothing would give it away.
 const OWN_PRICE_FLOOR := 0.001
-## How many of its facility's time horizons ahead a trader contracts (def key
-## [code]contract_horizons[/code] overrides per resource strategy): about a year for a facility on
-## Earth, further for one resupplied seldom, as far as [constant TraderProxy.MAX_FORWARD_QUARTERS]
-## reaches. The current quarter is always held whole.
-const CONTRACT_HORIZONS := 12.0
 ## How many quarters ahead a two-sided posture keeps its lots standing (def key
 ## [code]standing_quarters[/code] overrides per posture), within
 ## [constant TraderProxy.MAX_FORWARD_QUARTERS]: three years, so that a transport contracting a
@@ -169,7 +164,7 @@ static var trader_strategy_defs: Array[Dictionary] = [
 ## Per-resource strategy definitions; index = [enum ResourceStrategies] value. The switches
 ## [code]buy[/code] and [code]sell[/code] select the sides on which the trader contracts toward its
 ## facility's desired rate; an entry with neither trades nothing. Tuning keys:
-## [code]contract_horizons[/code] (see [constant CONTRACT_HORIZONS]), [code]price_tol[/code] and
+## [code]contract_horizons[/code] (see [constant TraderProxy.CONTRACT_HORIZONS]), [code]price_tol[/code] and
 ## [code]qty_tol[/code]. A stockpile or a shortage reaches the trader through the desired rate,
 ## which the facility's levels move.
 static var resource_strategy_defs: Array[Dictionary] = [
@@ -420,7 +415,8 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	var reference_price := market.get_price(resource_type, proxy.player_id)
 	var critical_flow := _facility.get_inventory_critical_flow(resource_type)
 	var critical := _facility.get_inventory_critical_rate(resource_type)
-	var contract_horizons: float = def.get(&"contract_horizons", CONTRACT_HORIZONS)
+	var contract_horizons: float = def.get(&"contract_horizons",
+			TraderProxy.CONTRACT_HORIZONS)
 	var horizon := _facility.time_horizon
 	var window := maxf(horizon * contract_horizons, 0.0)
 	var spare := maxf(-critical, 0.0) # the most its facility could spare
