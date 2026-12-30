@@ -36,7 +36,9 @@ signal positions_changed(position_key: PackedInt32Array, value: PackedFloat64Arr
 const MAX_FORWARD_QUARTERS := 40
 ## How many of its facility's time horizons ahead a trader contracts, unless its resource strategy
 ## overrides it: about a year for a facility on Earth, further for one resupplied seldom, as far as
-## [constant MAX_FORWARD_QUARTERS] reaches. The current quarter is always held whole.
+## [constant MAX_FORWARD_QUARTERS] reaches. The current quarter is always held whole. A facility's
+## desired rate spreads what its buildouts have left to buy over this span, so a trader that
+## contracts further ahead at that rate buys more than they need.
 const CONTRACT_HORIZONS := 12.0
 
 

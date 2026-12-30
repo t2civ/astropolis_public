@@ -164,9 +164,9 @@ static var trader_strategy_defs: Array[Dictionary] = [
 ## Per-resource strategy definitions; index = [enum ResourceStrategies] value. The switches
 ## [code]buy[/code] and [code]sell[/code] select the sides on which the trader contracts toward its
 ## facility's desired rate; an entry with neither trades nothing. Tuning keys:
-## [code]contract_horizons[/code] (see [constant TraderProxy.CONTRACT_HORIZONS]), [code]price_tol[/code] and
-## [code]qty_tol[/code]. A stockpile or a shortage reaches the trader through the desired rate,
-## which the facility's levels move.
+## [code]contract_horizons[/code] (see [constant TraderProxy.CONTRACT_HORIZONS]),
+## [code]price_tol[/code] and [code]qty_tol[/code]. A stockpile or a shortage reaches the trader
+## through the desired rate, which the facility's levels move.
 static var resource_strategy_defs: Array[Dictionary] = [
 	{&"buy": true, &"sell": true}, # NEUTRAL
 	{}, # JUST_IN_TIME

@@ -664,9 +664,10 @@ func is_inventory_research_share_held(resource_type: int) -> bool:
 ## toward its desired level would meet what its producers make, read where its trader could trade
 ## now: at the ask its trader expects where the facility would take there, at the bid where it
 ## would give there, and nothing between; where its trader expects no quote, at the market's last
-## sale, and where the market has none, at the facility's own price. NAN where it has no price at
-## all; 0.0 for a resource that can't be traded. See PRODUCTION_MODEL.md, "A facility's flows with
-## the market".
+## sale, and where the market has none, at the facility's own price. What a buildout wants that will
+## be built sooner than a trader contracts ahead is spread over that span (see
+## [constant TraderProxy.CONTRACT_HORIZONS]). NAN where it has no price at all; 0.0 for a resource
+## that can't be traded. See PRODUCTION_MODEL.md, "A facility's flows with the market".
 @abstract func get_inventory_desired_rate(resource_type: int) -> float
 
 
