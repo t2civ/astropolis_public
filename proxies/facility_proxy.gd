@@ -1161,7 +1161,7 @@ func release_expansion_share() -> void:
 
 
 ## Sets whether the server's planner plans [param module_type]'s buildouts, true by default. On
-## auto, it reviews the facility's buildouts once a quarter: it sets each module's replacement to
+## auto, it reviews the facility's buildouts each interval: it sets each module's replacement to
 ## what wears of the plant still needed, and opens an expansion for each operation whose room past
 ## what is in flight is more than what its units wear in a quarter, where its return beats the cost
 ## of capital (PRODUCTION_MODEL.md, "Buildouts", the planner and the AI). Off auto, it opens
