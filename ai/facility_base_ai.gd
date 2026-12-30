@@ -301,11 +301,11 @@ static var operation_strategy_defs: Array[Dictionary] = [
 static var required_return := 0.02
 ## The facility's interest cover: how many times over what carried its debt through the cycle must
 ## cover a year's interest on what it owes before its builds borrow nothing more (see
-## [member FacilityProxy.interest_cover]). Three, from recall, what lenders ask of a sound firm; an
-## AI that borrows nearer to where its lenders would write its debt down sets less, and one that
-## keeps room for a bust or builds on its own income more (FINANCIAL_MODEL.md, "Risk", a borrower's
-## default).
-static var interest_cover := 3.0
+## [member FacilityProxy.interest_cover]). Twelve, between what borrowers graded A and AA hold on
+## Earth: all a facility owes is repriced as the interest rate moves, so its cover is its room for a
+## dearer rate. An AI that borrows nearer to where its lenders would write its debt down sets less,
+## and one that builds on its own income more (FINANCIAL_MODEL.md, "Risk", a borrower's default).
+static var interest_cover := 12.0
 ## How long a span of its outgoings, what it pays out for its work and its purchases, the facility
 ## keeps as cash against paying them before its income comes in (see
 ## [member FacilityProxy.cash_reserve]). Thirty days, from recall of the month or so of outgoings a
