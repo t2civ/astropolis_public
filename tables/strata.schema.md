@@ -26,6 +26,10 @@ Strata are volumes of natural or artificial bodies that have defined resource co
    - 5. Earth near-surface areas that have been extensively explored for resource extraction.
    - 7. Earth surface that is fully surveyed and explored.
    - 10. Earth atmosphere — near perfect knowledge of a mostly homogeneous composition (no uncertainty about deposits).
+- temperature, temperature_spread — The mean of a year's warmth over the stratum's ground, and how far it spreads from place to place, one standard deviation. Blank, with the next three, where nothing grows or none is known yet.
+- rain, rain_spread — The mean of a year's rain over the ground, and how far that spreads from place to place, one standard deviation as a share of the mean.
+- sunlight — The sunlight that reaches the ground, the year round.
+- primary_production — What grows a year on an area of it, as carbon, where a place is told that and not its climate, as a sea is what its plankton grows. Blank elsewhere.
 - survey_note — A very brief qualitative note that justifies the value provided in survey_level. "NA" for generic strata.
 
 

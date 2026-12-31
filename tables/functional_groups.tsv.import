@@ -1,0 +1,14 @@
+[remap]
+
+importer="ivoyager.tables"
+type="IVTableResource"
+uid="uid://bakxohhwxm3i4"
+path="res://.godot/imported/functional_groups.tsv-e6840dd92baf7ffbe6b6bf09eee09cc3.tres"
+
+[deps]
+
+source_file="res://public/tables/functional_groups.tsv"
+dest_files=["res://.godot/imported/functional_groups.tsv-e6840dd92baf7ffbe6b6bf09eee09cc3.tres"]
+
+[params]
+

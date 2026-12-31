@@ -1,0 +1,8 @@
+name\Field	zone	lifetime	standing_share	half_stand	least_damp	min_temperature	max_temperature
+Type	TABLE_ROW	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32
+Unit		y				degC	degC
+Default							
+Prefix/FUNCTIONAL_GROUP_	ZONE_						
+TREES	SURFACE	31	0.4	0.065	0.392	-9.11	45
+GRASSES	SURFACE	1.5	0.37	0.18	0.175	-13.1	45
+FISH	OCEAN	4.6	0.00187	0.4			

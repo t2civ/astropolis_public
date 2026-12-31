@@ -1,5 +1,5 @@
-	biodiversity_pool	information_pool	haul
-Type	FLOAT	FLOAT	FLOAT32
-Unit	spp	bit	
-	32860	1.8e22	0.05
+	biodiversity_pool	information_pool	haul	light_use_efficiency	rain_use_efficiency	growth_half_temperature	growth_temperature_width
+Type	FLOAT	FLOAT	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32
+Unit	spp	bit		g/MJ	g/(m^2 mm)	degC	K
+	32860	1.8e22	0.05	0.267	0.972	-12.3	8.52
 @DB_ANONYMOUS

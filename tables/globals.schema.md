@@ -5,7 +5,7 @@ Game-wide scalar values that are not properties of any entity. The table is
 row 0.
 
 Values here are game-start seeds at the 2015 vintage, like every other seed in
-`public/tables/`, except `haul`, which holds through the game.
+`public/tables/`, except `haul` and the law of growth's numbers, which hold through the game.
 
 
 ## Table Data
@@ -21,6 +21,13 @@ Values here are game-start seeds at the 2015 vintage, like every other seed in
 - haul — FLOAT32, a share. The length of every locus's haul as a share of its body's mean
   radius, one share for every locus: what a unit moved from a stock to its user draws of
   its carrier's service (`storage_classes.tsv`, carrier). 0 moves everything for nothing.
+- light_use_efficiency, rain_use_efficiency — FLOAT32, in `g/MJ` and `g/(m^2 mm)`, of carbon.
+  The most that plants grow by the sunlight that reaches the ground and by the rain that falls on
+  it, were a leaf never short of carbon dioxide. A place grows by the lesser of the two
+  (`ENVIRONMENT_MODEL.md`, "Plan: the biome").
+- growth_half_temperature, growth_temperature_width — FLOAT32, in `degC` and `K`. The warmth, a
+  year's mean, at which plants use half of the light, and the width of the logistic curve by which
+  they use more of it where it is warmer.
 
 
 ## Notes

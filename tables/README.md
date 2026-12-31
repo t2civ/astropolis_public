@@ -235,6 +235,10 @@ Definitions that still apply:
 * ISS and Tiangong solar panels are modeled at 50% capacity factor (shaded half the time at 1 AU), consistent with NASA's 75-90 kW figure for the USOS segment.
 
 
+## functional_groups.tsv
+
+The kinds of life that grow of themselves on a biome's wild ground: trees, grasses and fish. How each lives and dies; what it could grow follows from its place's climate (`strata.tsv`). See `functional_groups.schema.md`.
+
 ## globals.tsv
 
 Game-wide scalar values that belong to no entity: the biodiversity and information pools that facility fractions sample from, and the intrinsic population growth rate seeded onto every population. It is a one-row `@DB_ANONYMOUS` table, so code reads it as row 0. See `globals.schema.md`.
