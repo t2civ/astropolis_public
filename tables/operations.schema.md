@@ -63,6 +63,8 @@ Every operation lists its flows here. BUILDOUT makes an hour of CONSTRUCTION for
 - in_atmos_rates — Input resource rates (t/h) from atmosphere.
 - in_surface — Input resources from the ground the facility stands on, its surface stratum, neither stocked nor priced: the water a crop keeps.
 - in_surface_rates — Input resource rates (t/h) from the surface.
+- in_deposit — Input resources from the ground a run digs into, neither stocked, sold nor priced, for what comes up with the ore or the oil and goes to the air: a mine's or a well's methane. Never what the operation is run for, which is in `target_deposits`.
+- in_deposit_rates — Input resource rates (t/h) from that ground.
 - watered_area — The ground a unit run waters, its module's occupancy of what it farms, for an operation whose fields draw from the ground what the rain leaves them short of; 0 for any other. Past what `in_surface` keeps of it, that water goes to the air, and is no part of the row's mass balance. Under `discovered_norm`'s grade of water in the ground a field gets less in proportion, and its target flows fall by the share it is short of all the water it wants (`ENVIRONMENT_MODEL.md`, "The water cycle"). In closed cycle the vapor comes back, and it draws only `in_surface`, from inventory.
 - out_inventory — Output resources to inventory.
 - out_inventory_rates — Output resource rates (t/h) to inventory.

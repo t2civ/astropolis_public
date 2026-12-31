@@ -54,6 +54,8 @@ Values here are game-start seeds at the 2015 vintage, like every other seed in
 - vapor_greenhouse_slope, vapor_greenhouse_temperature — FLOAT32, in `1/K` and `degC`. The same of
   the water in an air: slope · *x*^`greenhouse_exponent` for each degree that the world stands over
   the temperature, and nothing under it.
+- haze_reflectance — FLOAT32. The share of a world's light that the thickest haze in its air throws
+  back; a thinner one less, by its `haze_mass` (`resources.schema.md`). Venus's.
 - warming_depth — FLOAT32, in `m`. How deep a layer of a world's seas and ground warms and cools with
   its air.
 - sea_overturning_speed — FLOAT32, in `m/y`. How deep a layer of the sea changes places with the deep

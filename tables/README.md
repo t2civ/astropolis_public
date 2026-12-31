@@ -388,7 +388,7 @@ Different kinds of humans or non-humans, corporeal or virtual, that we want to c
 
 ## processes.tsv
 
-What changes in a stratum of itself, no one running it: what is dead rots, and soil. What each takes from the air and gives it, and how fast it goes by the warmth. See `processes.schema.md`.
+What changes in a stratum of itself, no one running it: what is dead rots, and soil; and methane and other gases burn up in the air, and smoke is washed out of it. What each takes from the air and gives it, and how fast it goes by the warmth or the rain. See `processes.schema.md`.
 
 ## resource_classes.tsv
 
