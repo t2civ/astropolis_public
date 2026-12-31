@@ -16,6 +16,7 @@ Notes:
 
 - **Electricity** — Locally generated, stored, or transmitted electrical energy; the common output of all power-generation operations and primary energy input for industrial, residential, and life-support activities.
 - **Shade Electricity** — Electricity delivered during the hours a site's solar arrays are in shade, at night, in eclipse or under cloud, as against power while the sun shines.
+- **Heat** — What everything that runs gives off in the end, at a warmth too low to do much with. In the open it goes to the air for nothing. A sealed place, a station or a base on an airless world, can neither let it go nor hold it for more than minutes, so something there has to take it, and what gives it off pays for that.
 - **Hydrogen** — H₂. H 100. Extractable.
 - **Methane** — CH₄. C 74.9, H 25.1. Extractable.
 - **Methanol** — CH₃OH. C 38.7, O 48.3, H 13.0. Extractable.

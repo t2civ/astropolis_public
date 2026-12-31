@@ -6,7 +6,7 @@ Notes:
 
 1. In extraction operations, energy requirement and output resources depend on the specific strata. Mining and drilling operations listed here are further subdivided within the simulation by target strata, so each listed here really represents multiple operations internally. 
 2. Non-extraction operations are fixed in their input and output resource ratios. Alternative inputs or processes, such as a food plant packing in glass and metal or in plastics and paper, are listed as separate operations that use the same module (i.e., the same infrastructure); modules can shift operation proportions in response to resource prices or other factors. 
-3. Heat is handled separately outside of the physical resources list.
+3. What an operation gives off as heat is worked out from its recipe, and matters where a place is sealed (Heat in `resources.descriptive.md`).
 4. The simulation includes resources sinks, sources, and conversions that aren't represented here as operations:
    - Infrastructure and Heavy Rockets/Transports are not available in the commodity trade system (so can never be inputs). They are "used up" locally to create fixed and mobile assets (respectively) handled individually in the simulation.
    - Depending on location, dumps can accumulate (i.e., "store") waste products.
@@ -39,6 +39,7 @@ Notes:
 - **³He-³He Fusion Power** — Electricity and heat from ³He-³He fusion, producing no neutrons but requiring higher ignition temperature than D-³He Fusion.
 - **Radioisotope Power** — Electricity and heat from radioactive decay in radioisotope thermoelectric generators (RTGs) and Stirling radioisotope generators. Uses plutonium-238 or strontium-90 produced in reactor operations. Low power density but extreme reliability and longevity; critical for deep outer solar system probes and surface stations with limited sunlight.
 - **Battery Storage** — Charging batteries with power while the sun shines and discharging them at night or in eclipse, a share of it lost on the round trip.
+- **Heat Rejection** — Radiating a sealed place's heat to space: pumps carry it in a coolant from what makes it to panels that face the sky. A tonne of panel and pump sheds some 30 kilowatts, for a fiftieth of that in power.
 
 ## Extraction
 
