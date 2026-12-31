@@ -1,6 +1,6 @@
 # Schema for functional_groups.tsv
 
-A functional group is a kind of life that grows of itself on a biome's wild ground: ecology's functional groups, as trees, grasses and fish (`ENVIRONMENT_MODEL.md`, "Biomes"). What each could grow follows from its place, by one law; these are the numbers of the law that are the group's own, and the rest are in `globals.tsv`. What farms, herds and plantations grow is their operations', and no row here.
+A functional group is a kind of life that grows of itself on a biome's wild ground: ecology's functional groups, as trees, grasses and fish (`ENVIRONMENT_MODEL.md`, "Biomes"). What each could grow follows from its place, by one law; these are the numbers of the law that are the group's own, and the rest are in `globals.tsv`. What farms and plantations grow is their operations', and no row here.
 
 Order matters: a group listed before another of its zone stands taller, and has the light first.
 
