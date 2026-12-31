@@ -1,5 +1,5 @@
-	biodiversity_pool	information_pool	haul	light_use_efficiency	rain_use_efficiency	growth_half_temperature	growth_temperature_width	growth_gas	rain_resource	vapor_light_share	return_sharpness	sea_reflectance	land_reflectance	sea_freezing_temperature	air_shedding_rate	drainage_speed	rain_dispersion
-Type	FLOAT	FLOAT	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	TABLE_ROW	TABLE_ROW	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32
-Unit	spp	bit		g/MJ	g/(m^2 mm)	degC	K							degC	1/y	m/y	
-	32860	1.8e22	0.05	0.267	0.972	-12.3	8.52	RESOURCE_CARBON_DIOXIDE	RESOURCE_WATER	0.80	1.6	0.06	0.23	-1.8	40.6	2.86	2.0
+	biodiversity_pool	information_pool	haul	light_use_efficiency	rain_use_efficiency	growth_half_temperature	growth_temperature_width	growth_gas	rain_resource	vapor_light_share	return_sharpness	sea_reflectance	land_reflectance	sea_freezing_temperature	air_shedding_rate	drainage_speed	rain_dispersion	sea_exchange_speed
+Type	FLOAT	FLOAT	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	TABLE_ROW	TABLE_ROW	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32
+Unit	spp	bit		g/MJ	g/(m^2 mm)	degC	K							degC	1/y	m/y		m/y
+	32860	1.8e22	0.05	0.267	0.972	-12.3	8.52	RESOURCE_CARBON_DIOXIDE	RESOURCE_WATER	0.80	1.6	0.06	0.23	-1.8	40.6	2.86	2.0	120
 @DB_ANONYMOUS

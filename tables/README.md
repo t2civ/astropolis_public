@@ -29,6 +29,7 @@
 [planets_mod.tsv](#planets_modtsv)  
 [players.tsv](#playerstsv)  
 [populations.tsv](#populationstsv)  
+[processes.tsv](#processestsv)  
 [resource_classes.tsv](#resource_classestsv)  
 [resources.tsv](#resourcestsv)  
 [spacecrafts.tsv](#spacecraftstsv)  
@@ -388,6 +389,10 @@ Game start only.
 ## populations.tsv
 
 Different kinds of humans or non-humans, corporeal or virtual, that we want to count in total Population. Mostly sentient but for game flavor we also have sub-sentient androids.
+
+## processes.tsv
+
+What changes in a stratum of itself, no one running it: what is dead rots, and soil. What each takes from the air and gives it, and how fast it goes by the warmth. See `processes.schema.md`.
 
 ## resource_classes.tsv
 

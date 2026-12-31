@@ -1,8 +1,8 @@
-name\Field	zone	lifetime	standing_share	half_stand	least_damp	min_temperature	max_temperature	harvest	harvest_share	harvest_stand	stand_cv
-Type	TABLE_ROW	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	TABLE_ROW	FLOAT32	FLOAT32	FLOAT32
-Unit		y				degC	degC			t/km^2	
-Default											
-Prefix/FUNCTIONAL_GROUP_	ZONE_							RESOURCE_			
-TREES	SURFACE	31	0.4	0.065	0.392	-9.11	45	TIMBER	0.55	2000	0.05
-GRASSES	SURFACE	1.5	0.37	0.18	0.175	-13.1	45	FORAGE	1	40	0.1
-FISH	OCEAN	4.6	0.00187	0.4				WILD_FISHERIES	1	0.294	0.3
+name\Field	zone	lifetime	standing_share	half_stand	least_damp	min_temperature	max_temperature	harvest	harvest_share	harvest_stand	dead_form	in_atmos	in_atmos_ratios	out_atmos	out_atmos_ratios	stand_cv
+Type	TABLE_ROW	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	TABLE_ROW	FLOAT32	FLOAT32	TABLE_ROW	ARRAY[TABLE_ROW]	ARRAY[FLOAT]	ARRAY[TABLE_ROW]	ARRAY[FLOAT]	FLOAT32
+Unit		y				degC	degC			t/km^2			t/t		t/t	
+Default																
+Prefix/FUNCTIONAL_GROUP_	ZONE_							RESOURCE_			RESOURCE_	RESOURCE_		RESOURCE_		
+TREES	SURFACE	31	0.4	0.065	0.392	-9.11	45	TIMBER	0.55	2000	BIOWASTE	CARBON_DIOXIDE;WATER;NITROGEN	1.0989;0.692;0.015	OXYGEN	0.8059	0.05
+GRASSES	SURFACE	1.5	0.37	0.18	0.175	-13.1	45	FORAGE	1	40	BIOWASTE	CARBON_DIOXIDE;WATER;NITROGEN	1.0989;0.692;0.015	OXYGEN	0.8059	0.1
+FISH	OCEAN	4.6	0.00187	0.4				WILD_FISHERIES	1	0.294						0.3

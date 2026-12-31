@@ -17,4 +17,7 @@ Order matters: a group listed before another of its zone stands taller, and has 
 - harvest — TABLE_ROW `resources.tsv`. What it is harvested as, which an extraction lists in its `target_deposits` (`operations.tsv`) and its owner sells where it stands. Blank for what nobody harvests; one group at most for each resource.
 - harvest_share — With `harvest`: the share of the carbon felled or caught with it that is in the harvest (0 < value ≤ 1): the trunk of a tree. The rest is taken from what stands with it.
 - harvest_stand — With `harvest`: how much stands on an area of wild ground, as carbon, where a unit of the recipes that harvest it takes what their `target_rate` says. Where nearly none stands it takes twice the share of this that does, and among plenty never twice as much.
+- dead_form — TABLE_ROW `resources.tsv`. What its dead become on the ground they fall on, by the carbon in them. Blank for a group whose growth and death are part of what its place's air and water already trade, as fish are.
+- in_atmos, in_atmos_ratios — With `dead_form`: what it takes from the air as it grows, in tonnes for each tonne of its `dead_form` that what it grows would come to.
+- out_atmos, out_atmos_ratios — With `dead_form`: what it gives the air as it grows, likewise.
 - stand_cv — How far a new game's stands lie from their seeds in `strata_functional_groups.tsv`, one standard deviation as a share of the seed: how well what stood is known.

@@ -5,7 +5,7 @@ Game-wide scalar values that are not properties of any entity. The table is
 row 0.
 
 Values here are game-start seeds at the 2015 vintage, like every other seed in
-`public/tables/`, except `haul` and the numbers of the laws of growth and of water, which hold through the game.
+`public/tables/`, except `haul` and the numbers of the laws of growth, of water and of the seas' gases, which hold through the game.
 
 
 ## Table Data
@@ -44,6 +44,8 @@ Values here are game-start seeds at the 2015 vintage, like every other seed in
   year.
 - rain_dispersion — FLOAT32. The dispersion of the water that rain leaves in a ground
   (`strata_resources.schema.md`).
+- sea_exchange_speed — FLOAT32, in `m/y`. How deep a layer of a sea trades its gases with the air in a
+  year (`sea_solubility` in `resources.tsv`).
 
 
 ## Notes

@@ -70,7 +70,7 @@ Every operation lists its flows here. BUILDOUT makes an hour of CONSTRUCTION for
 - out_inventory_rates — Output resource rates (t/h) to inventory.
 - out_atmos — Output resources to atmosphere.
 - out_atmos_rates — Output resource rates (t/h) to atmosphere.
-- out_surface — Output resources to surface. Often WATER.
+- out_surface — Output resources to surface. Often WATER, and for open fields the stubble and roots they leave, as BIOWASTE, which rots there (`processes.tsv`).
 - out_surface_rates — Output resource rates (t/h) to surface.
 - closed_cycle_factor — Energy multiplier factor to run operation as closed cycle, i.e., all inputs and outputs are from and to inventory. It multiplies the driver flows (note 14).
 - mass_flow — Equals the sum of the mass input rates equals the sum of the mass output rates, within rounding precision: of the target flows, or of the driver flows for a generator. Note: the column header in `operations.tsv` is currently `mass_conversion`; the name discrepancy will be resolved in a future update.
