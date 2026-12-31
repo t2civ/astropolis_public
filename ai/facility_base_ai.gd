@@ -17,6 +17,9 @@ extends BaseAI
 ## the facility may not make or use;[br]
 ## - at a port, the stock of each resource it holds for its market past its own use, and at what
 ## price ([constant SPECULATION_TIME]);[br]
+## - for what its people couldn't live without, the plant it keeps to spare against the loss of a
+## unit of it ([method _author_spare_levers]), and when its plant should be reviewed before the
+## quarter's review ([constant SPARE_STEP], [method _review_barred_imports]);[br]
 ## - the facility's posture, from its player's directive for it, which sets its expansion share, its
 ## owners' required return and at an agency its research shares, a wind-down taking every module off
 ## auto and cancelling every buildout;[br]
@@ -193,6 +196,10 @@ const SPECULATION_HORIZON := IVUnits.YEAR
 ## against the interval, so that the levers it moves answer its price and its market over weeks,
 ## never the interval's.
 const SPECULATION_TIME := 30.0 * IVUnits.DAY
+## How far what the facility could lose of a resource, a share of its use, must move from what it
+## keeps plant to spare for before it keeps for that instead. A tenth: less is what a facility's use
+## and its units' making stray from month to month.
+const SPARE_STEP := 0.1
 
 ## Short alias for the per-resource strategy enum, used by the authoring helpers.
 const _RS := FacilityResourceStrategies
@@ -213,6 +220,7 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 	&"_last_market_stocks",
 	&"_reading_times",
 	&"_from_surveys",
+	&"_barred_imports",
 ]
 
 
@@ -323,6 +331,11 @@ static var _tradable_resources: PackedInt32Array
 static var _research_resources: PackedInt32Array # research in resources.tsv
 static var _resource_storage_classes: PackedInt32Array # -1 for none
 static var _resource_decays: PackedFloat64Array # its storage class's, a share a second
+static var _existence_resources: Array[PackedInt32Array] # per population type, what it can't go without
+static var _resource_makers: Array[PackedInt32Array] # the operations that make each, driven or not
+static var _resource_maker_rates: Array[PackedFloat64Array] # what a unit run of each makes of it
+static var _operation_inputs: Array[PackedInt32Array] # what each operation draws, driven or not
+static var _operation_plant_sizes: PackedFloat64Array # the units of its module lost at once; 0.0 none
 static var _class_spaces: PackedInt32Array # each storage class's space resource; -1 for none
 
 var proxy: FacilityProxy
@@ -351,6 +364,7 @@ var _market_falls: PackedFloat64Array # its market's stock's fall a second while
 var _last_market_stocks: PackedFloat64Array # its market's stock at its last reading
 var _reading_times: PackedFloat64Array # when its market was last read; NAN: never
 var _from_surveys: PackedByteArray # 1: its market was last read from its locus's survey
+var _barred_imports: PackedByteArray # 1: a sanction bars some seller of each, at its last reading
 
 # *****************************************************************************
 
@@ -374,6 +388,7 @@ func _init() -> void:
 	_reading_times.resize(n_resources)
 	_reading_times.fill(NAN)
 	_from_surveys.resize(n_resources)
+	_barred_imports.resize(n_resources)
 	if !_tradable_resources:
 		var trade_classes: PackedInt64Array = IVTableData.db_tables[&"resources"][&"trade_class"]
 		var researches: PackedByteArray = IVTableData.db_tables[&"resources"][&"research"]
@@ -391,6 +406,7 @@ func _init() -> void:
 			_resource_storage_classes[resource_type] = storage_class
 			if storage_class != -1:
 				_resource_decays[resource_type] = class_decays[storage_class]
+		_index_makers()
 
 
 func _clear_for_destruction() -> void:
@@ -417,6 +433,8 @@ func ai_init() -> void:
 func process_ai_interval(delta: float) -> void:
 	_update_speculative_stocks(delta)
 	_author_strategies()
+	_author_spare_levers()
+	_review_barred_imports()
 
 
 # **************************** STRATEGY LISTENERS *****************************
@@ -873,6 +891,146 @@ func _is_return_needed(resource_type: int) -> bool:
 func _is_surveyed(resource_type: int) -> bool:
 	var locus := proxy.locus
 	return locus != null and !is_nan(locus.get_survey_stock(resource_type))
+
+
+## Sets how much plant the facility keeps to spare for each resource its people couldn't live
+## without, or that what makes one here draws ([method FacilityProxy.set_inventory_spare_lever]):
+## what the largest single unit of plant here makes of its use, as far as its market couldn't make
+## the loss good before its stock ran out (PRODUCTION_MODEL.md, "Capacity: build what can run",
+## plant kept to spare). None for any other, nor where [member BaseAI.held_at_seeds]. It moves one
+## only by steps ([constant SPARE_STEP]), and the plant's next review takes it up. A custom AI
+## overrides [method _get_spare_lever] to foresee other losses.
+func _author_spare_levers() -> void:
+	var needed := _get_needed_resources()
+	for resource_type in needed.size():
+		var lever := 0.0
+		if needed[resource_type] == 1 and !held_at_seeds:
+			lever = _get_spare_lever(resource_type)
+		var last := proxy.get_inventory_spare_lever(resource_type)
+		if absf(lever - last) > SPARE_STEP or (lever == 0.0 and last > 0.0):
+			proxy.set_inventory_spare_lever(resource_type, lever)
+
+
+## Returns, by resource, 1 for what the people here can't go without (needs.tsv, its existence tier)
+## and for what the operations here that make one draw, and what makes those.
+func _get_needed_resources() -> PackedByteArray:
+	var needed := PackedByteArray()
+	needed.resize(_table_n_rows[&"resources"])
+	var found: Array[int] = []
+	for population_type in _existence_resources.size():
+		if !(proxy.get_population_number(population_type) > 0.0):
+			continue
+		for resource_type in _existence_resources[population_type]:
+			if needed[resource_type] == 0:
+				needed[resource_type] = 1
+				found.append(resource_type)
+	while !found.is_empty():
+		var made: int = found.pop_back()
+		for operation_type in _resource_makers[made]:
+			if !(proxy.get_operations_run_rate(operation_type) > 0.0):
+				continue
+			for resource_type in _operation_inputs[operation_type]:
+				if needed[resource_type] == 0:
+					needed[resource_type] = 1
+					found.append(resource_type)
+	return needed
+
+
+## Returns the plant the facility should keep to spare for [param resource_type], a share of its
+## use: the most that losing one unit of the plant that makes it here would take, less what its
+## market could bring in its place before its stock ran out. The server takes off what the stock
+## gives until the plant is rebuilt.
+func _get_spare_lever(resource_type: int) -> float:
+	const QUARTER := IVUnits.YEAR / 4.0
+	var use := proxy.get_inventory_use(resource_type)
+	if !(use > 0.0):
+		return 0.0
+	var makers := _resource_makers[resource_type]
+	var rates := _resource_maker_rates[resource_type]
+	var made := 0.0
+	var lost := 0.0
+	for i in makers.size():
+		var operation_type := makers[i]
+		var run := proxy.get_operations_run_rate(operation_type)
+		if !(run > 0.0):
+			continue
+		made += run * rates[i]
+		# What a unit could make, not what it does while others stand by to spare it.
+		lost = maxf(lost, minf(run, _operation_plant_sizes[operation_type]) * rates[i])
+	if !(made > 0.0):
+		return 0.0
+	var share := minf(lost / made * proxy.get_inventory_production_rate(resource_type) / use, 1.0)
+	if !(share > 0.0):
+		return 0.0
+	# What is brought in comes for the next quarter's delivery, and the stock lasts until then or not.
+	var covered := (proxy.get_inventory_market_source_share(resource_type)
+			* minf(proxy.get_inventory_stock(resource_type) / (share * use * QUARTER), 1.0))
+	return share * (1.0 - clampf(covered, 0.0, 1.0))
+
+
+## Orders a review of the facility's plant as a sanction begins or ceases to bar some seller of what
+## it uses past what it makes: its users draw on as they did, so the server sees no change yet.
+func _review_barred_imports() -> void:
+	const SANCTION_EXPORTS := PlayerProxy.SanctionFlags.SANCTION_EXPORTS
+	const SANCTION_IMPORTS := PlayerProxy.SanctionFlags.SANCTION_IMPORTS
+	var barred := PackedByteArray()
+	barred.resize(_barred_imports.size())
+	var own_ids := PackedInt32Array([proxy.player.player_id, proxy.polity.player_id])
+	for sanctioner in Proxy.proxy_bus.player_proxies:
+		var is_own := own_ids.has(sanctioner.player_id)
+		for target_id in sanctioner.sanctions:
+			if !is_own and !own_ids.has(target_id):
+				continue
+			var bars := SANCTION_IMPORTS if is_own else SANCTION_EXPORTS
+			for resource_type in _tradable_resources:
+				if sanctioner.get_sanction(target_id, resource_type) & bars:
+					barred[resource_type] = 1
+	if barred == _barred_imports:
+		return
+	var is_cut := false
+	for resource_type in _tradable_resources:
+		if (barred[resource_type] != _barred_imports[resource_type]
+				and _get_import_share(resource_type) > 0.0):
+			is_cut = true
+	_barred_imports = barred
+	if is_cut:
+		proxy.order_operations_review()
+
+
+## Fills the class's tables of what makes each resource and what each population can't go without.
+static func _index_makers() -> void:
+	const NEED_TIER_EXISTENCE := Enums.NeedTiers.NEED_TIER_EXISTENCE
+	var n_resources: int = _table_n_rows[&"resources"]
+	var n_operations: int = _table_n_rows[&"operations"]
+	var operations_table: Dictionary = IVTableData.db_tables[&"operations"]
+	var wants_table: Dictionary = IVTableData.db_tables[&"wants"]
+	_existence_resources.resize(_table_n_rows[&"populations"])
+	_resource_makers.resize(n_resources)
+	_resource_maker_rates.resize(n_resources)
+	_operation_inputs.resize(n_operations)
+	_operation_plant_sizes.resize(n_operations)
+	var operation_modules: PackedInt32Array = operations_table[&"module"]
+	var plant_sizes: PackedFloat32Array = IVTableData.db_tables[&"modules"][&"plant_size"]
+	for operation_type in n_operations:
+		var module_type := operation_modules[operation_type]
+		_operation_plant_sizes[operation_type] = plant_sizes[module_type] if module_type != -1 else 0.0
+		for column: StringName in [&"in_inventory", &"driver_in_inventory"]:
+			var inputs: Array[int] = operations_table[column][operation_type]
+			_operation_inputs[operation_type].append_array(PackedInt32Array(inputs))
+		for column: StringName in [&"out_inventory", &"driver_out_inventory"]:
+			var outputs: Array[int] = operations_table[column][operation_type]
+			var rates: Array[float] = operations_table[StringName(column + "_rates")][operation_type]
+			for i in outputs.size():
+				_resource_makers[outputs[i]].append(operation_type)
+				_resource_maker_rates[outputs[i]].append(rates[i])
+	var want_populations: PackedInt32Array = wants_table[&"population"]
+	var want_needs: PackedInt32Array = wants_table[&"need"]
+	var tiers: PackedInt64Array = IVTableData.db_tables[&"needs"][&"tier"]
+	for want in want_needs.size():
+		if tiers[want_needs[want]] != NEED_TIER_EXISTENCE:
+			continue
+		var drawn: Array[int] = wants_table[&"in_inventory"][want]
+		_existence_resources[want_populations[want]].append_array(PackedInt32Array(drawn))
 
 
 ## Sets [member operation_strategies] for [param operation_type], emitting
