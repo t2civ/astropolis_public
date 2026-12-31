@@ -216,6 +216,20 @@ enum CounterpartyStrategies {
 }
 
 
+## What [member environmental_aims] holds of an aim, in sim units.
+enum Aims {
+	AIM_LEVEL, ## The most its own are to give off a year, net of what they take; NAN until first read.
+	AIM_CHANGE, ## How much of itself the level falls a year.
+	AIM_WORTH, ## What it would give to have it met, a share of what its nation makes a year.
+	AIM_START, ## The share of the first year's read that the level starts at.
+	AIM_REACH, ## The most they have given off and taken back in a year, or the level where larger.
+	AIM_LAST_READ, ## When it was last read, -INF before its game's first interval.
+	AIM_LAST_RELEASE, ## What they had given off by then, less what they had taken.
+	AIM_LAST_EXCHANGE, ## What they had given off and taken by then, together.
+	N_AIMS,
+}
+
+
 ## Grand-strategy definitions; index = [enum GlobalStrategies] value. A polity's border plans at
 ## [code]immigration_most[/code], the most of its free people a year its levels plan takes in while
 ## all the hours they offer are worked, where players.tsv seeds no law of its own
@@ -328,6 +342,7 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 	&"player_facility_strategies",
 	&"locus_strategies",
 	&"counterparty_strategies",
+	&"environmental_aims",
 	&"_reverse_tax_line",
 	&"_next_budget",
 	&"_read_time",
@@ -364,6 +379,13 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 ## wealth tax and its border, a legislature's step (FINANCIAL_MODEL.md, "A government's taxes and
 ## transfers").
 const LEGISLATIVE_PACE := 0.5
+## The share of the way toward where its aims would have them that a government's budget moves its
+## environmental charges (ENVIRONMENT_MODEL.md, "What people do to it"): slow against the years that
+## plant takes to turn, which its answer waits for.
+const CHARGE_PACE := 0.1
+## The least time a government's readings of what its own give off must span for its budget to move
+## its environmental charges.
+const AIM_LEAST_READ := 0.75 * BUDGET_PERIOD
 ## Time between a government's budgets.
 const BUDGET_PERIOD := IVUnits.YEAR
 ## The ended quarters a government's budget reads its accounts over, a year.
@@ -422,6 +444,10 @@ var locus_strategies: Dictionary[int, int]
 ## Per-counterparty strategies keyed by [member PlayerProxy.player_id]. Absent
 ## is the same as "NEUTRAL". See [enum CounterpartyStrategies].
 var counterparty_strategies: Dictionary[int, int]
+## A polity's aims for what its own give the strata, keyed by resource_type (ENVIRONMENT_MODEL.md,
+## "What people do to it"): each read by [enum Aims]. A resource with none keeps the charge it has.
+## Use [method set_environmental_aim].
+var environmental_aims: Dictionary[int, PackedFloat64Array] = {}
 
 # *****************************************************************************
 # persisted
@@ -511,8 +537,9 @@ func bind_proxy(proxy_: Proxy) -> void:
 
 
 func ai_init() -> void:
-	if is_nan(_immigration_most):
+	if is_nan(_immigration_most): # a new game's
 		_immigration_most = _get_seeded_immigration_most()
+		_seed_environmental_aims()
 
 
 func process_ai_interval(delta: float) -> void:
@@ -525,6 +552,25 @@ func process_ai_interval(delta: float) -> void:
 	_author_public_shares()
 	_author_reserves()
 	_author_taxes()
+
+
+# ******************************** PUBLIC API *********************************
+
+## Sets the most this polity wants its own to give the strata of [param resource_type] in a year,
+## less what they take back: from [param start], a share of what they give off in the first year it
+## reads, falling by [param change] of itself a year, and [param worth], a share of what its nation
+## makes in a year, it would give to have it met, above nothing. Its budgets move its charge on the resource by it from then on (ENVIRONMENT_MODEL.md,
+## "What people do to it"). proxy thread only!
+func set_environmental_aim(resource_type: int, start: float, change: float, worth: float) -> void:
+	assert(is_finite(start) and is_finite(change) and worth > 0.0)
+	var aim := PackedFloat64Array()
+	aim.resize(Aims.N_AIMS)
+	aim[Aims.AIM_LEVEL] = NAN
+	aim[Aims.AIM_CHANGE] = change
+	aim[Aims.AIM_WORTH] = worth
+	aim[Aims.AIM_START] = start
+	environmental_aims[resource_type] = aim
+	_read_environmental_aim(resource_type, _last_interval)
 
 
 # ***************************** INTERNAL PRIVATE ******************************
@@ -927,7 +973,7 @@ func _read_imports(delta: float) -> void:
 	_recent_rationed += (_rationed_share - _recent_rationed) * recent_weight
 
 
-# Decides its taxes and its border ([method _decide_taxes], [method _decide_border]) once a
+# Decides its taxes, its border, its tariffs and its environmental charges once a
 # [constant BUDGET_PERIOD] at [param time], the first a time in the period after its first
 # interval: every polity's budget on a clock from the game's start would move every polity's
 # policies in one interval each year, at a quarter's turn.
@@ -935,6 +981,8 @@ func _run_budget(time: float) -> void:
 	if _next_budget == -INF:
 		_next_budget = Utils.get_next_grid_time(time, BUDGET_PERIOD,
 				Utils.draw_uniform([draw_seed, &"budget"]))
+		for resource_type in environmental_aims:
+			_read_environmental_aim(resource_type, time)
 		return
 	if time < _next_budget:
 		return
@@ -943,6 +991,7 @@ func _run_budget(time: float) -> void:
 	_decide_taxes()
 	_decide_border()
 	_decide_tariffs()
+	_decide_charges(time)
 
 
 # Moves a polity's taxes as its government's budget does once a year, on the year past
@@ -1018,6 +1067,49 @@ func _decide_tariffs() -> void:
 		if wanted == -INF:
 			continue
 		proxy.set_tariff(resource_type, maxf(wanted if wanted <= most else 0.0, seeded))
+
+
+# Moves a polity's charge on each resource it has an aim for as its budget does once a year, on the
+# year past (ENVIRONMENT_MODEL.md, "What people do to it"): [constant CHARGE_PACE] of the way to how
+# far its own stand past the aim, as a share of its reach, times what it would give, spread over the
+# reach. Its first year's reading only takes the aim. Held at its seeds, it moves none.
+func _decide_charges(time: float) -> void:
+	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or held_at_seeds
+			or environmental_aims.is_empty()):
+		return
+	var made := proxy.get_financials_gross_output_lfq()
+	for resource_type in environmental_aims:
+		var aim := environmental_aims[resource_type]
+		var span := time - aim[Aims.AIM_LAST_READ]
+		if span < AIM_LEAST_READ:
+			continue
+		var years := span / IVUnits.YEAR
+		var given_off := -aim[Aims.AIM_LAST_RELEASE]
+		var exchanged := -aim[Aims.AIM_LAST_EXCHANGE]
+		_read_environmental_aim(resource_type, time)
+		given_off = (given_off + aim[Aims.AIM_LAST_RELEASE]) / years
+		exchanged = (exchanged + aim[Aims.AIM_LAST_EXCHANGE]) / years
+		var level := aim[Aims.AIM_LEVEL]
+		if is_nan(level):
+			level = aim[Aims.AIM_START] * given_off
+		else:
+			level -= aim[Aims.AIM_CHANGE] * absf(level) * years
+		aim[Aims.AIM_LEVEL] = level
+		var reach := maxf(maxf(aim[Aims.AIM_REACH], exchanged), absf(level))
+		aim[Aims.AIM_REACH] = reach
+		if !(reach > 0.0) or !(made > 0.0):
+			continue
+		var past := clampf((given_off - level) / reach, 0.0, 1.0)
+		var charge := proxy.get_environmental_charge(resource_type)
+		var wanted := past * aim[Aims.AIM_WORTH] * made / reach
+		proxy.set_environmental_charge(resource_type, charge + CHARGE_PACE * (wanted - charge))
+
+
+func _read_environmental_aim(resource_type: int, time: float) -> void:
+	var aim := environmental_aims[resource_type]
+	aim[Aims.AIM_LAST_READ] = time
+	aim[Aims.AIM_LAST_RELEASE] = proxy.get_environmental_release(resource_type)
+	aim[Aims.AIM_LAST_EXCHANGE] = proxy.get_environmental_exchange(resource_type)
 
 
 # Sets a polity's taxes each interval, so that one its human returns to auto goes back to its AI's
@@ -1111,6 +1203,22 @@ func _get_seeded_immigration_most() -> float:
 			return seeds[row]
 	var def := global_strategy_defs[global_strategy]
 	return def.get(&"immigration_most", 0.0)
+
+
+# Takes its aims at the game's start, environmental_aims.tsv's rows for it.
+func _seed_environmental_aims() -> void:
+	var row := IVTableData.get_row(proxy.name)
+	if row == -1:
+		return
+	var aims_table: Dictionary[StringName, Variant] = IVTableData.db_tables[&"environmental_aims"]
+	var players: PackedInt32Array = aims_table[&"player"]
+	var resources: PackedInt32Array = aims_table[&"resource"]
+	var levels: PackedFloat32Array = aims_table[&"level"]
+	var changes: PackedFloat32Array = aims_table[&"change"]
+	var worths: PackedFloat32Array = aims_table[&"worth"]
+	for aim in players.size():
+		if players[aim] == row:
+			set_environmental_aim(resources[aim], levels[aim], changes[aim], worths[aim])
 
 
 # Its tariff at the game's start on a good, players.tsv's tariff_rate; nothing where the tables

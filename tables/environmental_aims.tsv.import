@@ -1,0 +1,14 @@
+[remap]
+
+importer="ivoyager.tables"
+type="IVTableResource"
+uid="uid://cee7aewh5aijk"
+path="res://.godot/imported/environmental_aims.tsv-42141bb91fabcfe0d5c6c77b936b393b.tres"
+
+[deps]
+
+source_file="res://public/tables/environmental_aims.tsv"
+dest_files=["res://.godot/imported/environmental_aims.tsv-42141bb91fabcfe0d5c6c77b936b393b.tres"]
+
+[params]
+

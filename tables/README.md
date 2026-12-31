@@ -12,6 +12,7 @@
 [compositions_resources_proportions.tsv](#compositions_resources_proportionstsv)  
 [compositions_resources_variances.tsv](#compositions_resources_variancestsv)  
 [domains.tsv](#domainstsv)  
+[environmental_aims.tsv](#environmental_aimstsv)  
 [facilities.tsv](#facilitiestsv)  
 [facilities_inventories.tsv](#facilities_inventoriestsv)  
 [facilities_operations_capacities.tsv](#facilities_operations_capacitiestsv)  
@@ -178,6 +179,10 @@ For undifferentiated asteroids and small moons, spatial heterogeneity is much mu
 ## domains.tsv
 
 The knowledge domains that group the research areas of `areas.tsv`, in display order. See `areas.schema.md`.
+
+## environmental_aims.tsv
+
+What a government wants of what its own give the air or the ground as the game begins, by which its AI sets its environmental charges. See `environmental_aims.schema.md`.
 
 ## facilities.tsv
 
