@@ -107,6 +107,7 @@ Notes:
 
 - **Crew Systems** — Integrated environmental control and life support hardware for crewed spacecraft, stations, and surface habitats, including atmosphere processors, water recovery units, thermal control systems, fire suppression, and radiation protection.
 - **Cities & Towns** — Built environment of human settlements encompassing residential, commercial, transportation, utility, and public-service infrastructure from small outposts to major metropolitan areas.
+- **Machine Halls** — Plain sheds where robots stand between shifts: a steel frame and roof on a concrete slab, with rows of docks and their power. Neither pressurized, heated nor aired. A unit holds a thousand, two square meters each, half of it aisle.
 - **Industrial Farms** — Large-scale mechanized farms that grow crops on open land under ambient atmospheric conditions.
 - **Smallholdings** — Small family farm plots with their hand tools, sheds, wells and terraces.
 - **Controlled-Environment Farms** — Sealed pressurized greenhouses or habitat grow modules for crop cultivation with artificial or filtered lighting, active atmosphere management, water recycling, and nutrient delivery.

@@ -217,7 +217,7 @@ polities' borders let them (`players.tsv`, `immigration_openness` and
    neither are the fertility's response to crowding, the participation's response and the
    schooling's, whose values are from recall, or the catch-up time, a guess.
 4. What a type needs, and where it can live, are its wants (`wants.tsv`): room is the want of its
-   shelter need, a draw on the habitation its environments' housing makes, and an individual that
-   takes less room wants less of it (`POPULATION_MODEL.md`, "Where populations live").
+   shelter need, a draw on what its environments' housing makes, human habitation or machine space
+   (`POPULATION_MODEL.md`, "Where populations live").
 5. The GUI lists types in the table's order, so the sentient types come first and the nonsentient
    after every one of them, servitors before AI agents.
