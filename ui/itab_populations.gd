@@ -57,7 +57,7 @@ const TIER_TEXTS: Array[String] = ["Existence", "Wellbeing", "Fulfillment"] # by
 const TIER_TOOLTIPS: Array[String] = [ # by Enums.NeedTiers
 	"Without it an individual stops, within weeks. Below its type's threshold, people starve.",
 	"Going without is chronic: shorter lives and a push to leave, over years.",
-	"What sentient beings require. Going without means fewer children and less able workers.",
+	"What sentient beings require. Going without pushes people to leave, over years.",
 ]
 const TYPE_COLUMN_TOOLTIPS: Array[String] = [ # by TAB_
 	"Heads, their shares by life stage, and the vital rates.",
