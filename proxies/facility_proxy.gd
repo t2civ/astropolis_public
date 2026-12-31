@@ -731,8 +731,9 @@ func is_inventory_research_share_held(resource_type: int) -> bool:
 ## where its own makers and users met in its last interval, in [method MarketProxy.get_price]
 ## units (PRODUCTION_MODEL.md, "Local prices"). NAN where nothing here met, neither making,
 ## bringing in, drawing nor sending out more of it than dust: none, which a reader takes as no
-## price and never as an amount. What a unit is worth to the facility is its local price read
-## within its band, what letting one go fetches where it has none
+## price and never as an amount. Below nothing where what is made of it past its use costs to be rid
+## of (see [member PlayerProxy.environmental_charges]). What a unit is worth to the facility is its
+## local price read within its band, what letting one go fetches where it has none
 ## ([method get_inventory_market_worth]).
 @abstract func get_inventory_local_price(resource_type: int) -> float
 
