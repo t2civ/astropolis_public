@@ -19,8 +19,14 @@ extends MarginContainer
 ## slipped past its schedule; what it has spent; and what its units would return a year at
 ## capital's prices, or that it waits, its units earning nothing past their keep, or is paused. A
 ## row's tooltip names who ordered it and the operation its units go to. Read-only: ordering,
-## pausing and cancelling from a row wait for the player's orders, and the Modules subtab, each
-## module's plant, is a placeholder (PRODUCTION_MODEL.md, "Buildouts", the Build tab).
+## pausing and cancelling from a row wait for the player's orders.[br][br]
+##
+## The Spare subtab lists what plant the facility is asked to keep to spare for each resource, a
+## share of its use ([method FacilityProxy.get_inventory_spare_lever]), those asked for any or held
+## first and the rest folded. Where this machine's human plays the facility's player, unchecking
+## Auto holds a share off its AI and lets it be typed in, and a button orders a review that takes
+## it up. The Modules subtab, each module's plant, is a placeholder (PRODUCTION_MODEL.md,
+## "Buildouts", the Build tab).
 
 const SCENE := "res://public/ui/itab_build.tscn"
 
@@ -28,6 +34,9 @@ const SUBGROUP_INDENT := 25
 const N_COLUMNS := 6
 
 const NO_VALUE := "—" ## Applies, but has no value now.
+
+const TAB_PROJECTS := 0
+const TAB_SPARE := 1
 
 # The Modules subtab's placeholder text.
 const MODULES_PLACEHOLDER := """WIP
@@ -70,6 +79,14 @@ var _empty_label: Label
 var _expansions_group: ProjectGroup
 var _replacement_group: ProjectGroup
 var _teardowns_group: ProjectGroup
+var _review_button: Button
+var _spare_header: HBoxContainer
+var _spare_header_labels: Array[Label] = []
+var _spare_group: SpareGroup
+var _other_spare_group: SpareGroup
+# The facility a review was last ordered at, and its last interval then.
+var _review_facility := &""
+var _review_interval_time := NAN
 
 @warning_ignore("unsafe_property_access")
 @onready var _memory: Dictionary = get_parent().memory # group open states
@@ -152,6 +169,44 @@ func _build_ui() -> void:
 	_empty_label.hide()
 	projects_tab.add_child(_empty_label)
 
+	var spare_tab := VBoxContainer.new()
+	spare_tab.name = "TAB_BUILD_SPARE"
+	_tab_container.add_child(spare_tab)
+	_review_button = Button.new()
+	_review_button.text = &"BUTTON_REVIEW_PLANT"
+	_review_button.tooltip_text = &"HINT_REVIEW_PLANT"
+	_review_button.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	_review_button.pressed.connect(_on_review_pressed)
+	spare_tab.add_child(_review_button)
+	_spare_header = HBoxContainer.new()
+	var spare_spacer := Control.new()
+	spare_spacer.size_flags_horizontal = SIZE_EXPAND_FILL
+	_spare_header.add_child(spare_spacer)
+	for text: String in ["Auto", "Of use\n(%)"]:
+		var label := Label.new()
+		label.text = text
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_spare_header.add_child(label)
+		_spare_header_labels.append(label)
+	spare_tab.add_child(_spare_header)
+	var spare_scroll := ScrollContainer.new()
+	spare_scroll.size_flags_horizontal = SIZE_EXPAND_FILL
+	spare_scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	spare_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	spare_tab.add_child(spare_scroll)
+	var spare_groups := VBoxContainer.new()
+	spare_groups.size_flags_horizontal = SIZE_EXPAND_FILL
+	spare_scroll.add_child(spare_groups)
+	_spare_group = SpareGroup.new("Kept to spare", _memory, &"build_spare", false,
+			base_column_width)
+	_other_spare_group = SpareGroup.new("Everything else it uses", _memory, &"build_spare_others",
+			true, base_column_width)
+	for group: SpareGroup in [_spare_group, _other_spare_group]:
+		group.share_held.connect(_on_share_held)
+		group.auto_set.connect(_on_auto_set)
+		group.folding_changed.connect(_update_tab)
+		spare_groups.add_child(group)
+
 	var modules_label := Label.new()
 	modules_label.name = "TAB_BUILD_MODULES"
 	modules_label.text = MODULES_PLACEHOLDER
@@ -171,10 +226,14 @@ func _update_tab(_dummy := false) -> void:
 	if !visible or !IVStateManager.is_threads_allowed() or !_selection_manager:
 		return
 	var target_name := _selection_manager.get_name()
-	if current_tab == 0 and MainThreadGlobal.has_development(target_name):
-		MainThreadGlobal.call_proxy_thread(_get_proxy_data.bind(target_name))
-	elif current_tab == 0:
+	if current_tab != TAB_PROJECTS and current_tab != TAB_SPARE:
+		return
+	if !MainThreadGlobal.has_development(target_name):
 		_update_no_projects()
+	elif current_tab == TAB_PROJECTS:
+		MainThreadGlobal.call_proxy_thread(_get_proxy_data.bind(target_name))
+	else:
+		MainThreadGlobal.call_proxy_thread(_get_spare_data.bind(target_name))
 
 
 func _resize(gui_size: int) -> void:
@@ -183,6 +242,10 @@ func _resize(gui_size: int) -> void:
 	for i in _header_labels.size():
 		var width := column_width if i < _header_labels.size() - 1 else column_width + SCROLL_CORRECTION
 		_header_labels[i].custom_minimum_size.x = width
+	for i in _spare_header_labels.size():
+		var width := (column_width if i < _spare_header_labels.size() - 1
+				else column_width + SCROLL_CORRECTION)
+		_spare_header_labels[i].custom_minimum_size.x = width
 
 
 func _settings_listener(setting: StringName, value: Variant) -> void:
@@ -284,6 +347,55 @@ func _get_row(buildout: Dictionary, now: float) -> Array:
 	]
 
 
+# Gathers what plant the selected facility is asked to keep to spare, a row for each resource it
+# uses or holds a share of, each as SpareRow.set_row reads it.
+func _get_spare_data(target_name: StringName) -> void:
+	var facility := Proxy.get_proxy_by_name(target_name) as FacilityProxy
+	if !facility:
+		_update_no_projects.call_deferred()
+		return
+	var is_local := facility.player != null and facility.player.is_local_human()
+	var uses := facility.get_inventory_uses()
+	var spares := []
+	var others := []
+	for resource_type in _resource_names.size():
+		var share := facility.get_inventory_spare_lever(resource_type)
+		var is_held := facility.is_inventory_spare_lever_held(resource_type)
+		if is_held or share > 0.0:
+			spares.append([resource_type, _resource_names[resource_type], share, is_held])
+		elif uses[resource_type] > 0.0:
+			others.append([resource_type, _resource_names[resource_type], share, is_held])
+	_update_spares.call_deferred(target_name, facility.interval_time, is_local, spares, others)
+
+
+# Holds the plant the facility keeps to spare for a resource at [param share] of its use.
+func _hold_spare_lever(target_name: StringName, resource_type: int, share: float) -> void:
+	var facility := Proxy.get_proxy_by_name(target_name) as FacilityProxy
+	if facility:
+		facility.hold_inventory_spare_lever(resource_type, share)
+	_update_tab.call_deferred()
+
+
+# Returns the plant the facility keeps to spare for a resource to its AI where [param auto], or
+# holds it where it is.
+func _set_spare_lever_auto(target_name: StringName, resource_type: int, auto: bool) -> void:
+	var facility := Proxy.get_proxy_by_name(target_name) as FacilityProxy
+	if facility and auto:
+		facility.release_inventory_spare_lever(resource_type)
+	elif facility:
+		facility.hold_inventory_spare_lever(resource_type,
+				facility.get_inventory_spare_lever(resource_type))
+	_update_tab.call_deferred()
+
+
+func _order_review(target_name: StringName) -> void:
+	var facility := Proxy.get_proxy_by_name(target_name) as FacilityProxy
+	if !facility:
+		return
+	facility.order_operations_review()
+	_set_review_ordered.call_deferred(target_name, facility.interval_time)
+
+
 # ******************************** MAIN THREAD ********************************
 
 func _update_no_projects() -> void:
@@ -309,6 +421,41 @@ func _update_display(lines: Array, groups: Array) -> void:
 	_empty_label.visible = (expansions.is_empty() and replacements.is_empty()
 			and teardowns.is_empty())
 	_header.visible = !_empty_label.visible
+
+
+func _update_spares(target_name: StringName, interval_time: float, is_local: bool, spares: Array,
+		others: Array) -> void:
+	_no_projects_label.hide()
+	_tab_container.show()
+	_spare_group.set_rows(target_name, is_local, spares)
+	_other_spare_group.set_rows(target_name, is_local, others)
+	_review_button.visible = is_local
+	# Ordered, and not yet taken up by an interval.
+	_review_button.disabled = (target_name == _review_facility
+			and interval_time == _review_interval_time)
+
+
+func _set_review_ordered(target_name: StringName, interval_time: float) -> void:
+	_review_facility = target_name
+	_review_interval_time = interval_time
+	_update_tab()
+
+
+func _on_review_pressed() -> void:
+	if IVStateManager.is_threads_allowed() and _selection_manager:
+		MainThreadGlobal.call_proxy_thread(_order_review.bind(_selection_manager.get_name()))
+
+
+func _on_share_held(target_name: StringName, resource_type: int, share: float) -> void:
+	if IVStateManager.is_threads_allowed():
+		MainThreadGlobal.call_proxy_thread(_hold_spare_lever.bind(target_name, resource_type,
+				share))
+
+
+func _on_auto_set(target_name: StringName, resource_type: int, auto: bool) -> void:
+	if IVStateManager.is_threads_allowed():
+		MainThreadGlobal.call_proxy_thread(_set_spare_lever_auto.bind(target_name, resource_type,
+				auto))
 
 
 
@@ -427,6 +574,143 @@ class ProjectRow extends HBoxContainer:
 		var column_width := _base_column_width * IVCoreSettings.gui_size_multipliers[gui_size]
 		for label in _labels:
 			label.custom_minimum_size.x = column_width
+
+
+	func _settings_listener(setting: StringName, value: Variant) -> void:
+		if setting == &"gui_size":
+			var gui_size: int = value
+			_resize(gui_size)
+
+
+
+## A group of resources and the plant kept to spare for each, a row each when unfolded.
+class SpareGroup extends FoldableContainer:
+
+	signal share_held(target_name: StringName, resource_type: int, share: float)
+	signal auto_set(target_name: StringName, resource_type: int, auto: bool)
+
+	var _vbox := VBoxContainer.new()
+	var _title: String
+	var _memory: Dictionary
+	var _memory_key: StringName
+	var _base_column_width: float
+
+
+	func _init(group_title: String, memory: Dictionary, memory_key: StringName,
+			is_folded_at_first: bool, base_column_width: float) -> void:
+		_title = group_title
+		_memory = memory
+		_memory_key = memory_key
+		_base_column_width = base_column_width
+		size_flags_horizontal = SIZE_FILL
+		add_child(_vbox)
+		folded = _memory.get(memory_key, is_folded_at_first)
+		folding_changed.connect(_on_folding_changed)
+
+
+	## Shows [param rows], each as [method SpareRow.set_row] takes it, for the facility
+	## [param target_name], which [param is_local] says this machine's human may set.
+	func set_rows(target_name: StringName, is_local: bool, rows: Array) -> void:
+		title = "%s (%d)" % [_title, rows.size()]
+		if folded:
+			return
+		var n_rows := rows.size()
+		var n_children := _vbox.get_child_count()
+		while n_children < n_rows:
+			var new_row := SpareRow.new(_base_column_width)
+			new_row.share_held.connect(share_held.emit)
+			new_row.auto_set.connect(auto_set.emit)
+			_vbox.add_child(new_row)
+			n_children += 1
+		for i in n_children:
+			var row: SpareRow = _vbox.get_child(i)
+			row.visible = i < n_rows
+			if i < n_rows:
+				var row_data: Array = rows[i]
+				row.set_row(target_name, is_local, row_data)
+
+
+	func _on_folding_changed(is_folded_now: bool) -> void:
+		_memory[_memory_key] = is_folded_now
+
+
+
+## A resource and the plant a facility keeps to spare for it, a share of its use, typed in where it
+## is held off auto.
+class SpareRow extends HBoxContainer:
+
+	signal share_held(target_name: StringName, resource_type: int, share: float)
+	signal auto_set(target_name: StringName, resource_type: int, auto: bool)
+
+	var _name_label := Label.new()
+	var _auto_cell := CenterContainer.new()
+	var _auto_box := CheckBox.new()
+	var _share_label := Label.new()
+	var _share_edit := LineEdit.new()
+	var _target_name := &""
+	var _resource_type := -1
+	var _base_column_width: float
+
+
+	func _init(base_column_width: float) -> void:
+		_base_column_width = base_column_width
+		size_flags_horizontal = SIZE_FILL
+		var spacer := Control.new()
+		spacer.custom_minimum_size.x = SUBGROUP_INDENT
+		add_child(spacer)
+		_name_label.size_flags_horizontal = SIZE_EXPAND_FILL
+		_name_label.clip_text = true
+		add_child(_name_label)
+		_auto_box.tooltip_text = &"HINT_AUTO"
+		_auto_box.toggled.connect(_on_auto_toggled)
+		_auto_cell.add_child(_auto_box)
+		add_child(_auto_cell)
+		_share_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(_share_label)
+		_share_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_share_edit.add_theme_constant_override(&"minimum_character_width", 0) # else past its column
+		_share_edit.text_submitted.connect(_on_share_submitted)
+		add_child(_share_edit)
+		var gui_size: int = IVSettingsManager.get_setting(&"gui_size")
+		_resize(gui_size)
+		IVSettingsManager.changed.connect(_settings_listener)
+
+
+	## Sets the row from [param data]: [resource type, name, share of use, is held].
+	func set_row(target_name: StringName, is_local: bool, data: Array) -> void:
+		var resource_type: int = data[0]
+		var share: float = data[2]
+		var is_held: bool = data[3]
+		# Focus belongs to what the row showed, not to the resource it shows now.
+		if target_name != _target_name or resource_type != _resource_type:
+			_share_edit.release_focus()
+		_target_name = target_name
+		_resource_type = resource_type
+		_name_label.text = data[1]
+		_auto_box.visible = is_local
+		_auto_box.set_pressed_no_signal(!is_held)
+		_share_edit.visible = is_local and is_held
+		_share_label.visible = !_share_edit.visible
+		_share_label.text = "%.f" % (100.0 * share)
+		if !_share_edit.has_focus():
+			_share_edit.text = _share_label.text
+
+
+	func _on_auto_toggled(toggled_on: bool) -> void:
+		auto_set.emit(_target_name, _resource_type, toggled_on)
+
+
+	func _on_share_submitted(text: String) -> void:
+		_share_edit.release_focus()
+		var number := text.strip_edges().trim_suffix("%").strip_edges()
+		if number.is_valid_float() and number.to_float() >= 0.0:
+			share_held.emit(_target_name, _resource_type, number.to_float() / 100.0)
+
+
+	func _resize(gui_size: int) -> void:
+		var column_width := _base_column_width * IVCoreSettings.gui_size_multipliers[gui_size]
+		for cell: Control in [_auto_cell, _share_label, _share_edit]:
+			cell.custom_minimum_size.x = column_width
 
 
 	func _settings_listener(setting: StringName, value: Variant) -> void:

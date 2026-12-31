@@ -299,6 +299,9 @@ var held_expansion_share := NAN
 ## The resources' research shares held off auto, by resource type, each at its share (see
 ## [method hold_inventory_research_share]). Resizable container — not threadsafe!
 var held_research_shares: Dictionary[int, float] = {}
+## The resources' spare levers held off auto, by resource type, each at its value (see
+## [method hold_inventory_spare_lever]). Resizable container — not threadsafe!
+var held_spare_levers: Dictionary[int, float] = {}
 
 # *****************************************************************************
 
@@ -623,6 +626,12 @@ func get_credit_reading(reading: int) -> float:
 ## Returns the share of its use of [param resource_type] the AI has the facility keep plant to spare
 ## for (see [method set_inventory_spare_lever]).
 @abstract func get_inventory_spare_lever(resource_type: int) -> float
+
+
+## Returns true if [param resource_type]'s spare lever is held off auto (see
+## [method hold_inventory_spare_lever]). proxy thread only!
+func is_inventory_spare_lever_held(resource_type: int) -> bool:
+	return held_spare_levers.has(resource_type)
 
 
 ## Returns the share of what its budget's committed lines leave that the facility spends on
@@ -1211,8 +1220,21 @@ func release_expansion_share() -> void:
 ## owner foresees and the facility hasn't lived through, such as the loss of its one reactor or a
 ## supplier it could be cut off from; [method order_operations_review] has it acted on before the
 ## next review. Proxy-authoritative: this change flows proxy -> server. No-op on an out-of-range
-## index or a negative or infinite value.
+## index or a negative or infinite value, or where the lever is held (see
+## [method hold_inventory_spare_lever]).
 @abstract func set_inventory_spare_lever(type: int, value: float) -> void
+
+
+## Holds the spare lever of [param type] off auto at [param value], as
+## [method set_inventory_spare_lever] takes it, until [method release_inventory_spare_lever]. No-op
+## on an out-of-range index or a negative or infinite value.
+@abstract func hold_inventory_spare_lever(type: int, value: float) -> void
+
+
+## Returns the spare lever of [param type] to auto, where [method set_inventory_spare_lever] sets it
+## again. It keeps its value until then.
+func release_inventory_spare_lever(type: int) -> void:
+	held_spare_levers.erase(type)
 
 
 ## Sets the share of what its budget leaves past its committed lines (see [member budget_lines])
