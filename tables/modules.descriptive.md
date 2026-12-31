@@ -31,7 +31,7 @@ Notes:
 ## Extraction
 
 - **Atmosphere Processors** — Cryogenic distillation, pressure-swing adsorption, membrane separation, or centrifugal processing plants for separating target gases from planetary atmospheres. On gas giants, represent atmospheric skimming or balloon-based harvesting systems.
-- **Reservoirs & Treatment Plants** — Surface water collection, sedimentation, coagulation-flocculation, sand filtration, and disinfection facilities producing potable and industrial-grade fresh water from rivers, lakes, and artificial reservoirs.
+- **Reservoirs & Treatment Plants** — Surface water collection, sedimentation, coagulation-flocculation, sand filtration, and disinfection facilities producing potable and industrial-grade fresh water from rivers, lakes, artificial reservoirs, and wells in the first 0.1 km of ground.
 - **Brine Processing Plants** — Selective ion exchange, fractional crystallization, solvent extraction, and evaporation facilities for recovering dissolved minerals and salts from subsurface brines and inland saline water bodies.
 - **Quarries** — Surface extraction operations for bulk stone and loose regolith, producing construction aggregate, dimension stone, and industrial or ISRU feedstock.
 - **Mines (surface)** — Open-pit, strip, and placer mining capacity for solid resource extraction from surface strata to approximately 100 m depth. Target ore proportions adjustable over time.
@@ -44,7 +44,7 @@ Notes:
 - **Water Wells (subsurface)** — Groundwater wells of approximately 0.5–2.0 km depth, with their casing, screens and pumps.
 - **Oil & Gas Wells (deep subsurface)** — Oil and gas wells, as near the surface, to formations at approximately 2.0–5.0 km depth.
 - **Oil & Gas Wells (extreme subsurface)** — Gas wells, as near the surface, to formations at approximately 5.0–12.0 km depth.
-- **Desalination Plants** — Reverse osmosis, multi-stage flash distillation, or electrodialysis facilities producing fresh water from seawater, brackish water, or brine, with integrated mineral recovery from concentrated reject brine. On ocean worlds, applicable to melt-probe or plume-sourced water.
+- **Desalination Plants** — Reverse osmosis, multi-stage flash distillation, or electrodialysis facilities producing fresh water from seawater, brackish water, or brine, the concentrated brine returned to its source. On ocean worlds, applicable to melt-probe or plume-sourced water.
 - **Volatiles Extraction Plants** — Thermal processing, sublimation trapping, and mechanical extraction facilities for recovering water, carbon dioxide, ammonia, and other volatile species from ice deposits, permafrost, regolith, and brine reservoirs.
 - **Volatiles Extraction Plants (alt)**, **Mines (subsurface alt)** — The same plants and mines working a second area beside the first at the same depth, such as a permanently shadowed polar crater beside the sunlit regolith, or the mare crust beside the highlands.
 - **Hydrocarbon Processors** — Surface collection and primary separation infrastructure for liquid hydrocarbon bodies, principally Titan's methane–ethane seas.
