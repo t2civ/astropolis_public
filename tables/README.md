@@ -167,7 +167,7 @@ Percent abundances from AI chats:
 
 Notes:
 * Percents are converted internally to mass and adjusted using 'error' assuming a log-normal distribution. The adjustment bias is kept and re-applied to interface values shown to GUI and AI. Hence, the table values are really the 'public estimates' and not the true values for each body.
-* We drop volatiles in some strata for simplification. Water is set to 0.5% for Earth surface, which is vastly more than than available fresh water but vastly less than actual water locked up in the regolith. (Un-simplifying this would require a separate "fresh water" stratum.)
+* We drop volatiles in some strata for simplification. Water is set to 0.5% for Earth surface, which is vastly more than than available fresh water but vastly less than actual water locked up in the regolith. Where a sea waters the land, a game starts it with what its rain and its drainage leave it instead, and the row's share only sets what else the ground is made of. (Un-simplifying this would require a separate "fresh water" stratum.)
 
 ## compositions_resources_variances.tsv
 

@@ -5,7 +5,7 @@ Game-wide scalar values that are not properties of any entity. The table is
 row 0.
 
 Values here are game-start seeds at the 2015 vintage, like every other seed in
-`public/tables/`, except `haul` and the law of growth's numbers, which hold through the game.
+`public/tables/`, except `haul` and the numbers of the laws of growth and of water, which hold through the game.
 
 
 ## Table Data
@@ -30,6 +30,20 @@ Values here are game-start seeds at the 2015 vintage, like every other seed in
   they use more of it where it is warmer.
 - growth_gas — TABLE_ROW `resources.tsv`. The gas that what grows by the climate takes from the air,
   whose pressure on the ground its growth answers to (`molecular_weight` in `resources.tsv`).
+- rain_resource — TABLE_ROW `resources.tsv`. What falls as rain, what the seas give the air and what
+  fields draw from the ground (`ENVIRONMENT_MODEL.md`, "Plan: the water cycle").
+- vapor_light_share — FLOAT32. Of the light that wet ground or a sea takes in, how much could lift
+  water as vapor, before how warm the place is takes its part of it.
+- return_sharpness — FLOAT32. How sharply what a land gives back of its rain turns from all of it,
+  where rain is short, to what the light there can lift, where it isn't: Budyko's curve's one number.
+- sea_reflectance, land_reflectance — FLOAT32. The share of the light on a sea and on wet ground that
+  is thrown back.
+- sea_freezing_temperature — FLOAT32, in `degC`. The warmth under which a sea gives the air nothing.
+- air_shedding_rate — FLOAT32, in `1/y`. How many times a year an air sheds the water it holds.
+- drainage_speed — FLOAT32, in `m/y`. How deep a layer of a ground's water drains to the sea in a
+  year.
+- rain_dispersion — FLOAT32. The dispersion of the water that rain leaves in a ground
+  (`strata_resources.schema.md`).
 
 
 ## Notes
