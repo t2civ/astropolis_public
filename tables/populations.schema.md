@@ -51,6 +51,9 @@ want and steepest far below it. A positive elasticity raises the rate as the nee
 and a negative one lowers it. A population whose people hold their means unevenly (its
 inequality, `facilities_populations.tsv`) takes the average over its deciles.
 
+- heating_base_temperature — FLOAT32: the warmth of a day past which the type wants no heat, 18 °C
+  for base humans, whose own heat and homes make up the rest. Blank for a type that none of its
+  wants warms (`cold_response` in `wants.tsv`).
 - mortality_need — TABLE_ROW `needs.tsv`, the need whose satisfaction sets the death rates.
   Blank holds them at their seeds.
 - served_mortalities — ARRAY[FLOAT] per year, eight values: each age group's deaths per head

@@ -218,4 +218,8 @@ Notes:
 - **Online Learning** — Courses, references, and tutoring served over the network by schools, universities, and publishers. Content made once and served to many, with compute for its hosting and its tutors.
 - **Public/Gov Services** — Provision of administration, security, justice, defense, and civic services.
 - **Utilities/Env Services** — Distribution of water, power, and gas to premises and the collection and processing of waste. Consumes water and electricity for delivery and handles waste streams from settlements.
+- **Gas Heating** — Gas boilers, furnaces, water heaters and hobs. Stands for oil's as well.
+- **Coal Heating** — Coal stoves and boilers, stoked and cleared of ash by those who live with them.
+- **Biomass Heating** — Wood, straw and dung burned in the home: over an open fire at first, whose pot gets a fifth of the heat, and in closed stoves and pellet boilers as know-how grows.
+- **Electric Heating** — Heat made by power: plain heaters at first, and heat pumps, which bring in more heat than the power they draw, as know-how grows. The one way to heat that burns no air.
 

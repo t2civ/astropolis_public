@@ -27,6 +27,7 @@ Strata are volumes of natural or artificial bodies that have defined resource co
    - 7. Earth surface that is fully surveyed and explored.
    - 10. Earth atmosphere — near perfect knowledge of a mostly homogeneous composition (no uncertainty about deposits).
 - temperature, temperature_spread — The mean of a year's warmth over the stratum's ground, and how far it spreads from place to place, one standard deviation. Blank, with the next three, where nothing grows or none is known yet.
+- settlement_offset, daily_spread — How much warmer than the ground's mean it is where the stratum's people live, weighed by their number, and how far their days lie from their year's mean, one standard deviation over days and people alike. The two give how far those days fall short of a type's `heating_base_temperature` (`populations.tsv`). Blank where no one lives.
 - rain, rain_spread — The mean of a year's rain over the ground, and how far that spreads from place to place, one standard deviation as a share of the mean.
 - sunlight — The sunlight that reaches the ground, the year round.
 - primary_production — What grows a year on an area of it, as carbon, where a place is told that and not its climate, as a sea is what its plankton grows. Blank elsewhere.

@@ -29,6 +29,11 @@ residents' draw, as built" there).
   stage (young, adults, elders; `Enums.LifeStages`) draws, relative to the rates. Default
   `1;1;1`, and always for a need its type names per hour worked (`hourly_needs` in
   `populations.tsv`), whose rates are a working head's and whose hours weigh the life stages.
+- cold_response — FLOAT32, per kelvin: how much more of the want, over its rates, each degree
+  brings by which the days where the type lives fall short of its `heating_base_temperature`
+  (`populations.tsv`), on average over the year: its level is 1 plus this times that. It moves what
+  the want draws and its `spending_share` alike, both given here at no cold. A closed place has
+  none. Blank: a want alike in every climate.
 - spending_share — FLOAT32, what the want is worth at its level, as a share of what a decile spends
   past its existence wants where it buys every want whole: each input of what its committed share
   leaves of it is bought with this share, times that part, of what a unit of the decile's shares
@@ -76,7 +81,11 @@ residents' draw, as built" there).
    want of their own beyond subsistence, under nutrition, a need of wellbeing, so that past its level, the
    best-served polity's diet, more food buys little more, over its need's reach; the biowaste of
    the food is split between the two by mass.
-3. The rates are sizing, recorded in the development repository's `docs/earth/wants.md`:
+3. Base humans' heating is 190 W a head of useful heat for cooking and hot water wherever they live,
+   and some 100 W more for each degree of cold, the USA's of 2015, its offices', shops' and schools'
+   share in it (the development repository's `docs/earth/heating-and-cooling.md`). Their electricity
+   leaves out what warmed homes and water.
+4. The rates are sizing, recorded in the development repository's `docs/earth/wants.md`:
    sustenance's food, water and air of the basket `URBAN_OPERATIONS` drew per
    person before the model; food beyond subsistence, goods, private cars and household electricity
    at the USA's consumption a head, the best-served polity's, since a want is a saturation level;
@@ -84,13 +93,13 @@ residents' draw, as built" there).
    longer lives or fewer births (`POPULATION_MODEL.md`, "The residents' draw, as built", the wants);
    and the other services at what the USA's households took of its seeded output per head, what
    firms bought apart.
-4. Base humans' spending shares are each want's value per head at start prices, over the
+5. Base humans' spending shares are each want's value per head at start prices, over the
    world's life stages in 2015, as a share of all but their existence want's.
-5. Base humans' order is two wants, public administration, policing and the courts, which the
+6. Base humans' order is two wants, public administration, policing and the courts, which the
    state provides, and law and insurance, which households buy. Their public shares are about
    the most of each want any state provides in 2015: nearly all of public administration, nine
    tenths of schooling and a little less of health care, from recall.
-6. Base humans' committed shares are what the poorest of the seeded nations, India, consumed
+7. Base humans' committed shares are what the poorest of the seeded nations, India, consumed
    of each want per head in 2015, in volume, over the want: from the International Comparison
    Program's consumption by purpose against the USA's; household electricity and private cars,
    which its purposes don't part from housing and transport, from their quantities; and the
