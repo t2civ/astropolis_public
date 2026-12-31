@@ -222,5 +222,6 @@ Notes:
 - **Gas Heating** — Gas boilers, furnaces, water heaters and hobs. Stands for oil's as well.
 - **Coal Heating** — Coal stoves and boilers, stoked and cleared of ash by those who live with them.
 - **Biomass Heating** — Wood, straw and dung burned in the home: over an open fire at first, whose pot gets a fifth of the heat, and in closed stoves and pellet boilers as know-how grows.
-- **Electric Heating** — Heat made by power: plain heaters at first, and heat pumps, which bring in more heat than the power they draw, as know-how grows. The one way to heat that burns no air.
+- **Electric Heating** — Heat made by power: plain heaters at first, and heat pumps, which bring in more heat than the power they draw, as know-how grows. The one way to heat in the home that burns no air.
+- **District Heating** — Hot water from power stations, piped to the homes near by. It takes heat that would be thrown off, for a little of the station's power, and pays where homes stand close. In a sealed place it takes the heat that the place would pay to be rid of.
 
