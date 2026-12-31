@@ -83,7 +83,7 @@ PLANET_EARTH_INDIA_CONT_LOWER_CRUST		PLANET_EARTH	6371	INDIA	INDIA	CONT_LOWER_CR
 PLANET_EARTH_JAPAN_CONT_LOWER_CRUST		PLANET_EARTH	6371	JAPAN	JAPAN	CONT_LOWER_CRUST	35	15.0	0.00153	7.78e5	1.17e7	2.95	3.45e19	0.5							Seismic models; active volcanic arc complicates structure
 PLANET_EARTH_ANTARCTICA_CONT_LOWER_CRUST		PLANET_EARTH	6371		ANTARCTICA	ANTARCTIC_CONT_LOWER_CRUST	35	15.0	0.0314	1.60e7	2.40e8	2.95	7.08e20	0.3							Poorly constrained seismic and gravity models only
 PLANET_EARTH_OTHER_CONT_LOWER_CRUST		PLANET_EARTH	6371	OTHER	OTHER	CONT_LOWER_CRUST	35	15.0	0.198	1.01e8	1.52e9	2.95	4.48e21	0.5							Seismic models; xenolith data from select cratons globally
-PLANET_EARTH_OCEAN		PLANET_EARTH	6371			OCEAN	3.69	3.69	0.708	3.61e8	1.33e9	1.025	1.36e21	8.0						140	Well-characterized bulk chemistry; extensive oceanographic data
+PLANET_EARTH_OCEAN		PLANET_EARTH	6371			OCEAN	3.69	3.69	0.708	3.61e8	1.33e9	1.025	1.36e21	8.0	18.45	10.0			185	140	Well-characterized bulk chemistry; extensive oceanographic data
 PLANET_EARTH_OCEAN_FLOOR		PLANET_EARTH	6371			OCEAN_FLOOR	3.79	0.1	0.659	3.36e8	3.36e7	1.8	6.05e19	2.0							DSDP/ODP/IODP sampling; vast areas unsampled
 PLANET_EARTH_OCEAN_CRUST		PLANET_EARTH	6371			OCEAN_CRUST	11	6.9	0.659	3.36e8	2.32e9	2.9	6.73e21	1.0							Inferred from ophiolites and sparse deep drilling; seismic constraints
 PLANET_EARTH_MANTLE		PLANET_EARTH	6371			MANTLE	2890	2871	1	5.07e8	8.97e11	4.47	4.01e24	0.5							Seismic tomography and gravity models; xenolith constraints only
