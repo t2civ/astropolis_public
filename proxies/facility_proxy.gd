@@ -505,7 +505,7 @@ func get_credit_reading(reading: int) -> float:
 ## "start", the game time it was opened, and "pace", the share of its schedule it built over about
 ## a quarter; "binding", the resource of which least could be had for its schedule, -1 for none,
 ## and "lack", what of it the buildout went without a second, which counts as its unmet use;
-## "spent" and "borrowed", in dollars; "return", what its units would return a year at capital's
+## "spent" and "borrowed", in money; "return", what its units would return a year at capital's
 ## prices, NAN for a teardown, and "unit_cost", what a unit costs at them to build or take down;
 ## and "paused". A new array each call; empty but at a facility. Proxy thread only!
 @abstract func get_operations_buildouts() -> Array[Dictionary]

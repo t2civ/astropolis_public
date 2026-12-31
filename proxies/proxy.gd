@@ -514,7 +514,7 @@ func get_operations_internal_volumes() -> PackedFloat64Array:
 
 ## Returns what [method get_operations_internal_volume] and
 ## [method get_operations_bought_rate] of [param _resource_type] are worth to the facility, each
-## unit at its local price read within its band, in dollars per second. At an aggregate, over the
+## unit at its local price read within its band, in money per second. At an aggregate, over the
 ## two rates it is what a unit is worth on average.
 func get_operations_volume_value(_resource_type: int) -> float:
 	return 0.0
@@ -728,9 +728,10 @@ func get_population_departure_rate(_population_type := -1) -> float:
 	return 0.0
 
 
-## Returns the share of [param population_type]'s want for [param need], a
-## [code]needs.tsv[/code] row, that it got (1.0 = fully met), smoothed over about a month for
-## an existence need and a quarter for the others, or of all types' if -1. Below its type's
+## Returns how far [param population_type]'s want for [param need], a
+## [code]needs.tsv[/code] row, was met (1.0 = fully met, above it where more was got), smoothed
+## over about a month for an existence need and a quarter for the others, or all types' if -1.
+## For a fulfillment need the first of what is got counts for most. Below its type's
 ## threshold in any existence need, people starve. Where several types' or facilities' are
 ## combined, each weighs by what its want costs at the long prices, each local price averaged
 ## over a decade. 1.0 for a need no one here has a want for. Safe default on an out-of-range
@@ -749,16 +750,17 @@ func get_population_decile_satisfaction(_population_type: int, _need: int, _deci
 
 
 ## Returns what [param population_type]'s wants for [param need] cost a second at the long prices,
-## each local price averaged over a decade, or all types' if -1, in dollars: the weight its
+## each local price averaged over a decade, or all types' if -1, in money: the weight its
 ## satisfaction carries where several types' or facilities' are combined. 0.0 without a
 ## population. Safe default on an out-of-range index.
 func get_population_want_value(_population_type: int, _need: int) -> float:
 	return 0.0
 
 
-## Returns [param population_type]'s wealth, or all types' if -1, in dollars: all its residents
-## hold, the money they spend from and what they have lent the credit market; a facility's deciles
-## hold it as unevenly as they are served. 0.0 without a population.
+## Returns [param population_type]'s wealth, or all types' if -1, in the sim's money, cents
+## ([code]IVUnits.USD[/code] is 100): all its residents hold, the money they spend from and what
+## they have lent the credit market; a facility's deciles hold it as unevenly as they are served.
+## 0.0 without a population.
 func get_population_wealth(_population_type := -1) -> float:
 	return 0.0
 
@@ -821,7 +823,7 @@ func get_population_worked_hours(_population_type := -1) -> float:
 
 
 ## Returns what [param population_type]'s work was paid in its last interval, or all types'
-## if -1, in dollars per hour worked, the sim unit of an hour its work resource is counted in: the
+## if -1, in money per hour worked, the sim unit of an hour its work resource is counted in: the
 ## wage. NAN where no one worked; 0.0 without a population.
 func get_population_wage(_population_type := -1) -> float:
 	return 0.0
@@ -853,13 +855,13 @@ func get_population_expected_schooling(_population_type: int) -> float:
 
 
 ## Returns what [param _population_type]'s residents paid in their last interval for what they
-## drew, or all types' if -1, in dollars per second. 0.0 without a population.
+## drew, or all types' if -1, in money per second. 0.0 without a population.
 func get_population_spending(_population_type := -1) -> float:
 	return 0.0
 
 
 ## Returns what [param _population_type]'s residents got from their treasuries in their last
-## interval, or all types' if -1, in dollars per second: the government's transfers and the
+## interval, or all types' if -1, in money per second: the government's transfers and the
 ## corporate dividends, less what either drew from them where it was short (FINANCIAL_MODEL.md,
 ## "What moves money"). 0.0 without a population.
 func get_population_dividends(_population_type := -1) -> float:
@@ -867,14 +869,14 @@ func get_population_dividends(_population_type := -1) -> float:
 
 
 ## Returns what [param population_type]'s residents saved in their last interval, or all types' if
-## -1, in dollars per second: what they were paid and passed past what they spent, which joins the
+## -1, in money per second: what they were paid and passed past what they spent, which joins the
 ## money they hold (FINANCIAL_MODEL.md, "Saving and borrowing"). 0.0 without a population.
 func get_population_saving(_population_type := -1) -> float:
 	return 0.0
 
 
 ## Returns what the credit market lent of [param population_type]'s residents' money in their last
-## interval, or all types' if -1, in dollars per second: none where the interest rate doesn't pay
+## interval, or all types' if -1, in money per second: none where the interest rate doesn't pay
 ## what holding their money earns them, and otherwise only what its borrowers drew
 ## (FINANCIAL_MODEL.md, "A glut of saving"). 0.0 without a population.
 func get_population_lending(_population_type := -1) -> float:

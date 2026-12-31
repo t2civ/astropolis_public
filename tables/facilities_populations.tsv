@@ -7,8 +7,8 @@ SERVITOR
 # worked out, not hand-edited: facilities_populations.schema.md, note 1																		
 # each cell: the eight age group shares; the eight death rates, per year;																		
 # the fertility, per year; the inequality; the labor and ownership spreads;																		
-# the wealth per head, $; the saving rate;																		
-# the eight age groups' years of schooling; the know-how;																		
+# the wealth per head, $; the thrift; the worth of time;																		
+# the eight age groups' years of schooling; the schooling spread;																		
 # the participation																		
 # transposed on import to:																		
 # table[facility_type][population_type]																		

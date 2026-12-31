@@ -975,8 +975,8 @@ class ColumnData extends RefCounted:
 	var kind_shares: Dictionary[int, float] = {} # by kind; of its hours, at a facility, one type
 	var kind_productivities: Dictionary[int, float] = {} # by kind; an hour's work, as kind_shares
 	var kind_prices: Dictionary[int, float] = {} # by kind; its local price, at a facility; NAN: none
-	var spending: float # dollars a second
-	var dividends: float # dollars a second, less what was drawn
+	var spending: float # money a second
+	var dividends: float # money a second, less what was drawn
 	var price_level: float # of the residents' wants; NAN where nothing is wanted
 
 

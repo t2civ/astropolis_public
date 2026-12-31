@@ -6,9 +6,8 @@ only what it needs and how its numbers behave, and its label, `nonsentient`, is 
 people are counted, so the columns below are the whole of a type's difference from another
 (`POPULATION_MODEL.md`, "A population is what it needs" and "Kinds of population").
 
-The `Default` row holds base humans' values, and the other types inherit them until their
-own content is written, which comes with the first game that holds them
-(`POPULATION_MODEL.md`, "Kinds of population").
+The `Default` row holds base humans' values, and another type inherits each that its own row
+leaves blank (`POPULATION_MODEL.md`, "Kinds of population").
 
 
 ## Table Data
@@ -112,8 +111,8 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   working head each member of a life stage counts as. Default `0;1;0.2`.
 - work_hours — FLOAT32 in hours per year, the hours a working head works. A population's able
   hours are its weighted heads times these hours times its participation
-  (`facilities_populations.tsv`), and staff on loan work them in full. Its deciles offer them
-  down to their spending per hour lived. Default `1800 h/y`.
+  (`facilities_populations.tsv`), and staff on loan work them in full. How many of them its
+  deciles offer follows what their time is worth to them (`facilities_populations.tsv`). Default `1800 h/y`.
 - hourly_needs — ARRAY[TABLE_ROW] `needs.tsv`, the needs whose level follows the hours the type
   works rather than its heads, such as a machine's power at work and the wear its refit makes good
   (`POPULATION_MODEL.md`, "Owned populations"). Their wants'
@@ -122,7 +121,7 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   An owner offers its people's work at what an hour adds to these needs. Blank: none, every need
   following the heads, as base humans' do.
 
-The last columns are the type's schooling, the years of school its people hold, gained by the
+The next columns are the type's schooling, the years of school its people hold, gained by the
 young and carried as they age, and what it makes of an hour (`POPULATION_MODEL.md`, "Productivity
 and schooling"). An hour of a population at each kind of work it makes makes its type's factor
 times what its workforce's years of schooling give at that kind past the reference, each kind's
@@ -154,7 +153,7 @@ that work at its owner's technology (`labor_saving` in `operations.tsv`).
   returns are steepest, makes more than an hour there. A made type holds no schooling and has none
   for its reference, so its hour makes its capability at each kind. Default `14.72 y`.
 
-The last columns are a made type's capability at each kind of work it makes, what its owner's
+The next columns are a made type's capability at each kind of work it makes, what its owner's
 technology lets an hour of it do there (`TECHNOLOGY_MODEL.md`, "What
 the made can do"): its owner's mean level in the technologies the kind rests on
 (`made_technologies` in `resources.tsv`) sets it along an S-curve, from almost nothing far short of
@@ -171,7 +170,7 @@ born, and for a made type whose hour does a person's wherever it works.
 - capability_rate — FLOAT32 a year: how fast its capability rises with its owner's level, its log
   rising by this for a year of progress far short of its parity level.
 
-The last columns are a made type's: the good or service its individuals are made of until they
+The next columns are a made type's: the good or service its individuals are made of until they
 are commissioned where they will live (`POPULATION_MODEL.md`, "Owned populations"). Blank for a
 type that is born.
 
