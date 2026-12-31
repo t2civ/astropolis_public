@@ -18,8 +18,7 @@ extends BaseAI
 ## - at a port, the stock of each resource it holds for its market past its own use, and at what
 ## price ([constant SPECULATION_TIME]);[br]
 ## - for what its people couldn't live without, the plant it keeps to spare against the loss of a
-## unit of it ([method _author_spare_levers]), and when its plant should be reviewed before the
-## quarter's review ([constant SPARE_STEP], [method _review_barred_imports]);[br]
+## unit of it ([method _author_spare_levers], [constant SPARE_STEP]);[br]
 ## - the facility's posture, from its player's directive for it, which sets its expansion share, its
 ## owners' required return and at an agency its research shares, a wind-down taking every module off
 ## auto and cancelling every buildout;[br]
@@ -220,7 +219,6 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 	&"_last_market_stocks",
 	&"_reading_times",
 	&"_from_surveys",
-	&"_barred_imports",
 ]
 
 
@@ -364,7 +362,6 @@ var _market_falls: PackedFloat64Array # its market's stock's fall a second while
 var _last_market_stocks: PackedFloat64Array # its market's stock at its last reading
 var _reading_times: PackedFloat64Array # when its market was last read; NAN: never
 var _from_surveys: PackedByteArray # 1: its market was last read from its locus's survey
-var _barred_imports: PackedByteArray # 1: a sanction bars some seller of each, at its last reading
 
 # *****************************************************************************
 
@@ -388,7 +385,6 @@ func _init() -> void:
 	_reading_times.resize(n_resources)
 	_reading_times.fill(NAN)
 	_from_surveys.resize(n_resources)
-	_barred_imports.resize(n_resources)
 	if !_tradable_resources:
 		var trade_classes: PackedInt64Array = IVTableData.db_tables[&"resources"][&"trade_class"]
 		var researches: PackedByteArray = IVTableData.db_tables[&"resources"][&"research"]
@@ -434,7 +430,6 @@ func process_ai_interval(delta: float) -> void:
 	_update_speculative_stocks(delta)
 	_author_strategies()
 	_author_spare_levers()
-	_review_barred_imports()
 
 
 # **************************** STRATEGY LISTENERS *****************************
@@ -966,35 +961,6 @@ func _get_spare_lever(resource_type: int) -> float:
 	var covered := (proxy.get_inventory_market_source_share(resource_type)
 			* minf(proxy.get_inventory_stock(resource_type) / (share * use * QUARTER), 1.0))
 	return share * (1.0 - clampf(covered, 0.0, 1.0))
-
-
-## Orders a review of the facility's plant as a sanction begins or ceases to bar some seller of what
-## it uses past what it makes: its users draw on as they did, so the server sees no change yet.
-func _review_barred_imports() -> void:
-	const SANCTION_EXPORTS := PlayerProxy.SanctionFlags.SANCTION_EXPORTS
-	const SANCTION_IMPORTS := PlayerProxy.SanctionFlags.SANCTION_IMPORTS
-	var barred := PackedByteArray()
-	barred.resize(_barred_imports.size())
-	var own_ids := PackedInt32Array([proxy.player.player_id, proxy.polity.player_id])
-	for sanctioner in Proxy.proxy_bus.player_proxies:
-		var is_own := own_ids.has(sanctioner.player_id)
-		for target_id in sanctioner.sanctions:
-			if !is_own and !own_ids.has(target_id):
-				continue
-			var bars := SANCTION_IMPORTS if is_own else SANCTION_EXPORTS
-			for resource_type in _tradable_resources:
-				if sanctioner.get_sanction(target_id, resource_type) & bars:
-					barred[resource_type] = 1
-	if barred == _barred_imports:
-		return
-	var is_cut := false
-	for resource_type in _tradable_resources:
-		if (barred[resource_type] != _barred_imports[resource_type]
-				and _get_import_share(resource_type) > 0.0):
-			is_cut = true
-	_barred_imports = barred
-	if is_cut:
-		proxy.order_operations_review()
 
 
 ## Fills the class's tables of what makes each resource and what each population can't go without.
