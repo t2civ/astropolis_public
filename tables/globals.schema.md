@@ -24,14 +24,14 @@ Values here are game-start seeds at the 2015 vintage, like every other seed in
 - light_use_efficiency, rain_use_efficiency — FLOAT32, in `g/MJ` and `g/(m^2 mm)`, of carbon.
   The most that plants grow by the sunlight that reaches the ground and by the rain that falls on
   it, were a leaf never short of carbon dioxide. A place grows by the lesser of the two
-  (`ENVIRONMENT_MODEL.md`, "Plan: the biome").
+  (`ENVIRONMENT_MODEL.md`, "Biomes").
 - growth_half_temperature, growth_temperature_width — FLOAT32, in `degC` and `K`. The warmth, a
   year's mean, at which plants use half of the light, and the width of the logistic curve by which
   they use more of it where it is warmer.
 - growth_gas — TABLE_ROW `resources.tsv`. The gas that what grows by the climate takes from the air,
   whose pressure on the ground its growth answers to (`molecular_weight` in `resources.tsv`).
 - rain_resource — TABLE_ROW `resources.tsv`. What falls as rain, what the seas give the air and what
-  fields draw from the ground (`ENVIRONMENT_MODEL.md`, "Plan: the water cycle").
+  fields draw from the ground (`ENVIRONMENT_MODEL.md`, "The water cycle").
 - vapor_light_share — FLOAT32. Of the light that wet ground or a sea takes in, how much could lift
   water as vapor, before how warm the place is takes its part of it.
 - return_sharpness — FLOAT32. How sharply what a land gives back of its rain turns from all of it,

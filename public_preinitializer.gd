@@ -147,8 +147,7 @@ func _on_program_objects_instantiated() -> void:
 	# program object changes
 
 	var speed_manager: IVSpeedManager = IVGlobal.program.SpeedManager
-	# The player's speeds stop at 100,000x, where the servers keep their pace with room to spare
-	# (TESTING.md, "The pace check").
+	# The player's speeds stop at 100,000x, where the servers keep their pace with room to spare.
 	speed_manager.speeds = [IVUnits.SECOND, IVUnits.SECOND * 10, IVUnits.SECOND * 100,
 			IVUnits.SECOND * 1e3, IVUnits.SECOND * 1e4, IVUnits.SECOND * 1e5]
 	speed_manager.speed_names = [&"1x", &"10x", &"100x", &"1000x", &"10,000x", &"100,000x"]

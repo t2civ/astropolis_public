@@ -135,8 +135,7 @@ const PRICE_TOLERANCE := 0.005
 ## Re-quote a standing order when its desired quantity drifts beyond this fraction.
 const QTY_TOLERANCE := 0.1
 ## How far below its own ask a trader's own bid stands, and its ask above its own bid, as a share of
-## the price: 2^-52, the least step a float can take, where a trader quotes to the cent
-## (TRADE_MODEL.md, "A trader crossing itself").
+## the price: 2^-52, the least step a float can take, where a trader quotes to the cent.
 const PRICE_STEP := 2.220446049250313e-16
 
 
@@ -375,7 +374,7 @@ func process_ai_interval(delta: float) -> void:
 ## interest (TRADE_MODEL.md, "The facility trader"). A search holds where it stood while its want
 ## stands closed, its clock stopped for the [param elapsed] since the last interval. A two-sided
 ## posture, [param standing_quarters] more than none, keeps a lot standing in each quarter out to
-## that many ahead on each side the def trades (TRADE_MODEL.md, "Ports, as built").
+## that many ahead on each side the def trades (TRADE_MODEL.md, "Ports").
 func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		standing_quarters: int, elapsed: float) -> void:
 	var standing := standing_quarters > 0
@@ -402,12 +401,11 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	var spare := maxf(-critical, 0.0) # the most its facility could spare
 	# What an ask comes to at its facility is what its leg to the border leaves of it, so the curve
 	# is read there, and an ask stands that much above what its facility would take (TRADE_MODEL.md,
-	# "The costs of movement, as built", the trader's accounting).
+	# "The costs of movement").
 	var leg := _facility.get_inventory_leg(resource_type)
 	# Past the quarter delivering now its laid-up plant could be back, and its curve offers what
 	# that plant could make where the price pays for bringing it back. It gives that only at a price
-	# past what bringing it back costs, which its curve's few points blur (TRADE_MODEL.md, "Where it
-	# stands", a seller quotes what its laid-up plant would make).
+	# past what bringing it back costs, which its curve's few points blur.
 	var laid_up := _facility.get_inventory_return_supply(resource_type)
 	var return_cost := _facility.get_inventory_return_cost(resource_type)
 	var later_spare := maxf(laid_up - critical, 0.0)
@@ -416,16 +414,14 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	var buffered := _facility.get_inventory_buffered(resource_type)
 	var carried := _facility.get_inventory_carried(resource_type)
 	# A lot is what its facility moves of the resource in an interval, so that its fills move what
-	# the facility trades and not prices alone, and never dust (TRADE_MODEL.md, "What was tried",
-	# ports and the floor).
+	# the facility trades and not prices alone, and never dust.
 	var lot := TraderProxy.get_lot(resource_type, use,
 			_facility.get_inventory_production_rate(resource_type))
 	# What can be traded now is read at its own scale, past orders too small to say anything of the
 	# price it could get (TRADE_MODEL.md, "Price discovery").
 	var depth := MarketProxy.SLIVER_SHARE * lot
 	# The least it quotes is the amount that matters, since a gap is its facility's own want,
-	# however far under a lot (TRADE_MODEL.md, "Where it stands", the agencies' far goods traced
-	# again).
+	# however far under a lot.
 	var least := ThreadsafeGlobal.resource_min_quantities[resource_type]
 	if !standing:
 		use = 0.0
@@ -455,8 +451,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	# sooner quarter that has one. A later quarter's stands no further from its facility's price, so
 	# that the quarter's turn never starts a search over from under where the sooner one stood
 	# unanswered. What a search concedes to for the quarter delivering now isn't carried: it says
-	# how short its facility is now, not where a later quarter's sellers answer (TRADE_MODEL.md,
-	# "Where it stands", a search holds where it stood).
+	# how short its facility is now, not where a later quarter's sellers answer.
 	var sooner_bid_search := NAN
 	var sooner_ask_search := NAN
 	var reach := end
@@ -474,7 +469,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# A buyer takes all it contracted, so what a quarter holds counts only as far as its
 		# facility foresees it. But a quarter's position delivers evenly over the quarter's rest, so
 		# what is delivering now counts whole, and the next quarter comes to its whole over the
-		# quarter before it opens (TRADE_MODEL.md, "Where it stands", a default's cover cost).
+		# quarter before it opens.
 		var foreseen := held
 		if held > 0.0 and !is_current:
 			foreseen = (TraderProxy.get_foreseen_span(start + held - now, horizon)
@@ -488,7 +483,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			# Past the window, where a trader contracting far ahead looks for a lot and its facility
 			# foresees nothing, a lot stands each way its facility could trade one over the quarter,
 			# no better for the other side than the market's price, never at a far quarter's own,
-			# which may not have traded since its book opened (TRADE_MODEL.md, "Ports, as built").
+			# which may not have traded since its book opened (TRADE_MODEL.md, "Ports").
 			var far_position: PackedFloat64Array = _positions_by_instrument.get(key,
 					PackedFloat64Array())
 			var far_quantity := far_position[0] if far_position else 0.0
@@ -539,8 +534,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 				quarter_price = own
 		# The quarter delivering now is bought from what its facility wants now, a later one from
 		# that want moved over its horizon, so that a passing want is not contracted for a year, nor
-		# a want now answered a horizon late (TRADE_MODEL.md, "Where it stands", the far goods'
-		# loops inventoried).
+		# a want now answered a horizon late.
 		var flows := spot_flows if is_current else desired_flows
 		var position: PackedFloat64Array = _positions_by_instrument.get(key, PackedFloat64Array())
 		var position_quantity := position[0] if position else 0.0
@@ -570,12 +564,12 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		if others_bid > 0.0 and !(others_bid <= sooner_bid):
 			sooner_bid = others_bid
 		# Its facility's own price is the most it would pay or the least it would take, never what
-		# it quotes, since a seller takes a bid at the bid's price (TRADE_MODEL.md, "What was
-		# tried", the price). For a later quarter its facility's price is what its curve says a lot
+		# it quotes, since a seller takes a bid at the bid's price (TRADE_MODEL.md, "The facility
+		# trader"). For a later quarter its facility's price is what its curve says a lot
 		# more of that quarter's flow is worth, within the curve's range, not what its stock sets
 		# this week, which would buy months ahead of a passing shortage at the shortage's price. A
 		# position it closes trades at the market's price at least, so that a buy-back is never held
-		# to its facility's (TRADE_MODEL.md, "Where it stands", a nation's month of deep loss).
+		# to its facility's.
 		var own_price := horizon_price
 		if quarter_price > 0.0:
 			own_price = maxf(own_price, OWN_PRICE_FLOOR * quarter_price)
@@ -592,10 +586,10 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# fetches, now, so it takes one within its reservation. Where none stands, it bids no more
 		# than its facility's price read within its band, as far as its market reaches, and asks no
 		# less, since a unit is worth no more than bringing one in costs nor less than letting one
-		# go fetches, as far as the market could supply or take it (PRODUCTION_MODEL.md, "The band,
-		# as built"); and so do a port's standing lots. The band is as its facility last published
-		# it, up to an interval before, so no offer standing now is read against it (TRADE_MODEL.md,
-		# "Where it stands", the trader's reservation read within its band).
+		# go fetches, as far as the market could supply or take it (PRODUCTION_MODEL.md, "The
+		# band: what a unit costs and what it fetches"); and so do a port's standing lots. The band
+		# is as its facility last published it, up to an interval before, so no offer standing now is
+		# read against it.
 		var bid_ceiling := FacilityProxy.get_market_worth(
 				own_price if is_current else bid_flow_price, replacement_cost, realizable_value,
 				source_share, sink_share) / landed
@@ -621,8 +615,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 					step, must, laid_up_given, return_cost, buys, sells), 0.0)
 		# A lot its facility's curve gives at no price on it is offered only back, as an exit, since
 		# a buyer whose curve takes at every price would take it at the curve's top, where its
-		# facility still wouldn't give it (TRADE_MODEL.md, "Where it stands", a dormant market's
-		# price).
+		# facility still wouldn't give it.
 		var lot_given := _is_given_on_curve(flows, netted - lot - step, foreseen)
 		if !(lot_given or is_current or position_quantity > 0.0):
 			ask = 0.0
@@ -633,8 +626,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		# read as far as its facility foresees it, as its bounds are, or standing lots would sell
 		# every later quarter out. A gap short of a lot that a quote of another's within its
 		# reservation answers is quoted itself, since a lot in its place would stand where its curve
-		# trades a whole lot more, under the offers (TRADE_MODEL.md, "Where it stands", a nation's
-		# goods past their landed ask, traced).
+		# trades a whole lot more, under the offers.
 		if standing:
 			if (sells and ask < lot and lot_given
 					and position_quantity + quarter_spare * foreseen >= lot
@@ -672,8 +664,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			# far as its facility's curve wants there, and what they leave of its want rests where
 			# its search stands. It has one quote an instrument, so where an offer stands past its
 			# search, it quotes at the last its curve wants past what the cheaper ones give, and
-			# what they leave rests there (TRADE_MODEL.md, "Where it stands", a buyer takes the
-			# offers; a nation's goods past their landed ask, traced).
+			# what they leave rests there.
 			if others_ask > 0.0 and others_ask <= bid_reservation:
 				var wanted_there := maxf(_get_wanted(flows, curve_prices, others_ask * landed,
 						foreseen, step, must, laid_up_given, return_cost, buys, sells) - netted, 0.0)
@@ -762,7 +753,7 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			sooner_ask_search = _ask_searches[key][4]
 		# A port's lot stands where its own plan would trade that lot, read off its facility's
 		# curve, never off the market's price or the local price its last fill moved
-		# (TRADE_MODEL.md, "Ports, as built"). A standing quote stays clear of the trader's own on
+		# (TRADE_MODEL.md, "Ports"). A standing quote stays clear of the trader's own on
 		# the other side, which wouldn't trade.
 		if standing_ask or standing_bid:
 			# a later quarter's reservation is the price its lot is read at already
@@ -838,8 +829,7 @@ func _place_quotes() -> void:
 		var bid_price_tol := price_tol
 		if _asks.has(key):
 			# An ask kept within its tolerance can stand below the price planned for it, and a bid
-			# of its own at or above it would stand crossed with it, never matched (TRADE_MODEL.md,
-			# "A trader crossing itself").
+			# of its own at or above it would stand crossed with it, never matched.
 			var ask_price := _asks[key][1]
 			bid_price = minf(bid_price, _get_price_below(ask_price))
 			if _bids.has(key) and _bids[key][1] >= ask_price:
@@ -1033,8 +1023,7 @@ func _get_search(searches: Dictionary[PackedInt32Array, PackedFloat64Array],
 # Holds the search on [param key] in [param searches] where its want stands closed, its clock
 # stopped for the [param elapsed] since the last interval so that it resumes where it stood; ends it
 # where the market answered its quote, as [method _get_search] reads it, or where [param ends], the
-# trader's gap there turned to the other side (TRADE_MODEL.md, "Where it stands", a search holds
-# where it stood).
+# trader's gap there turned to the other side.
 func _hold_search(searches: Dictionary[PackedInt32Array, PackedFloat64Array],
 		key: PackedInt32Array, elapsed: float, lot: float,
 		orders: Dictionary[PackedInt32Array, PackedFloat64Array], ends: bool) -> void:
@@ -1053,8 +1042,7 @@ func _hold_search(searches: Dictionary[PackedInt32Array, PackedFloat64Array],
 func _is_answered(search: PackedFloat64Array, key: PackedInt32Array, lot: float,
 		orders: Dictionary[PackedInt32Array, PackedFloat64Array]) -> bool:
 	# What the market filled of the order the quote left resting, never read off the position, which
-	# is netted of what settlement delivers (TRADE_MODEL.md, "Where it stands", a bid under an ask
-	# within its reservation, traced).
+	# is netted of what settlement delivers.
 	var resting := orders[key][0] if orders.has(key) else 0.0
 	var filled := search[3] - resting
 	return filled > 0.0 and (filled >= lot or !(resting > 0.0))

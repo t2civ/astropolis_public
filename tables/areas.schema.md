@@ -1,6 +1,6 @@
 # Schema for areas.tsv and domains.tsv
 
-The two groupings of `technologies.tsv`. Each technology names its research area, and each area names its knowledge domain. They organize what a player sees and how research is allocated, never what a technology does or how technologies bear on one another (the development repository's `TECHNOLOGY_MODEL.md`, "Domains and areas"). Each is described in `technologies.descriptive.md`.
+The two groupings of `technologies.tsv`. Each technology names its research area, and each area names its knowledge domain. They organize what a player sees and how research is allocated, never what a technology does or how technologies bear on one another (`TECHNOLOGY_MODEL.md`, "Domains and areas"). Each is described in `technologies.descriptive.md`.
 
 
 ## areas.tsv

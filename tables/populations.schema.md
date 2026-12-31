@@ -8,7 +8,7 @@ people are counted, so the columns below are the whole of a type's difference fr
 
 The `Default` row holds base humans' values, and the other types inherit them until their
 own content is written, which comes with the first game that holds them
-(`POPULATION_MODEL.md`, "What is built and what waits").
+(`POPULATION_MODEL.md`, "Kinds of population").
 
 
 ## Table Data
@@ -93,13 +93,13 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   without end for a want and as far as its need's reach for a need; what it holds is worth most
   where it holds no more than this's inverse of a year of its levels; and its last able hour given
   up to work asks this times its first (`facilities_populations.tsv`, the worth of time). Read as
-  at most `100`, the most the step holds a bundle's first units to (`_FacilityPrices.CHOKE`), and
+  at most `100`, the most the step holds a bundle's first units to, and
   at least `4/3`, below which its draw would fall from all of it to nothing too sharply for the
   step to follow. Default `100`.
 - work_resources — ARRAY[TABLE_ROW] `resources.tsv`, the kinds of work the type makes, each a
   resource an operation's recipe or staffing draws. Its hours are shared among them, each kind
-  offered and paid at its own price (`POPULATION_MODEL.md` in the development repository,
-  "Kinds of work, as built"). Default `LABOR`, the work done in person, which nearly every
+  offered and paid at its own price (`POPULATION_MODEL.md`,
+ "Kinds of work"). Default `LABOR`, the work done in person, which nearly every
   operation draws.
 - work_response_time — FLOAT32 in years, how long the type's people take to move their hours to a
   kind of work that pays better, as people change trades: a share moves at most its own size over
@@ -116,7 +116,7 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   down to their spending per hour lived. Default `1800 h/y`.
 - hourly_needs — ARRAY[TABLE_ROW] `needs.tsv`, the needs whose level follows the hours the type
   works rather than its heads, such as a machine's power at work and the wear its refit makes good
-  (`POPULATION_MODEL.md` in the development repository, "Owned populations"). Their wants'
+  (`POPULATION_MODEL.md`, "Owned populations"). Their wants'
   rates are a working head's, one working `work_hours`, and are wanted by those who worked in
   the last interval, staff on loan at their full hours; where none did, the need counts as met.
   An owner offers its people's work at what an hour adds to these needs. Blank: none, every need
@@ -155,7 +155,7 @@ that work at its owner's technology (`labor_saving` in `operations.tsv`).
   for its reference, so its hour makes its capability at each kind. Default `14.72 y`.
 
 The last columns are a made type's capability at each kind of work it makes, what its owner's
-technology lets an hour of it do there (`TECHNOLOGY_MODEL.md` in the development repository, "What
+technology lets an hour of it do there (`TECHNOLOGY_MODEL.md`, "What
 the made can do"): its owner's mean level in the technologies the kind rests on
 (`made_technologies` in `resources.tsv`) sets it along an S-curve, from almost nothing far short of
 its parity level, through a person's hour there, to its ceiling. At rate r, a mean level L, a
@@ -204,7 +204,7 @@ polities' borders let them (`players.tsv`, `immigration_openness` and
 ## Notes
 
 1. The number of age groups, eight, is the model's and not a type's (`POPULATION_MODEL.md`,
-   "Demographics"). What a type sets is where its age groups fall in its own lifetime.
+  "Demographics"). What a type sets is where its age groups fall in its own lifetime.
 2. A population's own death rates, fertility, inequality, wealth, schooling and participation are
    state, seeded per facility in `facilities_populations.tsv`, and so are how
    unevenly its wages and its dividends reach its people. The death rates, fertility and
@@ -213,10 +213,9 @@ polities' borders let them (`players.tsv`, `immigration_openness` and
    and the dead taking their age group's; and the inequality
    moves with how unevenly what the population is paid reaches it (`FINANCIAL_MODEL.md`, "The
    residents and inequality").
-3. Base humans' response columns are fitted on the 2017 cross-section of countries by
-   `tests/calibration/seed_demography.py --fit`, as a person's curve over each country's ten
-   deciles, each holding what its governments pay alike and the rest at its inequality
-   (`docs/earth/population.md`). The floors and response times are not fitted, and
+3. Base humans' response columns are fitted on the 2017 cross-section of
+   countries, as a person's curve over each country's ten
+   deciles, each holding what its governments pay alike and the rest at its inequality. The floors and response times are not fitted, and
    neither are the fertility's response to crowding, the participation's response and the
    schooling's, whose values are from recall, or the catch-up time, a guess.
 4. What a type needs, and where it can live, are its wants (`wants.tsv`): room is the want of its

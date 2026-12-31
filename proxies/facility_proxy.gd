@@ -90,7 +90,7 @@ enum OperationsFlags {
 	WAS_INPUT_LIMITED = 1 << 2,
 	## The operation ran below its intended rate last interval because the room of an output
 	## that can't be vented held it: the facility used no more of it, and its storage class
-	## could hold no more (see PRODUCTION_MODEL.md, "The output clear").
+	## could hold no more.
 	WAS_OUTPUT_LIMITED = 1 << 3,
 	## Mask of all server-published signal bits.
 	FROM_SERVER_MASK = (1 << 32) - 1,
@@ -188,7 +188,7 @@ enum BuildoutKinds {
 enum BuildoutOrderers {
 	ORDERER_PLANNER, ## The server's planner, for a module on auto.
 	ORDERER_AI, ## The facility's AI.
-	ORDERER_PLAYER, ## Its player, from the Build tab.
+	ORDERER_PLAYER, ## Its player.
 }
 
 
@@ -580,9 +580,8 @@ func get_credit_reading(reading: int) -> float:
 
 ## Returns the critical level of [param resource_type]: the stock the facility's operations
 ## and its residents' existence needs draw until resupply could land, their use over its time
-## horizon. Its producers rebuild it as fast as their capacity allows. Fitted to what storage
-## holds, with every critical level in a class held before any desired level (see
-## PRODUCTION_MODEL.md, "A facility's stock of a resource").
+## horizon. Its producers rebuild it as fast as their capacity allows. Cut back where holding it
+## costs more than it is worth (see PRODUCTION_MODEL.md, "A facility's stock of a resource").
 @abstract func get_inventory_critical_level(resource_type: int) -> float
 
 
@@ -733,7 +732,7 @@ func is_inventory_research_share_held(resource_type: int) -> bool:
 
 ## Returns what the facility used of [param resource_type] per unit time, averaged over its
 ## time horizon: the internal volume of its own market, and what its desired level is sized
-## from (see PRODUCTION_MODEL.md, "Local prices").
+## from (see PRODUCTION_MODEL.md, "The local price: two flows and a stock").
 @abstract func get_inventory_use(resource_type: int) -> float
 
 
@@ -741,13 +740,13 @@ func is_inventory_research_share_held(resource_type: int) -> bool:
 @abstract func get_inventory_uses() -> PackedFloat64Array
 
 
-## Returns the facility's local price of [param resource_type]: the price at its own market,
-## where its own makers and users met in its last interval, in [method MarketProxy.get_price]
-## units (PRODUCTION_MODEL.md, "Local prices"). NAN where nothing here met, neither making,
-## bringing in, drawing nor sending out more of it than dust: none, which a reader takes as no
-## price and never as an amount. Below nothing where what is made of it past its use costs to be rid
-## of (see [member PlayerProxy.environmental_charges]). What a unit is worth to the facility is its
-## local price read within its band, what letting one go fetches where it has none
+## Returns the facility's local price of [param resource_type]: the price at its own market, where
+## its own makers and users met in its last interval, in [method MarketProxy.get_price] units
+## (PRODUCTION_MODEL.md, "The local price: two flows and a stock"). NAN where nothing here met,
+## neither making, bringing in, drawing nor sending out more of it than dust: none, which a reader
+## takes as no price and never as an amount. Below nothing where what is made of it past its use
+## costs to be rid of (see [member PlayerProxy.environmental_charges]). What a unit is worth to the
+## facility is its local price read within its band, what letting one go fetches where it has none
 ## ([method get_inventory_market_worth]).
 @abstract func get_inventory_local_price(resource_type: int) -> float
 
@@ -762,7 +761,7 @@ func is_inventory_research_share_held(resource_type: int) -> bool:
 ## of [member haul] (resources.tsv, haul); 0.0 for a resource that moves for nothing, and where its
 ## carrier has no price, since nothing here moves what it carries until an export draws it. Its
 ## trader reads its curve at what an order comes to at the facility, an ask net of the leg
-## (TRADE_MODEL.md, "The costs of movement, as built", the trader's accounting).
+## (TRADE_MODEL.md, "The costs of movement").
 func get_inventory_leg(resource_type: int) -> float:
 	var carrier := _resource_carriers[resource_type]
 	if carrier == -1 or !(haul > 0.0):
@@ -776,8 +775,7 @@ func get_inventory_leg(resource_type: int) -> float:
 ## Returns the tariff the facility's polity sets on an import of [param resource_type], a share of
 ## the price it is bought at (see [member PlayerProxy.tariffs]). The facility expects it on all it
 ## imports, since it can't know who will deliver, so its trader reads its curve at what a bid comes
-## to there, the bid landed with the tariff (TRADE_MODEL.md, "The costs of movement, as built", the
-## trader's accounting). proxy thread only!
+## to there, the bid landed with the tariff (TRADE_MODEL.md, "Tariffs"). proxy thread only!
 func get_inventory_tariff(resource_type: int) -> float:
 	return polity.get_tariff(resource_type) if polity else 0.0
 
@@ -1014,9 +1012,9 @@ func get_inventory_tariff(resource_type: int) -> float:
 ## ([method get_inventory_realizable_value]), toward that by the share of what is made here it could
 ## take ([method get_inventory_market_sink_share]). The reading of a decision that weighs a span of
 ## time, as a trader's reservation does (TRADE_MODEL.md, "The facility trader", the price);
-## [param price] where the band binds nothing (PRODUCTION_MODEL.md, "The band, as built"), and
-## where it is none, NAN, what a unit at a price of nothing is worth. A reader of many prices of one
-## resource reads its band once and calls [method get_market_worth].
+## [param price] where the band binds nothing (PRODUCTION_MODEL.md, "The band: what a unit costs and
+## what it fetches"), and where it is none, NAN, what a unit at a price of nothing is worth. A
+## reader of many prices of one resource reads its band once and calls [method get_market_worth].
 func get_inventory_market_worth(resource_type: int, price: float) -> float:
 	return get_market_worth(price, get_inventory_replacement_cost(resource_type),
 			get_inventory_realizable_value(resource_type),
@@ -1033,8 +1031,9 @@ func get_inventory_market_worth(resource_type: int, price: float) -> float:
 ## unit of its capacity for a second costs: no more than its stores' running cost while what the
 ## class holds is well within what they make, more as it nears that and past it, where the class's
 ## overflow improvises space (storage_classes.schema.md). NAN for a class with no space of its own,
-## and where its space has no price, nothing of the class held here. A level is held as far as its space pays for it, and what can't be vented pays its holding cost
-## in its makers' margins (see PRODUCTION_MODEL.md, "A storage class: its storage rent").
+## and where its space has no price, nothing of the class held here. A level is held as far as its
+## space pays for it, and what can't be vented pays its holding cost in its makers' margins (see
+## PRODUCTION_MODEL.md, "Storage and its rent").
 @abstract func get_inventory_storage_rent(storage_type: int) -> float
 
 
@@ -1042,8 +1041,8 @@ func get_inventory_market_worth(resource_type: int, price: float) -> float:
 ## through it, in sim time: its capacity over its members' gross throughput, each member at
 ## the larger of what the facility made and what it used of it. INF when nothing flowed, and
 ## before the first interval. Much less than an interval means the class's stock says little
-## about the next one (see PRODUCTION_MODEL.md, principle 4). A
-## resource with no storage class holds unbounded stock, as though its turnover were INF.
+## about the next one. A resource with no storage class holds unbounded stock, as though its
+## turnover were INF.
 @abstract func get_inventory_storage_turnover_time(storage_type: int) -> float
 
 
@@ -1165,11 +1164,11 @@ func release_expansion_share() -> void:
 
 ## Orders a review of the facility's plant at its next interval, before the quarter's: what it would
 ## build, bring back, keep to spare and let wear out is settled again, at the prices, levers and
-## tariffs of the time (PRODUCTION_MODEL.md, "Buildouts, as built", the review). For when something
-## has changed that it can't yet have felt, such as a supplier cut off or a lever moved; the server
-## calls one itself where what its use and its plant do has strayed far enough. It costs the server
-## as much as a quarter's review, so order it on a change, never by habit. Proxy-authoritative: this
-## order flows proxy -> server.
+## tariffs of the time (PRODUCTION_MODEL.md, "Buildouts"). For when something has changed that it
+## can't yet have felt, such as a supplier cut off or a lever moved; the server calls one itself
+## where what its use and its plant do has strayed far enough. It costs the server as much as a
+## quarter's review, so order it on a change, never by habit. Proxy-authoritative: this order flows
+## proxy -> server.
 @abstract func order_operations_review() -> void
 
 

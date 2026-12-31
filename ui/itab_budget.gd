@@ -768,8 +768,7 @@ func _collect_facility_budget(facility: FacilityProxy, is_local: bool) -> Array:
 				_get_cap(research_share if is_research_held else 0.0,
 				has_rest or !is_research_held)]
 	# NOTE: What its fixed assets gained, net of what came down, stands in for what its expansion
-	# drew, past what replaced worn plant at its book value (FINANCIAL_MODEL.md, "Budgets, as
-	# built").
+	# drew, past what replaced worn plant at its book value (FINANCIAL_MODEL.md, "Budgets").
 	var discretionary_rows := []
 	for row: Array in [
 		[_item_keys[_item_research_development], research_share, research, research_draws,

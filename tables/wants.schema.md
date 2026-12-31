@@ -15,9 +15,8 @@ input of each want and need with its share of the want's `spending_share` of wha
 decile's shares fetches, the input's share by its value at the facility's long prices, its local
 prices averaged over a decade, and its substitution group one input, valued at its members' soft
 minimum, past the decile's part as it costs less, a want's without end and a need's as far as its
-reach ("The residents' draw, as built" in `POPULATION_MODEL.md`). What they buy of each input is a draw of its own in the facility's clear,
-shared in a shortage with the operations', and what they give off follows what they drew ("The
-residents' draw, as built" there).
+reach ("What a want is worth" in `POPULATION_MODEL.md`). What they buy of each input is a draw of its own in the facility's clear,
+shared in a shortage with the operations', and what they give off follows what they drew.
 
 
 ## Table Data
@@ -83,14 +82,13 @@ residents' draw, as built" there).
    the food is split between the two by mass.
 3. Base humans' heating is 190 W a head of useful heat for cooking and hot water wherever they live,
    and some 100 W more for each degree of cold, the USA's of 2015, its offices', shops' and schools'
-   share in it (the development repository's `docs/earth/heating-and-cooling.md`). Their electricity
+   share in it. Their electricity
    leaves out what warmed homes and water.
-4. The rates are sizing, recorded in the development repository's `docs/earth/wants.md`:
-   sustenance's food, water and air of the basket `URBAN_OPERATIONS` drew per
+4. The rates are sizing: sustenance's food, water and air of the basket `URBAN_OPERATIONS` drew per
    person before the model; food beyond subsistence, goods, private cars and household electricity
    at the USA's consumption a head, the best-served polity's, since a want is a saturation level;
    healthcare and education at the flat of the cross-section of countries, where more stops buying
-   longer lives or fewer births (`POPULATION_MODEL.md`, "The residents' draw, as built", the wants);
+   longer lives or fewer births (`POPULATION_MODEL.md`, "Needs");
    and the other services at what the USA's households took of its seeded output per head, what
    firms bought apart.
 5. Base humans' spending shares are each want's value per head at start prices, over the
@@ -103,5 +101,4 @@ residents' draw, as built" there).
    of each want per head in 2015, in volume, over the want: from the International Comparison
    Program's consumption by purpose against the USA's; household electricity and private cars,
    which its purposes don't part from housing and transport, from their quantities; and the
-   delivered utilities from India's households' part of what its utilities make (the development
-   repository's `docs/earth/wants.md`).
+   delivered utilities from India's households' part of what its utilities make.

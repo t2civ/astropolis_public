@@ -1075,8 +1075,7 @@ func _get_free_years_of_wants() -> float:
 	return wealth / year_cost if year_cost > 0.0 else 0.0
 
 
-# Its facilities that house people: a polity's, the places its residents live
-# (FINANCIAL_MODEL.md, "Ownership, as built").
+# Its facilities that house people: a polity's, the places its residents live.
 func _get_places() -> Array[FacilityProxy]:
 	var places: Array[FacilityProxy] = []
 	for facility in proxy.facilities:

@@ -1,6 +1,6 @@
 # Schema for processes.tsv
 
-A process changes what a stratum holds of itself, no one running it: what is dead rots (`ENVIRONMENT_MODEL.md` in the development repository, "Processes"). It goes wherever its zone's ground holds what it turns, on every world with an air and a climate, at a pace that rises with the warmth.
+A process changes what a stratum holds of itself, no one running it: what is dead rots (`ENVIRONMENT_MODEL.md`, "Processes"). It goes wherever its zone's ground holds what it turns, on every world with an air and a climate, at a pace that rises with the warmth.
 
 Order matters: a process listed after another of its zone finds, in the same interval, what that one left.
 
@@ -17,5 +17,5 @@ Order matters: a process listed after another of its zone finds, in the same int
 
 ## Notes
 
-1. What goes in equals what comes out, by mass, carbon and nitrogen, which `tests/recipe_check.py` in the development repository checks.
-2. The rates are fitted to the dead matter and the soils that Earth's lands hold, given what grows on them (`earth/environment-soils.md` in the development repository's `docs/`).
+1. What goes in equals what comes out, by mass, carbon and nitrogen. Add them up after editing a row.
+2. The rates are fitted to the dead matter and the soils that Earth's lands hold, given what grows on them.

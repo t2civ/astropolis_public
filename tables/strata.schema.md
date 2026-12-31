@@ -9,8 +9,8 @@ Strata are volumes of natural or artificial bodies that have defined resource co
 - generic_body_class — Empty unless generic strata.
 - locus — Non-generic strata only. The locus the stratum belongs to, by its body's name exactly as I, Voyager's body tables give it: the table's prefix and the body's row name. Examples: PLANET_EARTH, MOON_PHOBOS, PLANET_CERES (Ceres is in planets.tsv), ASTEROID_4_VESTA (asteroids carry their number). A name no body has leaves the stratum unused.
 - body_radius — Mean radius of the body (to sea level or other standard reference).
-- polity — Usually empty. For Earth "continental" strata, it is the regional subdivision defined in strata.md note 5 (except Antarctica which is empty). Who owns the stratum, apart from where it lies.
-- region — The region of its locus the stratum lies in, or blank where it spans the locus, as the atmosphere and the ocean do. A facility stands on the strata of its own region and those that span the locus (see `region` in facilities.tsv). For Earth "continental" strata it is the subdivision of strata.md note 5, Antarctica included.
+- polity — Usually empty. For Earth "continental" strata, it is its regional subdivision, as in the names of the Earth nations' strata (except Antarctica which is empty). Who owns the stratum, apart from where it lies.
+- region — The region of its locus the stratum lies in, or blank where it spans the locus, as the atmosphere and the ocean do. A facility stands on the strata of its own region and those that span the locus (see `region` in facilities.tsv). For Earth "continental" strata it is that subdivision, Antarctica included.
 - stratum_group — Item name without body or territory prefix. Abbreviate CONTINENTAL as CONT. In the case of Small/Undifferentiated Bodies and Generic, it is simply BULK.
 - depth — Mean radius minus inner boundary radius of the specific stratum. For bulk strata, mean radius of the body. 0 for generic strata.
 - thickness — Thickness of the stratum. For bulk strata, this should be the same as depth. 0 for generic strata.
@@ -19,10 +19,10 @@ Strata are volumes of natural or artificial bodies that have defined resource co
 - volume — Volume of the stratum. 0 for generic strata.
 - density — Mean density of the stratum. Mean expectation density for generic strata.
 - mass — Total mass of the stratum. 0 for generic strata.
-- survey_level — A value from 0 to 10 (decimals allowed) that indicates our relative knowledge about the stratum composition and deposit locations in it. Construct the scale considering all strata listed in strata.md. 0 for generic strata. For calibration:
+- survey_level — A value from 0 to 10 (decimals allowed) that indicates our relative knowledge about the stratum composition and deposit locations in it. Construct the scale considering all strata in the table. 0 for generic strata. For calibration:
    - 0. No knowledge.
    - 0.5 Theoretical models with moderate uncertainty.
-   - 2.5. Lunar regol ith (excluding polar).
+   - 2.5. Lunar regolith (excluding polar).
    - 5. Earth near-surface areas that have been extensively explored for resource extraction.
    - 7. Earth surface that is fully surveyed and explored.
    - 10. Earth atmosphere — near perfect knowledge of a mostly homogeneous composition (no uncertainty about deposits).
@@ -37,7 +37,7 @@ Strata are volumes of natural or artificial bodies that have defined resource co
 ## Name Construction
 
 The `name` field is constructed as follows:
-- For non-generic strata, join locus, territory if applicable (from strata.md note 5, including ANTARCTICA), and strata_group. Examples: PLANET_EARTH_ATMOSPHERE, PLANET_EARTH_ANTARCTICA_CONT_ICE_BODIES, PLANET_EARTH_USA_CONT_SHELF.
+- For non-generic strata, join locus, territory if applicable (including ANTARCTICA), and strata_group. Examples: PLANET_EARTH_ATMOSPHERE, PLANET_EARTH_ANTARCTICA_CONT_ICE_BODIES, PLANET_EARTH_USA_CONT_SHELF.
 - For generic strata, convert the strata name to CONSTANT_CASE. Example: CLASS_M_BULK.
 
 

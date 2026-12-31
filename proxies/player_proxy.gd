@@ -62,9 +62,9 @@ var human := false
 ## Its treasuries' budget lines, each kept under the key of the line item it funds by (see
 ## [method Utils.get_line_item_key]; FINANCIAL_MODEL.md, "Budgets"), each a share of the
 ## treasury's budget over a year: a facility's funding by facility, an agency's appropriation by
-## agency, and a polity's public provision. A funding line with no share funds none of what its
-## facility lacks, which the facility borrows for itself; an appropriation with none funds all its
-## agency lacks; and provision with none buys nothing.
+## agency, and a polity's public provision and public research. A funding line with no share funds
+## none of what its facility lacks, which the facility borrows for itself; an appropriation with
+## none funds all its agency lacks; and provision or research with none buys nothing.
 ## Resizable container — not threadsafe! Use [method set_budget_share].
 var budget_shares: Dictionary[int, float] = {}
 ## What each of its treasuries is set to spend a year past its committed lines, by

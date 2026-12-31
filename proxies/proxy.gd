@@ -773,7 +773,7 @@ func get_population_participation(_population_type := -1) -> float:
 ## Returns the share of [param population_type]'s hours that its [param kind] of work takes, its
 ## kinds those its type's work_resources (populations.tsv) list, in their order: how its people are
 ## spread over the trades it can work, moving toward those that pay better over years
-## (POPULATION_MODEL.md, "Kinds of work, as built"). A facility's own; NAN elsewhere, without a
+## (POPULATION_MODEL.md, "Kinds of work"). A facility's own; NAN elsewhere, without a
 ## population or on an out-of-range index.
 func get_population_work_share(_population_type: int, _kind: int) -> float:
 	return NAN
@@ -861,7 +861,7 @@ func get_population_spending(_population_type := -1) -> float:
 ## Returns what [param _population_type]'s residents got from their treasuries in their last
 ## interval, or all types' if -1, in dollars per second: the government's transfers and the
 ## corporate dividends, less what either drew from them where it was short (FINANCIAL_MODEL.md,
-## "Ownership, as built"). 0.0 without a population.
+## "What moves money"). 0.0 without a population.
 func get_population_dividends(_population_type := -1) -> float:
 	return 0.0
 

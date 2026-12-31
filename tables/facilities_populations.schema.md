@@ -55,26 +55,24 @@ must be present for every population that `facilities.tsv` seeds, and is empty o
 
 ## Notes
 
-1. The table is generated, not hand-edited: `tests/calibration/seed_demography.py` derives
-   it from UN World Population Prospects 2024 for 2015, reading the type's age groups and birth
-   weights from `populations.tsv`, so it follows them when they change. An inequality is a
+1. The table is worked out from UN World Population Prospects 2024 for 2015, reading the type's age groups and birth
+   weights from `populations.tsv`, so it has to be worked out again when they change. An inequality is a
    lognormal's with the polity's survey Gini, a polity of many countries its countries' combined
-   by the Theil index with their consumption per head (`docs/earth/population.md`). The
+   by the Theil index with their consumption per head. The
    labor spread holds each population nearest its inequality over the game's first five years,
    read from games at several spreads, and the ownership spread's Gini is a multiple of what the
-   wages' was seeded at before, from recall (`SPREADS`; `docs/earth/population.md`).
+   wages' was seeded at before, from recall.
    A wealth is, at the USA, the one at which its residents' deciles buy their wants whole a year
-   at start prices, public provision buying its share (`--wealth`); at every other polity, the
+   at start prices, public provision buying its share; at every other polity, the
    USA's times what its households spent a head in 2015 against the USA's at market rates, from
-   recall (`HOUSEHOLD_SPENDINGS`), since start prices price a poorer polity's in-person services at
+   recall, since start prices price a poorer polity's in-person services at
    the USA's wage. The thrift is a year at every polity, about a year of what its residents
-   spend, as the wealth is (`THRIFTS`). The worth of time is the same at every polity, from recall
-   (`TIME_WORTHS`), since a polity's participation holds what its people worked. The schooling is
+   spend, as the wealth is. The worth of time is the same at every polity, from recall,
+   since a polity's participation holds what its people worked. The schooling is
    the polity's attainment by age in 2015, and its spread from the shares holding each level of
-   school, from recall (`SCHOOLINGS`, `SCHOOLING_SPREADS`), which `seed_demography.py --schooling`
-   rewrites alone from the table's own shares; what an hour
-   worked made there past what its schooling gives is its technology's (`players_domains.tsv`). The participation is written by `tests/calibration/seed_labor.py`, from 2015
-   employment and hours from recall, and `seed_demography.py` keeps it.
+   school, from recall; what an hour
+   worked made there past what its schooling gives is its technology's (`players_domains.tsv`). The participation is from 2015
+   employment and hours, from recall.
 2. An agency has no residents: its headcount is staff on loan from its polity (`facilities.tsv`, `staff`).
 3. The shares need not sum exactly to one; the game starts each age group at its share of the
    facility's population, rounded down, and gives the remainder to the largest age group.

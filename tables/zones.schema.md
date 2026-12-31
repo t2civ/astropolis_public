@@ -20,7 +20,7 @@ The zones below a solid surface are depth tiers, Earth's continental strata givi
 
 Some zones hold strata side by side, each over its own area: a nation's continental surface and its shelf, the Moon's regolith and its polar shaded regolith, its terrae crust and its maria. A facility may stand on all of them, as the one facility a player has on the Moon does, so each area past the first is a zone of its own, an alt of its primary (`SURFACE_ALT`, `SURFACE_ALT2`, `SUBSURFACE_ALT`), and a facility still stands on at most one stratum of each zone. Which area is the primary is a convention, the larger.
 
-An alt zone is worked by alt modules and operations (`alt_of` in modules.tsv and operations.tsv): each a copy of its primary row but for its name, the zone or module that places it, and a module's own operations, its primary's alts in order. So an intent's values stay one, as its yield on each stratum (`strata_modules.tsv`) and its seeds stay each its own. The server asserts at startup that every alt row still copies its primary; `python tests/sync_alt_rows.py` copies a primary's edits to its alts. An alt zone is never a facility's atmosphere or surface.
+An alt zone is worked by alt modules and operations (`alt_of` in modules.tsv and operations.tsv): each a copy of its primary row but for its name, the zone or module that places it, and a module's own operations, its primary's alts in order. So an intent's values stay one, as its yield on each stratum (`strata_modules.tsv`) and its seeds stay each its own. The server asserts at startup that every alt row still copies its primary; copy a primary's edits to its alts by hand. An alt zone is never a facility's atmosphere or surface.
 
 
 ## Mapping Stratum Groups

@@ -17,7 +17,7 @@ extends RefCounted
 ##
 ## WARNING: Lives on the proxy thread. Its containers are not threadsafe.
 
-var interest_rate := NAN ## A rate a year, what every debt pays; NAN before the first step.
+var interest_rate := NAN ## A rate a year, before a debt's spread; NAN before the first step.
 var lent := 0.0 ## What its lenders have lent it, its loans and what it holds.
 var loan_supply := 0.0 ## What its lenders offer at the interest rate, a year.
 var loan_demand := 0.0 ## What the builds ask past their budgets at the interest rate, a year.

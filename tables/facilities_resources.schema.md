@@ -9,7 +9,7 @@ The data type is VECTOR2; each cell contains the following 2 float values delimi
 - reserve — Inventory reserved for future use by the facility.
 - surplus — Excess inventory available for sale. Usually 0 if facility is net consumer and >0 if net producer.
 
-Table default is "0,0"; leave cell empty if `reserve` and `for_sale` are zero.
+Table default is "0,0"; leave cell empty if `reserve` and `surplus` are zero.
 
 
 ## Notes

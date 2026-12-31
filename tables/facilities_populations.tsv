@@ -4,11 +4,11 @@ SERVITOR
 @ENTITY_X_ENTITY																		
 @DATA_TYPE=ARRAY[FLOAT]																		
 @TRANSPOSE																		
-# written by tests/calibration/seed_demography.py																		
+# worked out, not hand-edited: facilities_populations.schema.md, note 1																		
 # each cell: the eight age group shares; the eight death rates, per year;																		
 # the fertility, per year; the inequality; the labor and ownership spreads;																		
 # the wealth per head, $; the saving rate;																		
 # the eight age groups' years of schooling; the know-how;																		
-# the participation (tests/calibration/seed_labor.py)																		
+# the participation																		
 # transposed on import to:																		
 # table[facility_type][population_type]																		
