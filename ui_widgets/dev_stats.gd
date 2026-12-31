@@ -70,6 +70,7 @@ var content: Array[Array] = [
 	[&"LABEL_BIOPRODUCTIVITY", &"get_development_bioproductivity", IVQFormat.prefixed_unit.bind(
 			&"t/h")],
 	[&"LABEL_BIODIVERSITY", &"get_development_biodiversity", IVQFormat.prefixed_unit.bind(&"spp")],
+	[&"LABEL_WILD_GROUND", &"get_development_wild_share", IVQFormat.fixed_unit.bind(&"percent")],
 ]
 
 ## Proxy names to query, one per column.

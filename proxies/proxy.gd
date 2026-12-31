@@ -223,12 +223,12 @@ func get_development_information() -> float:
 	return 0.0
 
 
-## Returns the development "bioproductivity" total.
+## Returns the development "bioproductivity" total: what grows wild a second, as dry mass.
 func get_development_bioproductivity() -> float:
 	return 0.0
 
 
-## Returns the development "biomass" total.
+## Returns the development "biomass" total: what lives wild and the crew aboard, as dry mass.
 func get_development_biomass() -> float:
 	return 0.0
 
@@ -236,6 +236,11 @@ func get_development_biomass() -> float:
 ## Returns the development "biodiversity" metric: the effective number of species, exp(H'),
 ## at least 1.
 func get_development_biodiversity() -> float:
+	return 0.0
+
+
+## Returns the share left wild of the ground here that could be cleared, 0.0 where there is none.
+func get_development_wild_share() -> float:
 	return 0.0
 
 
@@ -893,18 +898,23 @@ func get_population_number_history(_population_type: int) -> PackedFloat64Array:
 
 # Biome data (read-only). Default 0.0; developed proxies override.
 
-## Returns current bioproductivity.
+## Returns what its biome grows a second, as dry mass.
 func get_biome_bioproductivity() -> float:
 	return 0.0
 
 
-## Returns current biomass.
+## Returns what stands in its biome, as dry mass.
 func get_biome_biomass() -> float:
 	return 0.0
 
 
 ## Returns current biodiversity (minimum 1.0 where a biome is present).
 func get_biome_biodiversity() -> float:
+	return 0.0
+
+
+## Returns the share left wild of the ground here that could be cleared, 0.0 where there is none.
+func get_biome_wild_share() -> float:
 	return 0.0
 
 

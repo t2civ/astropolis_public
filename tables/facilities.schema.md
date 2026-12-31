@@ -19,8 +19,6 @@ Facilities are described in `facilities.descriptive.md`. Content of this table i
 - culture — Game-start value, by population type: the inventiveness its people bring to research, 1 for the most inventive, which their births inherit and their movers carry (`TECHNOLOGY_MODEL.md` in the development repository, "How players differ"). Seeded for each nation's base humans as the square root of its individualism over the USA's (Hofstede's), the measure Gorodnichenko and Roland tie to innovation. Blank, 1, for a type or a facility with none: an agency's facilities borrow their polity's people.
 - staff — The staff on loan in 2015, by population type: people who work at the facility and belong to its polity's population, which already counts them. For an agency, its direct employees and contractor/support workforce. Crew who live aboard come from the modules that house them (`crew` in `modules.tsv`), not from here.
 - constructions — Total mass of all existing buildings, infrastructure, and manufactured items. Includes "active" monuments (e.g., tourist destinations such as the Pyramids) but not inactive ruins or rubbish.
-- biomass — Total dry-weight mass (not carbon weight).
-- bioproductivity — Production rate of biomass as measured above.
 - biodiversity_fraction — See Information & Biodiversity below.
 - information_fraction — See Information & Biodiversity below.
 - nominal_information — For small facilities with relatively little computer capacity, assign a nominal Shannon information content in Terrabits (Tbit). Use this field instead of `information_fraction` if unique information content is too small to significantly affect the global information model.

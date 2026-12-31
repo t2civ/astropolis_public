@@ -199,16 +199,14 @@ Fields:
 * `public_sector` Fraction of facility that is public sector. For small facilities, generally 1.0 for space agencies and 0.0 for private companies. Larger facilities may be intermediate.
 * `unitary` True for small focused facilities (e.g., a research station or asteroid mine). False for larger settlements, habitats or spaceports. If true, we treat all operations as a single economic activity for the purpose of economy stats and taxation (e.g., we don't tax the asteroid mine for its solar panel generation). If false, each operation is treated like a separate buisness (here we assume that any power generators are selling into the grid).
 * `construction_mass` Total mass of all constructions. For 'homeworld' facilities this value is total anthropogenic mass.
-* `biomass` Total biomass (dry weight, =2x C value).
-* `bioproductivity` [Dev temp value; see below] Total bioproductivity (dry weight, =2x C value).
 * `biodiversity_fraction` Fraction of total biodiversity in this facility. Adds to >1.0 due to biodiversity sharing. Only used for 'homeworld' facilities that have a significant biome.
 * `information_fraction` Fraction of total information in this facility. Adds to >1.0 due to information sharing. Only use for 'homeworld' facilities that have a significant cyberspace.
 
 #### Real-world values
 
-The public-sector shares, anthropogenic-mass split, station masses, biomass, biodiversity and information values in this table were derived from real-world estimates. The derivations and sources are kept in the development repository's `docs/earth/`, and the 2015 / 2025 / 2035 calibration targets they are checked against in its `EARTH_CALIBRATION.md`, rather than here.
+The public-sector shares, anthropogenic-mass split, station masses, biodiversity and information values in this table were derived from real-world estimates. The derivations and sources are kept in the development repository's `docs/earth/`, and the 2015 / 2025 / 2035 calibration targets they are checked against in its `EARTH_CALIBRATION.md`, rather than here.
 
-_Dev note: The table biomass and bioproductivity values are temporary. In the future, what stands and what grows will be the biome's own, worked out from the climate of the land it lives on._
+What a facility's biome weighs and grows is no field here: both follow from the climate of the land it lives on (`strata.tsv`) and from what stands there as the game starts (`strata_functional_groups.tsv`), counted as dry weight, twice the weight of its carbon.
 
 'Biodiversity' is the exponential of the Shannon index, expressed as an 'effective number' of species. It would equal the number of species if all species were equally abundant. In real biomes abundances are not equal, so this number is always much smaller than the total number of species. (The GUI display in the form '1.33 Mspp' is non-standard, but it's a game so I can do what I want.) The regional breakdown in `biodiversity_fraction` is fictional: 'Other' is especially high due to holding most of the tropics; Russia is low (despite its size) due to low biodiversity at higher latitudes.
 
