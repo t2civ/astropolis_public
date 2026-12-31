@@ -28,6 +28,8 @@ Values here are game-start seeds at the 2015 vintage, like every other seed in
 - growth_half_temperature, growth_temperature_width — FLOAT32, in `degC` and `K`. The warmth, a
   year's mean, at which plants use half of the light, and the width of the logistic curve by which
   they use more of it where it is warmer.
+- growth_gas — TABLE_ROW `resources.tsv`. The gas that what grows by the climate takes from the air,
+  whose pressure on the ground its growth answers to (`molecular_weight` in `resources.tsv`).
 
 
 ## Notes

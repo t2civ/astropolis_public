@@ -8,3 +8,4 @@ The wind capacity is sized for what a grid takes without storage rather than for
 
 - name (1st column) — Capacity name per data table instructions.
 - quality_exponent — `p` above (> 0): how long the sites stay good as the capacity fills. Large for a capacity whose sites are much alike until the last of them, small for one whose sites fall off steadily from the best.
+- clears — BOOL. True if what occupies it takes ground from what lives there of itself: the wild ground of a stratum is its whole area less what these hold. The capacity is then an area.

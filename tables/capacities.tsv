@@ -1,12 +1,12 @@
-name\Field	quality_exponent
-Type	FLOAT32
-Unit	
-Default	
-Prefix/CAPACITY_	
-LAND	4
-GRASSLAND	4
-AQUACULTURE	4
-GEOTHERMAL	2
-HYDRO	1
-WIND	2
-TIDAL	2
+name\Field	quality_exponent	clears
+Type	FLOAT32	BOOL
+Unit		
+Default		
+Prefix/CAPACITY_		
+LAND	4	x
+GRASSLAND	4	
+AQUACULTURE	4	
+GEOTHERMAL	2	
+HYDRO	1	
+WIND	2	
+TIDAL	2	

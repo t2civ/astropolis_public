@@ -1,0 +1,14 @@
+[remap]
+
+importer="ivoyager.tables"
+type="IVTableResource"
+uid="uid://bxfpdsc71ctd2"
+path="res://.godot/imported/strata_functional_groups.tsv-13c7f90074cc883517898017b37d1dc1.tres"
+
+[deps]
+
+source_file="res://public/tables/strata_functional_groups.tsv"
+dest_files=["res://.godot/imported/strata_functional_groups.tsv-13c7f90074cc883517898017b37d1dc1.tres"]
+
+[params]
+

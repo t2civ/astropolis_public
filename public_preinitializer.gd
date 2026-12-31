@@ -114,7 +114,6 @@ func _on_table_initializer_instantiated(_table_initializer: IVTableInitializer) 
 	tables.operations = path_format % "operations"
 	tables.players = path_format % "players"
 	tables.populations = path_format % "populations"
-	tables.processes = path_format % "processes"
 	tables.recipes = path_format % "recipes"
 	tables.resource_classes = path_format % "resource_classes"
 	tables.resources = path_format % "resources"
@@ -138,6 +137,7 @@ func _on_table_initializer_instantiated(_table_initializer: IVTableInitializer) 
 	tables.facilities_populations = path_format % "facilities_populations"
 	tables.players_domains = path_format % "players_domains"
 	tables.strata_capacities = path_format % "strata_capacities"
+	tables.strata_functional_groups = path_format % "strata_functional_groups"
 	tables.strata_modules = path_format % "strata_modules"
 	tables.strata_resources = path_format % "strata_resources"
 

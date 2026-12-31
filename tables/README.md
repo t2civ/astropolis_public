@@ -29,12 +29,12 @@
 [planets_mod.tsv](#planets_modtsv)  
 [players.tsv](#playerstsv)  
 [populations.tsv](#populationstsv)  
-[processes.tsv](#processestsv)  
 [resource_classes.tsv](#resource_classestsv)  
 [resources.tsv](#resourcestsv)  
 [spacecrafts.tsv](#spacecraftstsv)  
 [strata.tsv](#stratatsv)  
 [strata_capacities.tsv](#strata_capacitiestsv)  
+[strata_functional_groups.tsv](#strata_functional_groupstsv)  
 [surveys.tsv](#surveystsv)  
 [technologies.tsv](#technologiestsv)  
 [wants.tsv](#wantstsv)  
@@ -391,11 +391,6 @@ Game start only.
 
 Different kinds of humans or non-humans, corporeal or virtual, that we want to count in total Population. Mostly sentient but for game flavor we also have sub-sentient androids.
 
-## processes.tsv
-
-Processes are to a locus and its strata what operations are to a facility and its modules: the changes to a locus's strata that no module makes, such as fish stocks and forests regrowing. Still to come: restoration of the fresh water hydrosphere, the breakdown of wastes, and climate change in response to atmospheric changes. See `processes.schema.md`.
-
-
 ## resource_classes.tsv
 
 Categories for GUI sub-subpanel tabs in the Markets subpanel: Energy, Ores, Volatiles, etc.
@@ -423,6 +418,10 @@ Specific geophysical layers for the purpose of defining Compositions (which defi
 ## strata_capacities.tsv
 
 Each stratum's capacities at game start. See `strata_capacities.schema.md`.
+
+## strata_functional_groups.tsv
+
+What stands of each kind of life on each stratum at game start. See `strata_functional_groups.schema.md`.
 
 ## strata_modules.tsv
 

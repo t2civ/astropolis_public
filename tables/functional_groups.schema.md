@@ -14,3 +14,7 @@ Order matters: a group listed before another of its zone stands taller, and has 
 - least_damp — The least damp it lives in: what the rain would let grow there over what the warmth would. Blank for a group of the water, whose place is told what it grows (`primary_production` in `strata.tsv`), as the next two are.
 - min_temperature — The coldest it lives in, a year's mean.
 - max_temperature — The hottest it lives in, a year's mean.
+- harvest — TABLE_ROW `resources.tsv`. What it is harvested as, which an extraction lists in its `target_deposits` (`operations.tsv`) and its owner sells where it stands. Blank for what nobody harvests; one group at most for each resource.
+- harvest_share — With `harvest`: the share of the carbon felled or caught with it that is in the harvest (0 < value ≤ 1): the trunk of a tree. The rest is taken from what stands with it.
+- harvest_stand — With `harvest`: how much stands on an area of wild ground, as carbon, where a unit of the recipes that harvest it takes what their `target_rate` says. Where nearly none stands it takes twice the share of this that does, and among plenty never twice as much.
+- stand_cv — How far a new game's stands lie from their seeds in `strata_functional_groups.tsv`, one standard deviation as a share of the seed: how well what stood is known.
