@@ -778,16 +778,19 @@ func _update_speculative_stocks(delta: float) -> void:
 ## resource_type]: what it expects a unit to fetch here when it sells, less its full carry until
 ## then at [param owners_return], a share a second. [param glut_end] is when the glut its market
 ## shows ends, from now ([method _read_glut]). 0.0 where it expects nothing: where the survey
-## withholds its cost of supply, and where keeping it would cost more than it fetches.
+## withholds its cost of supply and no glut's end is foreseen, and where keeping it would cost more
+## than it fetches.
 func _get_speculative_price(resource_type: int, glut_end: float, owners_return: float) -> float:
-	var expected := NAN
+	var supply_cost := proxy.locus.get_survey_supply_cost(resource_type)
+	var expected := supply_cost - proxy.get_inventory_leg(resource_type)
 	var time := SPECULATION_HORIZON
 	if glut_end >= 0.0 and is_finite(glut_end) and _is_return_needed(resource_type):
+		# Its own laid-up plant may be the dearest of its market's to bring back, and no market waits
+		# for plant dearer than what its makers would build.
 		expected = proxy.get_inventory_return_cost(resource_type)
+		if supply_cost < expected: # false where the survey withholds it
+			expected = supply_cost
 		time = glut_end
-	else:
-		expected = (proxy.locus.get_survey_supply_cost(resource_type)
-				- proxy.get_inventory_leg(resource_type))
 	if !(expected > 0.0) or !is_finite(expected):
 		return 0.0
 	var kept := (expected * exp(-(_resource_decays[resource_type] + owners_return) * time)
