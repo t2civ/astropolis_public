@@ -826,7 +826,7 @@ func _get_cover_share(quantity: float, horizon_need: float) -> float:
 
 # Formats [param price], money per row unit, in dollars.
 func _format_price(price: float) -> String:
-	if !(price > 0.0):
+	if is_nan(price) or price == 0.0:
 		return NO_VALUE
 	return IVQFormat.metric_number(price / IVUnits.USD)
 

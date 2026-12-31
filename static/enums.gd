@@ -139,6 +139,8 @@ enum UniqueLineItems {
 	PUBLIC_RESEARCH_RECEIPTS,
 	PUBLIC_RESEARCH_PAID,
 	STORAGE_RENT,
+	ENVIRONMENTAL_CHARGES_PAID,
+	ENVIRONMENTAL_CHARGES_RECEIVED,
 }
 
 ## Where a resource trades (the [code]trade_class[/code] column of [code]resources.tsv[/code]);

@@ -81,6 +81,12 @@ var sanctions: Dictionary[int, PackedByteArray] = {}
 ## what a seller of another polity delivers them, the same whoever sells. Empty for a player that is
 ## not a polity, whose players pay their polity's. Not threadsafe! Use [method set_tariff].
 var tariffs := PackedFloat64Array()
+## A polity's environmental charges (ENVIRONMENT_MODEL.md, "What people do to it"): per resource,
+## what its players pay its government treasury for each unit of it they let go into a stratum, the
+## air or a surface, money per sim unit, nothing until it sets one. Empty for a player that is not a
+## polity, whose players pay their polity's. Not threadsafe! Use
+## [method set_environmental_charge].
+var environmental_charges := PackedFloat64Array()
 ## A polity's border (POPULATION_MODEL.md, "Migration"): the share of an open border's flow of
 ## movers it lets in, from nothing to one; [member emigration_openness] is the share it lets out.
 ## A player that is not a polity has none, its places behind its polity's. Its AI's and its
@@ -261,6 +267,14 @@ func get_tariff(resource_type: int) -> float:
 	return tariffs[resource_type]
 
 
+## Returns what this polity charges for a unit of [param resource_type] let go into a stratum (see
+## [member environmental_charges]), 0.0 where it charges nothing. proxy thread only!
+func get_environmental_charge(resource_type: int) -> float:
+	if resource_type < 0 or resource_type >= environmental_charges.size():
+		return 0.0
+	return environmental_charges[resource_type]
+
+
 ## Returns this polity's rate a year of [param tax], an [enum Taxes] (see
 ## [member corporate_tax_rate]); 0.0 on an out-of-range tax. proxy thread only!
 func get_tax_rate(tax: int) -> float:
@@ -331,6 +345,14 @@ func is_budget_target_held(account: int) -> bool:
 ## delivery. Proxy-authoritative: this change flows proxy -> server. No-op on a player that is not
 ## a polity, on an out-of-range resource, or on a negative rate or NAN.
 @abstract func set_tariff(resource_type: int, rate: float) -> void
+
+
+## Sets what this polity charges for a unit of [param resource_type] let go into a stratum to
+## [param charge], money per sim unit (see [member environmental_charges]). What is written off as a
+## waste is charged as that waste. Its price falls below nothing there, to no less than what letting
+## it go costs. Proxy-authoritative: this change flows proxy -> server. No-op on a player that is
+## not a polity, on an out-of-range resource, or on a negative or infinite charge or NAN.
+@abstract func set_environmental_charge(resource_type: int, charge: float) -> void
 
 
 ## Sets this polity's public share of [param want], from 0.0 to 1.0, the share of its residents'
