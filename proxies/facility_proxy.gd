@@ -620,6 +620,11 @@ func get_credit_reading(reading: int) -> float:
 @abstract func get_inventory_speculative_price(resource_type: int) -> float
 
 
+## Returns the share of its use of [param resource_type] the AI has the facility keep plant to spare
+## for (see [method set_inventory_spare_lever]).
+@abstract func get_inventory_spare_lever(resource_type: int) -> float
+
+
 ## Returns the share of what its budget's committed lines leave that the facility spends on
 ## [param resource_type] as research and development (see [method set_inventory_research_share]).
 @abstract func get_inventory_research_share(resource_type: int) -> float
@@ -1149,6 +1154,16 @@ func release_expansion_share() -> void:
 		time := 0.0, orderer := BuildoutOrderers.ORDERER_AI) -> void
 
 
+## Orders a review of the facility's plant at its next interval, before the quarter's: what it would
+## build, bring back, keep to spare and let wear out is settled again, at the prices, levers and
+## tariffs of the time (PRODUCTION_MODEL.md, "Buildouts, as built", the review). For when something
+## has changed that it can't yet have felt, such as a supplier cut off or a lever moved; the server
+## calls one itself where what its use and its plant do has strayed far enough. It costs the server
+## as much as a quarter's review, so order it on a change, never by habit. Proxy-authoritative: this
+## order flows proxy -> server.
+@abstract func order_operations_review() -> void
+
+
 ## Pauses, resumes or cancels buildout [param id] (see [method get_operations_buildouts]) at the
 ## facility's next interval, as [param hold] says ([enum BuildoutHolds]). Only its owner pauses or
 ## cancels a buildout, as only an owner scraps. An id the facility has none of is dropped.
@@ -1185,6 +1200,18 @@ func release_expansion_share() -> void:
 ## storage class has room, or a new store's space can be built, and never disposes of it. Proxy-authoritative: this change flows
 ## proxy -> server. No-op on an out-of-range index or a negative or infinite value.
 @abstract func set_inventory_speculative_stock(type: int, quantity: float, price: float) -> void
+
+
+## Sets how much plant making [param type], or taking it where it is a waste, the facility keeps past
+## what it would run, as a share of its use of it, [param value]: 0.0 asks none. The server adds it
+## to what the facility's own experience of how far its use and its making stray has it keep, and at
+## each review builds, keeps and replaces the plant for both, as far as their users would pay for it
+## (PRODUCTION_MODEL.md, "Capacity: build what can run", plant kept to spare). So it is for what an
+## owner foresees and the facility hasn't lived through, such as the loss of its one reactor or a
+## supplier it could be cut off from; [method order_operations_review] has it acted on before the
+## next review. Proxy-authoritative: this change flows proxy -> server. No-op on an out-of-range
+## index or a negative or infinite value.
+@abstract func set_inventory_spare_lever(type: int, value: float) -> void
 
 
 ## Sets the share of what its budget leaves past its committed lines (see [member budget_lines])
