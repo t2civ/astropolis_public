@@ -4,7 +4,7 @@ Players are significant "actors" in the simulation, including spacefaring nation
 
 Notes:
 
-1. In the simulation, all strata are either "territorial" (belonging to nations) or "commons". Earth continental strata except Antarctica are territorial. This includes continental surface, continental shelf, and continental strata below to the mantle. Atmosphere, ocean, ocean floor, ocean crust, mantle, core, and Antarctic strata are commons, as are all off-Earth strata. (This simplification means that nations own continental shelf but not the ocean above.)
+1. In the simulation, all strata are either "territorial" (belonging to nations) or "commons". Earth continental strata except Antarctica are territorial. This includes continental surface, continental shelf, and continental strata below to the mantle. Atmosphere, ocean, ocean floor, ocean crust, mantle, core, and Antarctic strata are commons, as are all off-Earth strata at the game's start. (This simplification means that nations own continental shelf but not the ocean above.)
 2. A player can be *part of* another player. Specifically, all agencies here are part of a national polity. This means that their "population" and economic activity are counted as part of the national polity's population and activity.
 3. Table entity names are derived from short forms (USA, RUSSIA, etc.; use EU for EU+).
 
