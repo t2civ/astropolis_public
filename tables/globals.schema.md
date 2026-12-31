@@ -46,6 +46,26 @@ Values here are game-start seeds at the 2015 vintage, like every other seed in
   (`strata_resources.schema.md`).
 - sea_exchange_speed — FLOAT32, in `m/y`. How deep a layer of a sea trades its gases with the air in a
   year (`sea_solubility` in `resources.tsv`).
+- greenhouse_factor, greenhouse_exponent, greenhouse_crowding — FLOAT32. What an air's gases hold
+  back of what the ground radiates, against what gets to space: for each gas, its
+  `greenhouse_strength` times factor · *x*^exponent + crowding · *x*, *x* its kilograms over a square
+  meter times the whole air's pressure in bar. One law for any air, fitted to Mars, to Venus and to
+  a doubling of Earth's carbon dioxide.
+- vapor_greenhouse_slope, vapor_greenhouse_temperature — FLOAT32, in `1/K` and `degC`. The same of
+  the water in an air: slope · *x*^`greenhouse_exponent` for each degree that the world stands over
+  the temperature, and nothing under it.
+- warming_depth — FLOAT32, in `m`. How deep a layer of a world's seas and ground warms and cools with
+  its air.
+- sea_overturning_speed — FLOAT32, in `m/y`. How deep a layer of the sea changes places with the deep
+  under it in a year, taking its warmth along.
+- land_warming_ratio — FLOAT32. How much faster dry ground warms than a sea as warm as it.
+- cold_warming_slope — FLOAT32, in `1/K`. How much faster a ground warms for each degree that it is
+  colder than the mean of its world's.
+- field_warming_loss — FLOAT32, in `1/K`. How much of their yield fields lose for each degree that
+  their land stands from the warmth their crops are fitted to, either way.
+- field_gas_pressure, field_gas_response — FLOAT32, in `Pa` and as an exponent. The pressure of the
+  `growth_gas` that the recipes of fields are written for, and how their yield follows it: as what a
+  leaf takes up under it does, to this power, since some crops gain less than a leaf does.
 
 
 ## Notes

@@ -100,6 +100,12 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   offered and paid at its own price (`POPULATION_MODEL.md`,
  "Kinds of work"). Default `LABOR`, the work done in person, which nearly every
   operation draws.
+- work_half_temperatures — ARRAY[FLOAT] in `degC`, one for each of the type's `work_resources`: how
+  warm it is where they work (`temperature`, `settlement_offset` and `working_offset` in
+  `strata.tsv`, together) when heat takes half of what their hours make. Base humans' farm work, in
+  the sun, stands lowest and work at a desk highest. Blank for a type that heat takes nothing from.
+- work_temperature_spread — FLOAT32 in `K`: how gradual that is, the standard deviation of the
+  cumulative normal curve by which heat takes more of an hour the warmer it is.
 - work_response_time — FLOAT32 in years, how long the type's people take to move their hours to a
   kind of work that pays better, as people change trades: a share moves at most its own size over
   this time. Read only where the type makes more than one kind. Servitors' is a year, an android

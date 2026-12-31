@@ -26,11 +26,13 @@ Strata are volumes of natural or artificial bodies that have defined resource co
    - 5. Earth near-surface areas that have been extensively explored for resource extraction.
    - 7. Earth surface that is fully surveyed and explored.
    - 10. Earth atmosphere — near perfect knowledge of a mostly homogeneous composition (no uncertainty about deposits).
-- temperature, temperature_spread — The mean of a year's warmth over the stratum's ground, and how far it spreads from place to place, one standard deviation. Blank, with the next three, where nothing grows or none is known yet.
+- temperature, temperature_spread — The mean of a year's warmth over the stratum's ground, and how far it spreads from place to place, one standard deviation. Blank, with the next four, where nothing grows or none is known yet. An atmosphere's `temperature` is the mean over all the ground and sea of its world, from which the world warms and cools as its air, its light and what heat is set free there change; blank where its world's warmth is to stay as it is.
 - settlement_offset, daily_spread — How much warmer than the ground's mean it is where the stratum's people live, weighed by their number, and how far their days lie from their year's mean, one standard deviation over days and people alike. The two give how far those days fall short of a type's `heating_base_temperature` (`populations.tsv`). Blank where no one lives.
+- working_offset — What the land's seasons, damp and sun add to how warm it is where its people live, for how much of their work the heat takes (`work_half_temperatures` in `populations.tsv`): Russia's summers stand far over its year, and India's year is hot throughout. Blank where no one lives.
 - rain, rain_spread — The mean of a year's rain over the ground, and how far that spreads from place to place, one standard deviation as a share of the mean.
 - sunlight — The sunlight that reaches the ground, the year round.
 - primary_production — What grows a year on an area of it, as carbon, where a place is told that and not its climate, as a sea is what its plankton grows. Blank elsewhere.
+- heat_uptake — For an atmosphere, how much more its world takes in than it radiates as a new game starts, an area of it. On Earth it is what the deep sea still took up. Default 0, a world at rest.
 - survey_note — A very brief qualitative note that justifies the value provided in survey_level. "NA" for generic strata.
 
 
