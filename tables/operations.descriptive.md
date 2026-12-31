@@ -224,4 +224,5 @@ Notes:
 - **Biomass Heating** — Wood, straw and dung burned in the home: over an open fire at first, whose pot gets a fifth of the heat, and in closed stoves and pellet boilers as know-how grows.
 - **Electric Heating** — Heat made by power: plain heaters at first, and heat pumps, which bring in more heat than the power they draw, as know-how grows. The one way to heat in the home that burns no air.
 - **District Heating** — Hot water from power stations, piped to the homes near by. It takes heat that would be thrown off, for a little of the station's power, and pays where homes stand close. In a sealed place it takes the heat that the place would pay to be rid of.
+- **Refrigeration** — Machines that take heat out of a room or a cold box and let it out elsewhere, some three units of it for each unit of power, and more as know-how grows.
 

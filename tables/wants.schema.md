@@ -33,6 +33,10 @@ shared in a shortage with the operations', and what they give off follows what t
   (`populations.tsv`), on average over the year: its level is 1 plus this times that. It moves what
   the want draws and its `spending_share` alike, both given here at no cold. A closed place has
   none. Blank: a want alike in every climate.
+- heat_response — FLOAT32, per kelvin: as `cold_response`, for each degree by which those days stand
+  over the type's `cooling_base_temperature` (`populations.tsv`). At most one of a type's wants has
+  it, and how far that one is met spares its hours of work indoors what heat takes from them
+  (`work_indoor_shares` in `populations.tsv`).
 - spending_share — FLOAT32, what the want is worth at its level, as a share of what a decile spends
   past its existence wants where it buys every want whole: each input of what its committed share
   leaves of it is bought with this share, times that part, of what a unit of the decile's shares

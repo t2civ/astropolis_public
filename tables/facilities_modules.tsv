@@ -130,5 +130,6 @@ CRYOGENIC_TANKS	7.31e7	3.03e7	5.71e7	1.05e8	9.48e6	9.49e6	1.48e8							0.184	0.1
 DRY_CASK_STORES	114000	28400	12700	71200	11700	40000	47600											
 VAULTS	3.38e6	659000	9.06e6	3.27e6	1.44e6	2.37e6	8.42e6	999	278	486	486	114	142					
 COLD_STORES	7.1e7	2.32e7	3.87e8	1.04e8	1.64e8	2.52e7	7.87e8											
+COOLING_SYSTEMS	1.69e5	1.37e4	1.34e5	4.28e4	3.77e4	3.68e4	3.08e5
 # transposed on import to:																		
 # table[facility_type][operation_type]																		

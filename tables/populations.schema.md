@@ -53,6 +53,9 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
 - heating_base_temperature — FLOAT32: the warmth of a day past which the type wants no heat, 18 °C
   for base humans, whose own heat and homes make up the rest. Blank for a type that none of its
   wants warms (`cold_response` in `wants.tsv`).
+- cooling_base_temperature — FLOAT32: the warmth of a day under which the type wants no cooling,
+  24 °C for base humans, near where people switch a machine on. Blank for a type that none of its
+  wants cools (`heat_response` in `wants.tsv`).
 - mortality_need — TABLE_ROW `needs.tsv`, the need whose satisfaction sets the death rates.
   Blank holds them at their seeds.
 - served_mortalities — ARRAY[FLOAT] per year, eight values: each age group's deaths per head
@@ -97,15 +100,17 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   step to follow. Default `100`.
 - work_resources — ARRAY[TABLE_ROW] `resources.tsv`, the kinds of work the type makes, each a
   resource an operation's recipe or staffing draws. Its hours are shared among them, each kind
-  offered and paid at its own price (`POPULATION_MODEL.md`,
- "Kinds of work"). Default `LABOR`, the work done in person, which nearly every
-  operation draws.
+  offered and paid at its own price (`POPULATION_MODEL.md`, "Kinds of work"). Default `LABOR`, the
+  work done in person, which nearly every operation draws.
 - work_half_temperatures — ARRAY[FLOAT] in `degC`, one for each of the type's `work_resources`: how
   warm it is where they work (`temperature`, `settlement_offset` and `working_offset` in
   `strata.tsv`, together) when heat takes half of what their hours make. Base humans' farm work, in
   the sun, stands lowest and work at a desk highest. Blank for a type that heat takes nothing from.
 - work_temperature_spread — FLOAT32 in `K`: how gradual that is, the standard deviation of the
   cumulative normal curve by which heat takes more of an hour the warmer it is.
+- work_indoor_shares — ARRAY[FLOAT] from 0 to 1, one for each of `work_half_temperatures`: how much
+  of the work is done where a machine could cool it. Of that part, heat takes nothing as far as the
+  type's want to be cooled is met (`heat_response` in `wants.tsv`).
 - work_response_time — FLOAT32 in years, how long the type's people take to move their hours to a
   kind of work that pays better, as people change trades: a share moves at most its own size over
   this time. Read only where the type makes more than one kind. Servitors' is a year, an android
