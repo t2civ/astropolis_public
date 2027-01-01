@@ -1053,6 +1053,8 @@ func _decide_border() -> void:
 # in, and how far making it at home from new plant costs past its price, and has its makers paid by
 # that what its law gives them (TECHNOLOGY_MODEL.md): its rate for a unit where
 # they make its foothold, twice that where they make none and nothing where they make twice as much.
+# The most that all of it can cost is held to a share of what the nation makes, the industries that
+# cost least served first.
 func _pay_industries(delta: float) -> void:
 	if proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or held_at_seeds:
 		return
@@ -1080,41 +1082,39 @@ func _pay_industries(delta: float) -> void:
 					- maxf(place.get_inventory_local_price(resource_type), 0.0))
 			if gap > 0.0 and is_finite(gap):
 				_read_cost_gaps[resource_type] += gap * used * delta
+	var costs := PackedFloat64Array()
+	costs.resize(n_resources)
+	var industries: Array[int] = []
 	for resource_type in goods:
+		industry_supports[resource_type] = 0.0
+		# As the industry grows its pay a unit falls, so that no more than a foothold's is ever paid.
+		costs[resource_type] = (_support_rates[resource_type] * _get_foothold(resource_type)
+				* _uses[resource_type])
+		if costs[resource_type] > 0.0:
+			industries.append(resource_type)
+	industries.sort_custom(func(a: int, b: int) -> bool: return costs[a] < costs[b])
+	var support_most: float = global_strategy_defs[global_strategy].get(&"support_most", 0.0)
+	var left := support_most * maxf(proxy.get_financials_gross_output_lfq(), 0.0) / IVUnits.YEAR
+	for resource_type in industries:
+		var paid := minf(costs[resource_type], left)
+		left -= paid
 		var foothold := _get_foothold(resource_type) * _uses[resource_type]
-		industry_supports[resource_type] = (_support_rates[resource_type]
-				* maxf(2.0 - _makes[resource_type] / foothold, 0.0) if foothold > 0.0 else 0.0)
+		industry_supports[resource_type] = (paid / foothold
+				* maxf(2.0 - _makes[resource_type] / foothold, 0.0))
 
 
 # Moves the rate at which a polity's law pays the makers of each good it wants a foothold in past
 # its price, as its budget does once a year, toward what making it at home cost past the price over
-# the year past (TECHNOLOGY_MODEL.md). The most that all of it can cost is held
-# to a share of what the nation makes, the industries that cost least served first. Held at its
-# seeds, it moves none.
+# the year past (TECHNOLOGY_MODEL.md). Held at its seeds, it moves none.
 func _decide_industries() -> void:
 	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or held_at_seeds
 			or _support_rates.is_empty()):
 		return
-	var costs := PackedFloat64Array()
-	costs.resize(_support_rates.size())
-	var industries: Array[int] = []
 	for resource_type in get_industries():
 		var used := _read_used[resource_type]
 		var wanted := _read_cost_gaps[resource_type] / used if used > 0.0 else 0.0
 		_support_rates[resource_type] += (LEGISLATIVE_PACE
 				* (wanted - _support_rates[resource_type]))
-		# As the industry grows its pay a unit falls, so that no more than a foothold's is ever paid.
-		costs[resource_type] = _support_rates[resource_type] * _get_foothold(resource_type) * used
-		if costs[resource_type] > 0.0:
-			industries.append(resource_type)
-	industries.sort_custom(func(a: int, b: int) -> bool: return costs[a] < costs[b])
-	var support_most: float = global_strategy_defs[global_strategy].get(&"support_most", 0.0)
-	var left := support_most * maxf(proxy.get_financials_gross_output_lfq(), 0.0)
-	for resource_type in industries:
-		var cost := costs[resource_type]
-		if cost > left:
-			_support_rates[resource_type] *= left / cost
-		left -= minf(cost, left)
 	_read_used.fill(0.0)
 	_read_cost_gaps.fill(0.0)
 
