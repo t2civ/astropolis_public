@@ -222,6 +222,7 @@ enum Aims {
 	AIM_CHANGE, ## The share of itself the level falls by, a rate.
 	AIM_WORTH, ## What it would give to have it met, a share of what its nation makes a year.
 	AIM_START, ## The share of the first year's read that the level starts at.
+	AIM_BASE, ## What its own gave off in the first year read, or took, whichever it was; NAN until then.
 	AIM_LAST_READ, ## When it was last read, -INF before its game's first interval.
 	AIM_LAST_RELEASE, ## What they had given off by then, less what they had taken.
 	N_AIMS,
@@ -580,9 +581,10 @@ func process_ai_interval(delta: float) -> void:
 
 ## Sets the most this polity wants its own to give the strata of [param resource_type], which has a
 ## release form, in a year, less what they take back: from [param start], a share of what they give
-## off in the first year it reads, falling by [param change] of itself, a rate, and [param worth], a
-## share of what its nation makes in a year, it would give to have it met, above nothing. Its budgets
-## set the room it leaves them by it from then on (ENVIRONMENT_MODEL.md, "What people do to it").
+## off in the first year it reads, below nothing for more taken back than given, falling by
+## [param change] of itself, a rate, and [param worth], a share of what its nation makes in a year, it
+## would give to have as much as that year's met, above nothing. Its budgets set the room it leaves
+## them by it from then on (ENVIRONMENT_MODEL.md, "What people do to it").
 ## proxy thread only!
 func set_environmental_aim(resource_type: int, start: float, change: float, worth: float) -> void:
 	assert(is_finite(start) and is_finite(change) and worth > 0.0)
@@ -594,6 +596,7 @@ func set_environmental_aim(resource_type: int, start: float, change: float, wort
 	aim[Aims.AIM_CHANGE] = change
 	aim[Aims.AIM_WORTH] = worth
 	aim[Aims.AIM_START] = start
+	aim[Aims.AIM_BASE] = NAN
 	environmental_aims[resource_type] = aim
 	_read_environmental_aim(resource_type, _last_interval)
 
@@ -1173,8 +1176,8 @@ func _get_foothold(resource_type: int) -> float:
 
 # Sets the room a polity leaves its own for each resource it has an aim for as its budget does once a
 # year, on the year past (ENVIRONMENT_MODEL.md, "What people do to it"): the aim's level, and past
-# it at the price at which what it would give to have the aim met buys back all they give. Held at
-# its seeds, it sets none.
+# it at the price at which what it would give to have the aim met would have bought back all that they
+# gave off in the first year read. Held at its seeds, it sets none.
 func _decide_rooms(time: float) -> void:
 	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or held_at_seeds
 			or environmental_aims.is_empty()):
@@ -1192,13 +1195,13 @@ func _decide_rooms(time: float) -> void:
 		var level := aim[Aims.AIM_LEVEL]
 		if is_nan(level):
 			level = aim[Aims.AIM_START] * given_off
+			aim[Aims.AIM_BASE] = absf(given_off)
 		else:
 			level -= aim[Aims.AIM_CHANGE] * absf(level) * span
 		aim[Aims.AIM_LEVEL] = level
-		var most := maxf(given_off, level)
-		if made > 0.0 and most > 0.0:
-			proxy.set_environmental_room(resource_type, maxf(level, 0.0) / IVUnits.YEAR,
-					aim[Aims.AIM_WORTH] * made / most)
+		if made > 0.0 and aim[Aims.AIM_BASE] > 0.0:
+			proxy.set_environmental_room(resource_type, level / IVUnits.YEAR,
+					aim[Aims.AIM_WORTH] * made / aim[Aims.AIM_BASE])
 
 
 func _read_environmental_aim(resource_type: int, time: float) -> void:

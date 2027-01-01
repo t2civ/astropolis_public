@@ -7,9 +7,9 @@ The most a government wants its own to give the strata of a resource in a year, 
 - name (1st column) — Aim name per data table instructions.
 - player — Whose aim it is (`players.tsv`), a polity.
 - resource — What it is about (`resources.tsv`), one with a `release_form`.
-- level — Where the aim starts, as a share of what its own gave off in the first year the government read, which has no limit. 0: they are to take back all that they give off.
+- level — Where the aim starts, as a share of what its own gave off in the first year the government read, which has no limit. 0: they are to take back all that they give off. Below 0: that much more than they give off.
 - change — How much the aim falls a year, as a share of itself.
-- worth — What the government would give to have it met, as a share of what its nation makes in a year (> 0). Spread over what its own give off, it is the most that giving off a unit may cost, past which the aim gives way.
+- worth — What the government would give to have it met, as a share of what its nation makes in a year (> 0). Spread over what its own gave off in that first year, it is the most that giving off a unit may cost, or that taking one back may earn, past which the aim gives way.
 
 ## Notes
 

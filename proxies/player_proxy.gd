@@ -82,10 +82,11 @@ var sanctions: Dictionary[int, PackedByteArray] = {}
 ## not a polity, whose players pay their polity's. Not threadsafe! Use [method set_tariff].
 var tariffs := PackedFloat64Array()
 ## A polity's, for a resource with a release form (resources.tsv): the most its players and their
-## residents are to give the air and the ground of it, less what they take, a rate, INF for no limit;
-## and in [member environmental_ceilings] the price of a unit past which it gives way, money per sim
-## unit (ENVIRONMENT_MODEL.md, "What people do to it"). Empty for a player that is not a polity,
-## whose players pay their polity's. Not threadsafe! Use [method set_environmental_room].
+## residents are to give the air and the ground of it, less what they take, a rate, below nothing
+## where they are to take more than they give, INF for no limit; and in
+## [member environmental_ceilings] the price of a unit past which it gives way, money per sim unit
+## (ENVIRONMENT_MODEL.md, "What people do to it"). Empty for a player that is not a polity, whose
+## players pay their polity's. Not threadsafe! Use [method set_environmental_room].
 var environmental_rooms := PackedFloat64Array()
 var environmental_ceilings := PackedFloat64Array() ## See [member environmental_rooms].
 ## A polity's: what its players and their residents have given the air and the ground since the game
@@ -361,11 +362,12 @@ func is_budget_target_held(account: int) -> bool:
 ## [param ceiling], money per sim unit (see [member environmental_rooms]). What they pay for a unit
 ## they give, and are paid for one they take, is the price found at which they give no more than
 ## that, or the ceiling where none does; so a room of 0.0 charges them the ceiling wherever they give
-## more than they take, and a room of INF ends the limit. What rots on the ground pays for what it
-## rots to, and what being rid of a unit costs can take its price below nothing.
+## more than they take, a room below nothing has this polity's treasury pay for so much more taken
+## than given, and a room of INF ends the limit. What rots on the ground pays for what it rots to,
+## and what being rid of a unit costs can take its price below nothing.
 ## Proxy-authoritative: this change flows proxy -> server. No-op on a player that is not a polity, on
-## an out-of-range resource, on a room below nothing or NAN, or on a ceiling below nothing, infinite
-## or NAN.
+## an out-of-range resource, on a room of -INF or NAN, or on a ceiling below nothing, infinite or
+## NAN.
 @abstract func set_environmental_room(resource_type: int, room: float, ceiling: float) -> void
 
 
