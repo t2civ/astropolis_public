@@ -47,7 +47,6 @@ var body_flags := 0  ## Flags of its [IVBody], from [enum IVBody.BodyFlags].
 var shade_factor: float  ## Average fraction of time this locus's sites are shaded from the sun (day-night or orbital eclipse).
 var solar_transmission: float  ## Atmospheric transmission of sunlight, in [0, 1] (1.0 = airless/transparent).
 var wind_factor: float  ## Wind-power capacity factor for this locus; NAN if wind power is unavailable here.
-var geothermal_factor: float  ## Geothermal-power capacity factor for this locus; NAN if unavailable here.
 var solar_irradiance := 1.0  ## Solar irradiance at this locus, normalized to 1.0 at 1 AU; refreshed ~weekly.
 
 # *****************************************************************************
@@ -194,7 +193,8 @@ func get_market() -> MarketProxy:
 @abstract func get_stratum_body_radius(index: int) -> float
 
 
-## Returns the per-resource mass array for the stratum at [param index].
+## Returns the per-resource mass array for the stratum at [param index], of a resource that is no
+## matter, such as the heat of rock, its energy.
 @abstract func get_stratum_masses(index: int) -> PackedFloat64Array
 
 
@@ -205,12 +205,13 @@ func get_market() -> MarketProxy:
 ## Returns [code][abundance, abundance_sd, dispersion, dispersion_sd, base_deposit,
 ## discovered][/code] of [param resource_type] in the stratum at [param index], as estimated: its
 ## share of the stratum's mass, how unevenly it lies (log10 units), how far off each may be, and the
-## best grade there is and the best in the ground that has been looked over.
+## best grade there is and the best in the ground that has been looked over. A share or a grade of
+## what is no matter, such as the heat of rock, is an energy for the stratum's mass.
 @abstract func get_stratum_resource_data(index: int, resource_type: int) -> PackedFloat64Array
 
 
 ## Returns the estimated mass of [param resource_type] in the stratum at
-## [param index] (extraction-subset resources only).
+## [param index] (extraction-subset resources only), or its energy where it is no matter.
 @abstract func get_stratum_mass(index: int, resource_type: int) -> float
 
 

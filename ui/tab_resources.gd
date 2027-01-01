@@ -22,6 +22,7 @@ const MIN_DISCOVERED_BOOST := 1.1
 var _db_tables := IVTableData.db_tables
 var _extraction_resources := IVTableData.get_db_true_rows(&"resources", &"extraction")
 var _n_extraction_resources := _extraction_resources.size()
+var _quantity_kinds: PackedInt64Array = _db_tables[&"resources"][&"quantity_kind"]
 var _stratum_names: Array[StringName] = _db_tables[&"stratum_groups"][&"name"]
 var _stratum_types: Dictionary[StringName, int] # table name enumeration
 
@@ -64,6 +65,7 @@ func update_selection(locus_name: StringName, selection_name: StringName) -> voi
 # ******************************* PROXY THREAD ********************************
 
 func _get_proxy_data(locus_name: StringName, selection_name: StringName) -> void:
+	const QUANTITY_KIND_MASS := Enums.QuantityKinds.QUANTITY_KIND_MASS
 	const BODYFLAGS_SPACECRAFT := IVBody.BodyFlags.BODYFLAGS_SPACECRAFT
 	var data: Array = []
 	var polity_name := ""
@@ -101,7 +103,8 @@ func _get_proxy_data(locus_name: StringName, selection_name: StringName) -> void
 				continue
 			var resource_type: int = _extraction_resources[j]
 			var distribution_data := locus_proxy.get_stratum_resource_data(i, resource_type)
-			var resource_data := [resource_type, distribution_data]
+			var is_matter := _quantity_kinds[resource_type] == QUANTITY_KIND_MASS
+			var resource_data := [resource_type, distribution_data, is_matter]
 			resources_data.append(resource_data)
 
 		resources_data.sort_custom(_sort_resources)
@@ -120,7 +123,9 @@ func _get_proxy_data(locus_name: StringName, selection_name: StringName) -> void
 
 
 func _sort_resources(a: Array, b: Array) -> bool:
-	# base deposits
+	# matter first, then by base deposits
+	if a[2] != b[2]:
+		return a[2]
 	return a[1][4] > b[1][4]
 
 # ******************************** MAIN THREAD ********************************
@@ -257,6 +262,8 @@ class StratumFoldable extends FoldableContainer:
 	# add via PolityFoldable API
 
 	const N_COLUMNS := 4
+	const HEAT_UNIT := 1e3 * IVUnits.JOULE / IVUnits.KG
+	const HEAT_UNIT_TEXT := " kJ/kg"
 
 	var _resource_names: Array[StringName] = IVTableData.db_tables[&"resources"][&"name"]
 
@@ -315,11 +322,15 @@ class StratumFoldable extends FoldableContainer:
 			var resource_type: int = resource_data[0]
 			var resource_name := _resource_names[resource_type]
 			var distribution_data: PackedFloat64Array = resource_data[1]
-			var mean := distribution_data[0] * 100
-			var mean_sd := distribution_data[1] * 100
+			# What is no matter, the heat of rock, is no share of a mass.
+			var is_matter: bool = resource_data[2]
+			var multiplier := 100.0 if is_matter else 1.0 / HEAT_UNIT
+			var unit_text := "" if is_matter else HEAT_UNIT_TEXT
+			var mean := distribution_data[0] * multiplier
+			var mean_sd := distribution_data[1] * multiplier
 			var dispersion := distribution_data[2]
 			var dispersion_sd := distribution_data[3]
-			var discovered := distribution_data[5] * 100
+			var discovered := distribution_data[5] * multiplier
 			if discovered < mean * MIN_DISCOVERED_BOOST:
 				discovered = 0.0
 
@@ -327,7 +338,7 @@ class StratumFoldable extends FoldableContainer:
 
 			var resource_text := tr(resource_name)
 			var mean_text := ""
-			if mean >= 90:
+			if mean >= 90 and is_matter:
 				mean_text = String.num(mean, 1)
 				if mean_sd >= 0.05:
 					mean_text += " ± " + IVQFormat.number(mean_sd, 1)
@@ -339,13 +350,14 @@ class StratumFoldable extends FoldableContainer:
 				mean_text = IVQFormat.number(mean, 1)
 				if mean_sd >= 0.1 * mean:
 					mean_text += " ± " + IVQFormat.number(mean_sd, 1)
+			mean_text += unit_text
 			var dispersion_text := ""
 			if dispersion >= 0.05:
 				dispersion_text = String.num(dispersion, 1) + " ± " + String.num(dispersion_sd, 1)
 				has_dispersion = true
 			var deposits_text := ""
 			if discovered:
-				deposits_text = IVQFormat.metric_number(discovered)
+				deposits_text = IVQFormat.metric_number(discovered) + unit_text
 				has_deposit = true
 
 			var resource_index := N_COLUMNS * (i + 1)

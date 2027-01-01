@@ -14,6 +14,8 @@ The data type is VECTOR4. Each cell contains the following 4 float values delimi
 
 The table default value is "0,0,0,0". Hence, zero-abundance cells can be left empty.
 
+HEAT's `relative_abundance` is no share of the stratum: it is the energy its rock holds above what the surface can use, in kJ for each kg of the whole stratum, and stands apart from the sum of 100.
+
 
 ## Notes
 
@@ -44,5 +46,6 @@ This has several consequences:
 - Dispersion provides an orders-of-magnitude boost over mean abundance. E.g., Earth near-surface concentrations of precious metal ores with mean abundance ~0.0001% and dispersion ~2.8 have a grade of ~0.06%. This makes mining economically viable.
 - `survey_level` (`strata.tsv`) changes nothing while a deposit is undug, so `dispersion` is set by how rich the best of the ground is, whether anyone has looked or not. It says how long that grade lasts: where a hundredth of the ground is open, a deposit's grade falls about as fast as though there were a hundredth of it, and looking over more brings it back up, never past what it first had.
 - As a deposit is drawn its grade falls faster than its mass: the larger the dispersion the faster, and the stratum's mass of the resource sets how long that takes.
-- High abundance resources are capped at 1.0. E.g., Stone typically has a grade of 1.0 and keeps it.
+- High abundance resources are capped at 1.0. E.g., Stone typically has a grade of 1.0 and keeps it. HEAT's grade is an energy in kJ/kg, which nothing caps.
+- An Earth ore's `dispersion` below the surface is set so that what the world mines there is as rich as what it mines at the surface, each region as much richer or poorer than the next as its geology makes it: what depth costs is in the operations.
 - Resources with dispersion = 0 (e.g., atmospheric components) have a grade equal to their mass fraction, however much of them is looked over.

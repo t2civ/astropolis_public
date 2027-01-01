@@ -1,11 +1,11 @@
-	solar_transmission	wind_factor	geothermal_factor
-Type	FLOAT32	FLOAT32	FLOAT32
+	solar_transmission	wind_factor
+Type	FLOAT32	FLOAT32
 Default	1.0
 Unit
 Prefix/PLANET_
 MERCURY
 VENUS	0.01
-EARTH	0.5	0.30	0.75
+EARTH	0.5	0.30
 MARS	0.9
 CERES
 JUPITER

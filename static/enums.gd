@@ -42,7 +42,6 @@ enum UniqueOperations {
 	SOLAR_POWER,
 	WIND_POWER,
 	HYDROPOWER,
-	GEOTHERMAL_POWER,
 	TIDAL_POWER,
 }
 

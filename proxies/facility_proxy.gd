@@ -233,7 +233,6 @@ var closed_cycle_ops: bool
 ## factor (territorial quality vs the locus baseline; 1.0 = locus value).
 var solar_correction := 1.0
 var wind_correction := 1.0
-var geothermal_correction := 1.0
 ## What moving a unit from a stock to its user draws here of the service of the network that
 ## carries it, for a resource that moves the whole haul: its locus's haul, a share of its body's
 ## radius (see [method get_inventory_leg]).
