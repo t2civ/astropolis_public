@@ -181,7 +181,7 @@ The knowledge domains that group the research areas of `areas.tsv`, in display o
 
 ## environmental_aims.tsv
 
-What a government wants of what its own give the air or the ground as the game begins, by which its AI sets its environmental charges. See `environmental_aims.schema.md`.
+What a government wants of what its own give the air or the ground as the game begins, by which its AI sets the room it leaves them. See `environmental_aims.schema.md`.
 
 ## events.tsv
 
@@ -401,7 +401,7 @@ Categories for GUI sub-subpanel tabs in the Markets subpanel: Energy, Ores, Vola
 Fields:
 * `resource_class` GUI only. Sets the resource subtab under the markets tab.
 * `trade_class` Where a resource trades: its locus's market or the cyber market.
-* `quantity_kind` What a quantity of the resource is: matter, energy, hours, compute, or mass or energy moved over a distance or held over a time. The GUI shows each kind in units of its own.
+* `quantity_kind` What a quantity of the resource is: matter, energy, hours, compute, leave to give off a mass of something, or mass or energy moved over a distance or held over a time. The GUI shows each kind in units of its own.
 * `min_quantity` The least amount of the resource that matters at the smallest facility, a rough magnitude, in kilograms or the unit the cell gives (`0.1 h`). Less is dust, which no trader quotes or reads as a price.
 * `start_price` Estimated 2015 Earth price at sim start, in dollars per tonne (`$/t`) or in the unit the cell gives (`2722 $/kg`).
 
