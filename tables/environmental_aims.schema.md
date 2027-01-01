@@ -1,15 +1,15 @@
 # Schema for environmental_aims.tsv
 
-The most a government wants its own to give the strata of a resource in a year, less what they take back, as the game begins (`ENVIRONMENT_MODEL.md`, "What people do to it"). Its AI moves its environmental charge on the resource by how far they stand past the aim. A resource with no row here keeps the charge it began with, none.
+The most a government wants its own to give the strata of a resource in a year, less what they take back, as the game begins (`ENVIRONMENT_MODEL.md`, "What people do to it"). Its AI leaves them that much room, and what giving off a unit costs them is found where they give no more. What has no row here has no limit.
 
 ## Fields
 
 - name (1st column) — Aim name per data table instructions.
 - player — Whose aim it is (`players.tsv`), a polity.
-- resource — What it is about (`resources.tsv`).
-- level — Where the aim starts, as a share of what its own gave off in the first year the government read. Below 0, they are to take back more than they give off.
+- resource — What it is about (`resources.tsv`), one with a `release_form`.
+- level — Where the aim starts, as a share of what its own gave off in the first year the government read, which has no limit. 0: they are to take back all that they give off.
 - change — How much the aim falls a year, as a share of itself.
-- worth — What the government would give to have it met, as a share of what its nation makes in a year (> 0). It bounds the charge.
+- worth — What the government would give to have it met, as a share of what its nation makes in a year (> 0). Spread over what its own give off, it is the most that giving off a unit may cost, past which the aim gives way.
 
 ## Notes
 

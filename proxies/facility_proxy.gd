@@ -747,7 +747,7 @@ func is_inventory_research_share_held(resource_type: int) -> bool:
 ## (PRODUCTION_MODEL.md, "The local price: two flows and a stock"). NAN where nothing here met,
 ## neither making, bringing in, drawing nor sending out more of it than dust: none, which a reader
 ## takes as no price and never as an amount. Below nothing where what is made of it past its use
-## costs to be rid of (see [member PlayerProxy.environmental_charges]). What a unit is worth to the
+## costs to be rid of (see [member PlayerProxy.environmental_rooms]). What a unit is worth to the
 ## facility is its local price read within its band, what letting one go fetches where it has none
 ## ([method get_inventory_market_worth]).
 @abstract func get_inventory_local_price(resource_type: int) -> float
