@@ -1,0 +1,14 @@
+[remap]
+
+importer="ivoyager.tables"
+type="IVTableResource"
+uid="uid://60ow2ib6482s"
+path="res://.godot/imported/events.tsv-6b0c0be7b7c589bbf2cb730aed057528.tres"
+
+[deps]
+
+source_file="res://public/tables/events.tsv"
+dest_files=["res://.godot/imported/events.tsv-6b0c0be7b7c589bbf2cb730aed057528.tres"]
+
+[params]
+

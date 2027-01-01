@@ -219,6 +219,12 @@ enum OperationGroup {
 	OPERATION_GROUP_DONT_PROCESS, # dev/debug
 }
 
+## What a kind of chance event strikes (the [code]strikes[/code] column of
+## [code]events.tsv[/code]), and so what is counted to say how often one comes.
+enum EventTargets {
+	EVENT_TARGET_PLANT, ## Each separate plant of a facility's modules.
+}
+
 ## What an operation does in the light (the [code]light_role[/code] column of
 ## [code]operations.tsv[/code]): which share of an interval it runs in, sunlight or shade, and so
 ## what it makes of a resource that has a shade form. Blank, it runs the same in light and shade.

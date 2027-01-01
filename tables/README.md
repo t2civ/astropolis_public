@@ -13,6 +13,7 @@
 [compositions_resources_variances.tsv](#compositions_resources_variancestsv)  
 [domains.tsv](#domainstsv)  
 [environmental_aims.tsv](#environmental_aimstsv)  
+[events.tsv](#eventstsv)  
 [facilities.tsv](#facilitiestsv)  
 [facilities_inventories.tsv](#facilities_inventoriestsv)  
 [facilities_operations_capacities.tsv](#facilities_operations_capacitiestsv)  
@@ -181,6 +182,10 @@ The knowledge domains that group the research areas of `areas.tsv`, in display o
 ## environmental_aims.tsv
 
 What a government wants of what its own give the air or the ground as the game begins, by which its AI sets its environmental charges. See `environmental_aims.schema.md`.
+
+## events.tsv
+
+The kinds of chance event, large and rare, that nobody chose: how often each strikes, what makes it likelier and how much it takes. Fields in `events.schema.md`; the model is `RANDOMNESS_MODEL.md`.
 
 ## facilities.tsv
 

@@ -1,0 +1,6 @@
+name\Field	strikes	rate	owed_rise	severity	severity_spread
+Type	Enums.EventTargets	FLOAT32	FLOAT32	FLOAT32	FLOAT32
+Unit		1/yr	1/yr
+Default			0		0
+Prefix/EVENT_	EVENT_TARGET_
+ACCIDENT	PLANT	0.002	2.5	0.5	0.3

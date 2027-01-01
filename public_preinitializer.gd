@@ -101,6 +101,7 @@ func _on_table_initializer_instantiated(_table_initializer: IVTableInitializer) 
 	tables.areas = path_format % "areas"
 	tables.capacities = path_format % "capacities"
 	tables.domains = path_format % "domains"
+	tables.events = path_format % "events"
 	tables.facilities = path_format % "facilities"
 	tables.environmental_aims = path_format % "environmental_aims"
 	tables.functional_groups = path_format % "functional_groups"
