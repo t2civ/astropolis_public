@@ -284,7 +284,8 @@ func get_environmental_charge(resource_type: int) -> float:
 
 ## Returns what this polity's players and their residents have given the air and the ground of
 ## [param resource_type] since the game began, less what they have taken but for what they dug or
-## felled, what they put on the ground counted as what it rots to; 0.0 for a player that is not a
+## felled. What they put on the ground counts as what it rots to, and what they hold that is
+## biogenic, such as crops and timber, as though it were in the air; 0.0 for a player that is not a
 ## polity. proxy thread only!
 func get_environmental_release(resource_type: int) -> float:
 	if resource_type < 0 or resource_type >= environmental_releases.size():
@@ -293,8 +294,8 @@ func get_environmental_release(resource_type: int) -> float:
 
 
 ## Returns what this polity's players and their residents have given the air and the ground of
-## [param resource_type] since the game began and what they have taken from them, together
-## (see [method get_environmental_release]). proxy thread only!
+## [param resource_type] since the game began and what they have taken from them, together, each
+## run's net (see [method get_environmental_release]). proxy thread only!
 func get_environmental_exchange(resource_type: int) -> float:
 	if resource_type < 0 or resource_type >= environmental_releases.size():
 		return 0.0
