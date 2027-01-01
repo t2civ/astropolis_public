@@ -398,6 +398,9 @@ const SUPPORT_READ_TIME := 0.25 * IVUnits.YEAR
 ## smoothed mean: a year, so that no season moves a charge (ENVIRONMENT_MODEL.md, "What people do to
 ## it").
 const CHARGE_READ_TIME := IVUnits.YEAR
+## How much further past its aim, as a share of the aim's reach, its own stand where a government
+## charges them twice as much (ENVIRONMENT_MODEL.md, "What people do to it").
+const CHARGE_DOUBLING := 0.2
 ## The least time a government's readings of what its own give off must span for its budget to move
 ## the laws it charges them by.
 const AIM_LEAST_READ := 0.75 * BUDGET_PERIOD
@@ -1180,7 +1183,8 @@ func _get_foothold(resource_type: int) -> float:
 
 
 # Reads, over [param delta], what a polity's own give the strata of each resource it has an aim for,
-# and charges them by how far that stands past the aim's level, as a share of its reach
+# and charges them by how far that stands past the aim's level: the most the charge can be a whole
+# reach past it, and half as much for each [constant CHARGE_DOUBLING] of the reach nearer or beyond
 # (ENVIRONMENT_MODEL.md, "What people do to it"). Held at its seeds, it moves no charge.
 func _charge_by_aims(delta: float) -> void:
 	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or held_at_seeds
@@ -1196,8 +1200,9 @@ func _charge_by_aims(delta: float) -> void:
 		var reach := aim[Aims.AIM_REACH]
 		if !(reach > 0.0):
 			continue
-		var past := clampf((aim[Aims.AIM_GIVEN] - aim[Aims.AIM_LEVEL]) / reach, 0.0, 1.0)
-		proxy.set_environmental_charge(resource_type, past * aim[Aims.AIM_MOST])
+		var past := minf((aim[Aims.AIM_GIVEN] - aim[Aims.AIM_LEVEL]) / reach, 1.0)
+		proxy.set_environmental_charge(resource_type,
+				aim[Aims.AIM_MOST] * pow(2.0, (past - 1.0) / CHARGE_DOUBLING))
 
 
 # Moves the law a polity charges by for each resource it has an aim for, as its budget does once a
