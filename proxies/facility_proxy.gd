@@ -209,6 +209,8 @@ enum BuildoutHolds {
 ## The number of prices a facility's desired flow is given at (see
 ## [method get_inventory_desired_flow_curve]).
 const N_CURVE_POINTS := 3
+## How far ahead [method get_inventory_planned_addition] looks: a quarter.
+const ADDITION_TIME := IVUnits.YEAR / 4.0
 
 static var _resource_carriers := PackedInt32Array() # its storage class's carrier; -1: none
 static var _resource_hauls := PackedFloat32Array() # of the haul, what moving a unit of it covers
@@ -1002,6 +1004,14 @@ func get_inventory_tariff(resource_type: int) -> float:
 ## Returns the per-resource production capacities array. Return is proxy array reference; read
 ## only!
 @abstract func get_inventory_production_capacities() -> PackedFloat64Array
+
+
+## Returns what the facility's plant being built will add to what it makes of [param resource_type],
+## less what it draws, a second, by a quarter from now: what each expansion builds, at the pace it
+## has built over the last quarter or so and as far as it has units left, run full. Negative where
+## what is being built draws it. An expansion that has built nothing yet adds nothing. Set each
+## interval.
+@abstract func get_inventory_planned_addition(resource_type: int) -> float
 
 
 ## Returns what a unit of [param resource_type] is worth to the facility where its price stands at

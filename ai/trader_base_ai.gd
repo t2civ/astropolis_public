@@ -410,6 +410,15 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 	var return_cost := _facility.get_inventory_return_cost(resource_type)
 	var later_spare := maxf(laid_up - critical, 0.0)
 	var laid_up_price := return_cost + leg # NAN where none could come back, which no price passes
+	# What plant being built will add to its facility's flow is in service only once a later quarter
+	# opens, and its curve, the plant in service's, says nothing of it (TRADE_MODEL.md, "The facility
+	# trader", bounds).
+	var planned_addition := _facility.get_inventory_planned_addition(resource_type)
+	if !buys:
+		planned_addition = maxf(planned_addition, 0.0)
+	if !sells:
+		planned_addition = minf(planned_addition, 0.0)
+	var new_unit_price := _facility.get_inventory_long_run_marginal_cost(resource_type) + leg
 	var use := _facility.get_inventory_use(resource_type)
 	var buffered := _facility.get_inventory_buffered(resource_type)
 	var carried := _facility.get_inventory_carried(resource_type)
@@ -475,6 +484,9 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			foreseen = (TraderProxy.get_foreseen_span(start + held - now, horizon)
 					- TraderProxy.get_foreseen_span(start - now, horizon))
 			foreseen += (held - foreseen) * clampf(1.0 - opens_in / quarter_span, 0.0, 1.0)
+		# nothing in the current quarter, which opens in no time
+		var added := planned_addition * minf(opens_in / FacilityProxy.ADDITION_TIME, 1.0)
+		var added_spare := maxf(added, 0.0)
 		start = quarter_end
 		quarter += 1
 		if held <= 0.0:
@@ -487,11 +499,11 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			var far_position: PackedFloat64Array = _positions_by_instrument.get(key,
 					PackedFloat64Array())
 			var far_quantity := far_position[0] if far_position else 0.0
-			var far_netted := far_quantity
+			var far_netted := far_quantity + added * quarter_span
 			if key[1] == current_quarter + 1:
 				far_netted += carried
 			var far_ask := 0.0
-			if (sells and far_quantity >= 0.0 and later_spare * quarter_span >= lot
+			if (sells and far_quantity >= 0.0 and (later_spare + added_spare) * quarter_span >= lot
 					and _is_given_on_curve(desired_flows, far_netted - lot, quarter_span)):
 				far_ask = lot
 			var far_bid := 0.0
@@ -546,9 +558,10 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 			netted += _past_dues[resource_type] + buffered - carried
 		elif key[1] == current_quarter + 1:
 			netted += carried
+		netted += added * foreseen
 		var step := desired_step if is_current else 0.0
 		var must := critical_flow * foreseen
-		var quarter_spare := later_spare
+		var quarter_spare := later_spare + added_spare
 		var laid_up_given := laid_up * foreseen # given only past laid_up_price
 		if is_current:
 			must += critical_step
@@ -596,6 +609,14 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 		var ask_floor := FacilityProxy.get_market_worth(
 				own_price if is_current else ask_flow_price, replacement_cost, realizable_value,
 				source_share, sink_share) + leg
+		# What its plant being built will add past what its facility would want of it at its curve's
+		# lowest price can't be sold now, whatever a unit fetches now, and pays at what a new unit
+		# makes it for. An order's price is above nothing, where a by-product's new unit may cost
+		# nothing.
+		if (added_spare > 0.0 and netted - lot - step > flows[0] * foreseen
+				and new_unit_price > 0.0 and new_unit_price < ask_floor):
+			ask_reservation = minf(ask_reservation, new_unit_price)
+			ask_floor = new_unit_price
 		# A quote opens where others trade, and only where none do at its facility's price
 		# (TRADE_MODEL.md, "The facility trader", the price). Each quarter wants what its facility's
 		# flow would be at the price its quote opens at, the quarter's own, so that a later
