@@ -280,9 +280,9 @@ static var facility_resource_strategy_defs: Array[Dictionary] = [
 ## Per-operation strategy definitions; index = [enum OperationStrategies] value.
 ## The one key, [code]clearance_limited[/code], is the gate switch read by
 ## [method _apply_operation_knobs]. Empty entries take no gate (AUTO). Every other entry
-## is AUTO-equivalent for now: the universal margin floor (per-op target margin, default
-## 0.0) handles profitability gating, and the server sets each run rate. A strategy that
-## runs at a loss, or idles, would set the margin floor below zero, or past what the
+## is AUTO-equivalent for now: the margin floor that every operation has, 0.0 by default,
+## gates it by what it earns, and the server sets each run rate. A strategy that
+## runs at a loss, or idles, would set the floor below zero, or past what the
 ## operation earns ([method FacilityProxy.set_operations_target_margin]).
 static var operation_strategy_defs: Array[Dictionary] = [
 	{}, # AUTO — full target, server reactive gating only
@@ -1034,14 +1034,16 @@ func _author_operation_strategies() -> void:
 		_apply_operation_knobs(operation_type, strategy)
 	if held_at_seeds:
 		return
+	var target_margins: Dictionary[int, float] = {} # by operation_type, of an industry's makers
 	for resource_type in _player_ai.get_industries():
-		var price := proxy.get_inventory_local_price(resource_type)
-		if !(price > 0.0):
-			continue
-		var target_margin := -_player_ai.get_industry_support(resource_type) / price
-		for operation_type in _resource_makers[resource_type]:
-			if proxy.get_operations_target_margin(operation_type) != target_margin:
-				proxy.set_operations_target_margin(operation_type, target_margin)
+		var support := _player_ai.get_industry_support(resource_type)
+		var makers := _resource_makers[resource_type]
+		var rates := _resource_maker_rates[resource_type]
+		for i in makers.size():
+			target_margins[makers[i]] = target_margins.get(makers[i], 0.0) - support * rates[i]
+	for operation_type in target_margins:
+		if proxy.get_operations_target_margin(operation_type) != target_margins[operation_type]:
+			proxy.set_operations_target_margin(operation_type, target_margins[operation_type])
 
 
 ## Maps the facility posture to a per-operation run-rate strategy: a profit-optimizing posture

@@ -482,7 +482,8 @@ func get_credit_reading(reading: int) -> float:
 @abstract func get_operations_availabilities() -> PackedFloat64Array
 
 
-## Returns the AI/player-set target margin floor of operation [param operation_type].
+## Returns the margin floor its owner sets operation [param operation_type]
+## ([method set_operations_target_margin]).
 @abstract func get_operations_target_margin(operation_type: int) -> float
 
 
@@ -1127,10 +1128,11 @@ func release_expansion_share() -> void:
 @abstract func set_operations_flags(operation_type: int, value: int) -> void
 
 
-## Sets the target margin floor for operation [param type] (run while gross margin
-## >= value). Below zero the owner runs it at a loss down to that margin, as in a crisis or to
-## keep a strategic industry running; past what it can earn, it idles. Proxy-authoritative: this change flows proxy -> server. No-op on an
-## out-of-range index or NAN.
+## Sets the margin floor of operation [param type]: money that a unit of its effective rate must
+## earn past its costs for it to run. Below zero the owner runs it at a loss down to that, as in a
+## crisis or to keep a strategic industry running; past what it can earn, it idles.
+## Proxy-authoritative: this change flows proxy -> server. No-op on an out-of-range index, or a
+## [param value] that isn't finite.
 @abstract func set_operations_target_margin(type: int, value: float) -> void
 
 

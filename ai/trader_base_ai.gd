@@ -788,8 +788,9 @@ func _plan_resource(resource_type: int, market: MarketProxy, def: Dictionary,
 ## its facility's gaps ask for, in proportion so that what the trader commits, its open positions
 ## net (longs to pay less shorts to be paid) and the bids, stays within its posture's
 ## [code]credit_share[/code] of its facility's credit (see [member FacilityProxy.credit]). The bids
-## its gaps ask for are never cut: they are its facility's own flow, which its budgets bound
-## (FINANCIAL_MODEL.md, "Credit"; TRADE_MODEL.md, "The facility trader", bounds).
+## its gaps ask for are never cut: they are its facility's own flow, which its residents' wealth and
+## its builds' funding hold, and its plant's own inputs nothing but what its output fetches
+## (TRADE_MODEL.md, "The facility trader").
 func _bound_commitments(posture_def: Dictionary) -> void:
 	var payable := 0.0
 	for key in _positions_by_instrument:
