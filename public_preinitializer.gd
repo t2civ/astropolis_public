@@ -123,7 +123,6 @@ func _on_table_initializer_instantiated(_table_initializer: IVTableInitializer) 
 	tables.storage_classes = path_format % "storage_classes"
 	tables.strata = path_format % "strata"
 	tables.stratum_groups = path_format % "stratum_groups"
-	tables.surveys = path_format % "surveys"
 	tables.technologies = path_format % "technologies"
 	tables.views = path_format % "views" # ivoyager replacement!
 	tables.wants = path_format % "wants"

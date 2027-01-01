@@ -5,7 +5,7 @@ Game-wide scalar values that are not properties of any entity. The table is
 row 0.
 
 Values here are game-start seeds at the 2015 vintage, like every other seed in
-`public/tables/`, except `haul` and the numbers of the laws of growth, of water and of the seas' gases, which hold through the game.
+`public/tables/`, except `haul` and the numbers of the laws of growth, of water, of the seas' gases and of what digging shows, which hold through the game.
 
 
 ## Table Data
@@ -68,6 +68,9 @@ Values here are game-start seeds at the 2015 vintage, like every other seed in
 - field_gas_pressure, field_gas_response — FLOAT32, in `Pa` and as an exponent. The pressure of the
   `growth_gas` that the recipes of fields are written for, and how their yield follows it: as what a
   leaf takes up under it does, to this power, since some crops gain less than a leaf does.
+- digging_coverage — FLOAT32, more than 1. How much ground digging shows for each unit of ground dug,
+  the dug ground itself included (`EXPLORATION_MODEL.md`, "What is known of a place"). At 1 whoever digs blind
+  would get ground no better than the average; a little more, and a little better than that.
 
 
 ## Notes

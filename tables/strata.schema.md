@@ -19,10 +19,11 @@ Strata are volumes of natural or artificial bodies that have defined resource co
 - volume — Volume of the stratum. 0 for generic strata.
 - density — Mean density of the stratum. Mean expectation density for generic strata.
 - mass — Total mass of the stratum. 0 for generic strata.
-- survey_level — A value from 0 to 10 (decimals allowed) that indicates our relative knowledge about the stratum composition and deposit locations in it. Construct the scale considering all strata in the table. 0 for generic strata. For calibration:
-   - 0. No knowledge.
+- survey_level — A value from 0 to 10 (decimals allowed) for how much the stratum has been looked at as a game starts: what composition it is known to have and where its deposits lie. It is a logarithmic scale of how often all its ground has been looked over as closely as a mine needs: once at 3, ten times as often for each level more, a tenth as often for each level less. Looking at it, digging it and the advance of planetary science raise it in play. It sets how much of its ground can be dug richest first (`strata_resources.schema.md`, Practical Effect of Dispersion). Construct the scale considering all strata in the table. 0 for generic strata. For calibration:
+   - 0. Next to nothing is known.
    - 0.5 Theoretical models with moderate uncertainty.
    - 2.5. Lunar regolith (excluding polar).
+   - 3. All of its ground looked over once.
    - 5. Earth near-surface areas that have been extensively explored for resource extraction.
    - 7. Earth surface that is fully surveyed and explored.
    - 10. Earth atmosphere — near perfect knowledge of a mostly homogeneous composition (no uncertainty about deposits).

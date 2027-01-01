@@ -8,8 +8,8 @@ This Entity x Entity table defines resource abundance and distribution in each s
 The data type is VECTOR4. Each cell contains the following 4 float values delimited by commas:
 
 - relative_abundance — This is %wt of the resource in the stratum. The sum of all values in a stratum should be 100 ± 1; we don't need exact summation to 100 because values are normalized internally. IMPORTANT: Include resources at very low abundance if their extraction might be economically significant. E.g., we include Helium in Earth subsurface strata because it is an important byproduct in gas drilling.
-- mass_cv — Epistemic uncertainty (CV) about the mass abundance. Each game draws a stratum's true abundance and dispersion from these two uncertainties; the player sees the table's values.
-- dispersion — Standard deviation of the lognormal distribution of the resource in log₁₀ units, simplified to cover all spatial scales. This is the principle factor that allows economical extraction of low `relative_abundance` resources in heterogeneous strata (e.g., for mining and drilling). For mostly homogeneous strata like atmospheres and oceans, dispersion is 0 for most resources but may be positive for specific resources (e.g., Water in Earth's atmosphere or Wild Fisheries in Earth's ocean).
+- mass_cv — Epistemic uncertainty (CV) about the mass abundance, at the stratum's `survey_level` in `strata.tsv`. Each game draws a stratum's true abundance and dispersion about the table's from these two uncertainties, each on a logarithmic scale, and the player sees the table's values. As more of the stratum is looked over they come nearer the truth, and the uncertainty falls with the square root of the looking, to about a third for each survey level (`EXPLORATION_MODEL.md`, "What is known of a place").
+- dispersion — Standard deviation of the lognormal distribution of the resource in log₁₀ units, simplified to cover all spatial scales, as it lay before any was dug. This is the principle factor that allows economical extraction of low `relative_abundance` resources in heterogeneous strata (e.g., for mining and drilling). For mostly homogeneous strata like atmospheres and oceans, dispersion is 0 for most resources but may be positive for specific resources (e.g., Water in Earth's atmosphere or Wild Fisheries in Earth's ocean).
 - dispersion_sd — Epistemic uncertainty (SD) about the dispersion.
 
 The table default value is "0,0,0,0". Hence, zero-abundance cells can be left empty.
@@ -26,23 +26,23 @@ The table default value is "0,0,0,0". Hence, zero-abundance cells can be left em
  
 ## Practical Effect of Dispersion
 
-Target resource removal in extraction operations is directly proportional to an internal parameter `discovered` (0 < discovered <= 1.0), calculated from `relative_abundance`, `dispersion` and `survey_level` (the latter is a stratum parameter from `strata.tsv`). Note that `survey_level` is set internally to a minimum value of 2.5 for any stratum that has active extraction operations.
-
-When setting `dispersion` values for unsurveyed or poorly surveyed strata, calculate `discovered` *as if* the stratum has been surveyed with `survey_level = 4.0`. This represents a moderately high survey level and simplifies calculations below such that `effective_dispersion` equals `dispersion`.
-
-Calculate `discovered` as follows:
+What an extraction takes of its target for the work it does is in proportion to the resource's *grade* in its stratum (`discovered` in `operations.schema.md`, 0 < grade <= 1.0): how rich the best of it is that is left to dig. In ground where none of it has been dug, as every stratum starts, that is
 
 ```
-effective_dispersion = dispersion * ((survey_level - 4.0) * 0.25 + 1.0) 
-discovered = (relative_abundance / 100.0) * (10 ^ effective_dispersion) 
-discovered = min(1.0, discovered)
+grade = min(1.0, (relative_abundance / 100.0) * (10 ^ dispersion))
 ```
 
-This calculation has several consequences:
+As it is dug, the best goes first. Its dispersion shrinks in proportion to the mass left, and what has been dug counts against the ground that has been looked over, the only ground that can be dug richest first:
 
-- Dispersion provides an orders-of-magnitude boost over mean abundance. E.g., Earth near-surface concentrations of precious metal ores with mean abundance ~0.0001% and dispersion ~2.8 have a "discovered" value of ~0.06% with good survey level. This makes mining economically viable.
-- Minimum `survey_level` 2.5 (at extraction operations) corresponds to a 37.5% reduction in `effective_dispersion` compared to `dispersion`. Each incremental +1.0 in `survey_level` increases `effective_dispersion` by 25% of `dispersion`.
-- As a deposit is drawn, its dispersion shrinks in proportion to the mass left, so `discovered` falls faster than the mass: the larger the dispersion, the faster a deposit's grade falls as it is worked, and the stratum's mass of the resource sets how long that takes.
-- The `discovered` cap at 1.0 provides a natural cap on the effect of `survey_level` for high abundance resources. E.g., Stone typically has `discovered` value 1.0, so increasing `survey_level` has no marginal benefit for Stone Quarrying.
-- Resources with dispersion = 0 (e.g., atmospheric components) have `discovered` equal to their mass fraction. These resources are extracted in proportion to their mass fraction.
- 
+```
+open = 1 - exp(-(10 ^ (survey_level - 3)))
+grade = (abundance now) * 10 ^ (dispersion now - (dispersion at first - dispersion now) * (1 / open - 1))
+```
+
+This has several consequences:
+
+- Dispersion provides an orders-of-magnitude boost over mean abundance. E.g., Earth near-surface concentrations of precious metal ores with mean abundance ~0.0001% and dispersion ~2.8 have a grade of ~0.06%. This makes mining economically viable.
+- `survey_level` (`strata.tsv`) changes nothing while a deposit is undug, so `dispersion` is set by how rich the best of the ground is, whether anyone has looked or not. It says how long that grade lasts: where a hundredth of the ground is open, a deposit's grade falls about as fast as though there were a hundredth of it, and looking over more brings it back up, never past what it first had.
+- As a deposit is drawn its grade falls faster than its mass: the larger the dispersion the faster, and the stratum's mass of the resource sets how long that takes.
+- High abundance resources are capped at 1.0. E.g., Stone typically has a grade of 1.0 and keeps it.
+- Resources with dispersion = 0 (e.g., atmospheric components) have a grade equal to their mass fraction, however much of them is looked over.

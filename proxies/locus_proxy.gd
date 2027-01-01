@@ -202,12 +202,10 @@ func get_market() -> MarketProxy:
 @abstract func get_stratum_dispersions(index: int) -> PackedFloat64Array
 
 
-## Returns the survey-type index for the stratum at [param index].
-@abstract func get_stratum_survey_type(index: int) -> int
-
-
-## Returns survey/discovery data for [param resource_type] in the stratum at
-## [param index].
+## Returns [code][abundance, abundance_sd, dispersion, dispersion_sd, base_deposit,
+## discovered][/code] of [param resource_type] in the stratum at [param index], as estimated: its
+## share of the stratum's mass, how unevenly it lies (log10 units), how far off each may be, and the
+## best grade there is and the best in the ground that has been looked over.
 @abstract func get_stratum_resource_data(index: int, resource_type: int) -> PackedFloat64Array
 
 
@@ -236,18 +234,18 @@ func get_market() -> MarketProxy:
 @abstract func get_stratum_dispersion_cv(index: int, resource_type: int) -> float
 
 
-## Returns the base deposit fraction (before survey adjustment) of
-## [param resource_type] in the stratum at [param index].
+## Returns the best grade [param resource_type] is taken to have in the stratum at [param index],
+## were all its ground looked over.
 @abstract func get_stratum_base_deposit(index: int, resource_type: int) -> float
 
 
-## Returns the discovery fraction of [param resource_type] in the stratum at
-## [param index].
+## Returns the grade at which [param resource_type] is taken to be dug next in the stratum at
+## [param index]: the best left in the ground that has been looked over.
 @abstract func get_stratum_discovered(index: int, resource_type: int) -> float
 
 
-## Returns the maximum discovery fraction across [param resource_types] in the
-## stratum at [param index] (best extraction target).
+## Returns the greatest grade among [param resource_types] in the stratum at [param index]
+## ([method get_stratum_discovered]).
 @abstract func get_stratum_max_discovered(index: int, resource_types: PackedInt32Array) -> float
 
 
@@ -261,12 +259,13 @@ func get_market() -> MarketProxy:
 @abstract func get_stratum_dispersions_cv(index: int) -> PackedFloat64Array
 
 
-## Returns the per-resource discovery-fraction array for the stratum at
-## [param index].
+## Returns the per-resource array of grades for the stratum at [param index]
+## ([method get_stratum_discovered]).
 @abstract func get_stratum_discoveries(index: int) -> PackedFloat64Array
 
 
-## Returns the current survey level of the stratum at [param index].
+## Returns how well the stratum at [param index] is known: each level is ten times the looking of the
+## one below, and at 3.0 all its ground has been looked over once, as closely as a mine needs.
 @abstract func get_stratum_survey_level(index: int) -> float
 
 

@@ -23,8 +23,6 @@ var _db_tables := IVTableData.db_tables
 var _extraction_resources := IVTableData.get_db_true_rows(&"resources", &"extraction")
 var _n_extraction_resources := _extraction_resources.size()
 var _stratum_names: Array[StringName] = _db_tables[&"stratum_groups"][&"name"]
-var _survey_names: Array[StringName] = _db_tables[&"surveys"][&"name"]
-var _survey_substring: Array[StringName] = _db_tables[&"surveys"][&"substring"]
 var _stratum_types: Dictionary[StringName, int] # table name enumeration
 
 var _locus_name: StringName
@@ -94,7 +92,6 @@ func _get_proxy_data(locus_name: StringName, selection_name: StringName) -> void
 			stratum_polities.append(stratum_polity)
 		var masses := locus_proxy.get_stratum_masses(i)
 		var total_mass := locus_proxy.get_stratum_total_mass(i)
-		var survey_type := locus_proxy.get_stratum_survey_type(i)
 
 		var resources_data := []
 		# Stratum resource indexes must be converted to resource_type.
@@ -109,15 +106,11 @@ func _get_proxy_data(locus_name: StringName, selection_name: StringName) -> void
 
 		resources_data.sort_custom(_sort_resources)
 
-		var survey_name: StringName = _survey_substring[survey_type]
-		if !survey_name:
-			survey_name = _survey_names[survey_type]
-
 		resources_data.append(total_mass)
 		resources_data.append(locus_proxy.get_stratum_density(i))
 		resources_data.append(locus_proxy.get_stratum_thickness(i))
 		resources_data.append(locus_proxy.get_stratum_body_radius(i))
-		resources_data.append(survey_name)
+		resources_data.append(locus_proxy.get_stratum_survey_level(i))
 		resources_data.append(locus_proxy.get_stratum_stratum_type(i))
 		resources_data.append(stratum_polity)
 		
@@ -163,7 +156,7 @@ func _update_display(selection_name: StringName, stratum_polities: Array, data: 
 		var resources_data: Array = data[i]
 		var stratum_polity: StringName = resources_data.pop_back()
 		var stratum_group: int = resources_data.pop_back()
-		var survey_name: StringName = resources_data.pop_back()
+		var survey_level: float = resources_data.pop_back()
 		var body_radius: float = resources_data.pop_back() # FIXME: outer radius
 		var thickness: float = resources_data.pop_back()
 		var density: float = resources_data.pop_back()
@@ -175,7 +168,7 @@ func _update_display(selection_name: StringName, stratum_polities: Array, data: 
 			stratum_str += IVQFormat.dynamic_unit(thickness, &"length_m_km", 2) + "; "
 		stratum_str += IVQFormat.fixed_unit(density, &"g/cm^3", 2) + "; "
 		stratum_str += IVQFormat.fixed_unit(total_mass, &"t", 2) + "; "
-		stratum_str += tr(survey_name).to_lower() + ")"
+		stratum_str += tr(&"TXT_SURVEY_LEVEL") + " " + String.num(survey_level, 1) + ")"
 
 		var polity_index := stratum_polities.find(stratum_polity)
 		var polity_foldable: PolityFoldable = _strata_vbox.get_child(polity_index)
