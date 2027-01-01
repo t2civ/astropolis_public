@@ -1,6 +1,7 @@
-name\Field	strikes	rate	owed_rise	severity	severity_spread
-Type	Enums.EventTargets	FLOAT32	FLOAT32	FLOAT32	FLOAT32
-Unit		1/yr	1/yr
-Default			0		0
+name\Field	strikes	rate	owed_rise	severity	gain	spread	return_time
+Type	Enums.EventTargets	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32	FLOAT32
+Unit		1/yr	1/yr				yr
+Default			0			0	
 Prefix/EVENT_	EVENT_TARGET_
-ACCIDENT	PLANT	0.002	2.5	0.5	0.3
+ACCIDENT	PLANT	0.002	2.5	0.5		0.3	
+BREAKTHROUGH	TECHNOLOGY	0.01			5	0.3	3

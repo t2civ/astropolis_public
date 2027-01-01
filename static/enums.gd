@@ -223,6 +223,7 @@ enum OperationGroup {
 ## [code]events.tsv[/code]), and so what is counted to say how often one comes.
 enum EventTargets {
 	EVENT_TARGET_PLANT, ## Each separate plant of a facility's modules.
+	EVENT_TARGET_TECHNOLOGY, ## Each technology, over the progress of its state of the art.
 }
 
 ## What an operation does in the light (the [code]light_role[/code] column of
