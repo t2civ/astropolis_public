@@ -1032,6 +1032,16 @@ func _author_operation_strategies() -> void:
 			continue
 		_set_operation_strategy(operation_type, strategy)
 		_apply_operation_knobs(operation_type, strategy)
+	if held_at_seeds:
+		return
+	for resource_type in _player_ai.get_industries():
+		var price := proxy.get_inventory_local_price(resource_type)
+		if !(price > 0.0):
+			continue
+		var target_margin := -_player_ai.get_industry_support(resource_type) / price
+		for operation_type in _resource_makers[resource_type]:
+			if proxy.get_operations_target_margin(operation_type) != target_margin:
+				proxy.set_operations_target_margin(operation_type, target_margin)
 
 
 ## Maps the facility posture to a per-operation run-rate strategy: a profit-optimizing posture

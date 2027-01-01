@@ -6,6 +6,8 @@ Resources are described in `resources.descriptive.md`.
 ## Fields
 
 - name (1st column) — Resource name per data table instructions.
+- ai_tags — ARRAY[STRING_NAME], what the base AIs know the resource by: `electricity`, or `strategic`
+  for a good that know-how makes, which a nation's government keeps an industry in.
 - resource_class — For GUI only; one of ENERGY, ORES, VOLATILES, MATERIALS, MANUFACTURED, BIOLOGICAL, or SERVICES, corresponding to groupings in `resources.descriptive.md`.
 - commodity — BOOL value (default TRUE); specifies whether the resource is traded as a commodity. (TODO: Possible deprecation; redundant with missing trade_class.)
 - consumed — BOOL value (default FALSE); specifies whether the resource is absorbed into some local process or mechanic (never moved; exists only transiently).

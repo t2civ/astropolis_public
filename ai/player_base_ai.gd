@@ -19,8 +19,8 @@ extends BaseAI
 ## past, it decides:[br]
 ## - its taxes and transfers (FINANCIAL_MODEL.md, "A government's taxes and transfers");[br]
 ## - its border, moving its immigration openness (POPULATION_MODEL.md, "A government's border");[br]
-## - its tariffs on the goods whose plant it keeps (FINANCIAL_MODEL.md, "A government cut
-## off").[br][br]
+## - what it has the makers of its strategic goods paid past their prices
+## (TECHNOLOGY_MODEL.md).[br][br]
 ##
 ## Each interval it sets its provision, the share of each want it buys for all its residents alike,
 ## at wants.tsv's public_share, and watches for two emergencies:[br]
@@ -247,23 +247,25 @@ enum Aims {
 ## what it went without of late that makes a crisis, none read where omitted;
 ## [code]relief_step[/code], how far the share of a short need its provision buys rises for each
 ## share of it its poorest have lost; and [code]relief_repay_years[/code], the years over which it
-## repays what its relief borrowed. Its answer to a cut-off reads four (FINANCIAL_MODEL.md, "A
+## repays what its relief borrowed. Its answer to a cut-off reads three (FINANCIAL_MODEL.md, "A
 ## government cut off"): [code]cut_off_imports[/code], the share of what it imported a year, by its
 ## value at the exchange's prices, under which what it imports over a month must fall to read a
 ## cut-off, none read where omitted; [code]cut_off_share[/code], most: the share of what it imports
 ## whose price at home must stand past what bringing more in costs over a month to read one, the
 ## share of what it imported as one began that must come back to end it, and the share of a cut-off
-## a good must stand so priced through for it to count as cut off; [code]kept_share[/code], the
-## share of what it used of a good past what its plant made as a cut-off began that the plant built
-## through it must make for it to keep that plant, none kept where omitted; and
-## [code]protection_most[/code], the most past the import's price, a share of that price, its
-## people pay to keep a plant, past which it lets the plant go.
+## a good must stand so priced through for it to count as cut off; and [code]kept_share[/code], the
+## share of what it uses that it wants made at home of a good that a cut-off had it build plant for,
+## taken up where that plant makes as large a share of what it then lacked, none kept where omitted.
+## And how it keeps a foothold in its industries reads two (TECHNOLOGY_MODEL.md):
+## [code]foothold_share[/code], the share of what it uses of each strategic good it wants made at
+## home; and [code]support_most[/code], the most its law has its makers paid past their
+## prices in a year, a share of what it makes.
 static var global_strategy_defs: Array[Dictionary] = [
 	{&"reverse_tax_rate": 1.0, &"reverse_tax_step": 1.0, &"wealth_tax_most": 0.05,
 			&"wealth_tax_years": 3.0, &"wealth_tax_mean": 2.0,
 			&"immigration_most": 0.005, &"crisis_margin": 0.1, &"relief_step": 1.0,
 			&"relief_repay_years": 5.0, &"cut_off_imports": 0.3, &"cut_off_share": 0.5,
-			&"kept_share": 0.25, &"protection_most": 1.0}, # NEUTRAL
+			&"kept_share": 0.25, &"foothold_share": 0.05, &"support_most": 0.005}, # NEUTRAL
 	{}, # HEGEMONY
 	{}, # BALANCING
 	{}, # AUTONOMY
@@ -344,6 +346,7 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 	&"counterparty_strategies",
 	&"environmental_aims",
 	&"observing_share",
+	&"industry_supports",
 	&"_reverse_tax_line",
 	&"_next_budget",
 	&"_read_time",
@@ -374,12 +377,20 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 	&"_cut_off_rationed",
 	&"_reserved",
 	&"_kept",
+	&"_support_rates",
+	&"_makes",
+	&"_uses",
+	&"_read_used",
+	&"_read_cost_gaps",
 ]
 
 ## The share of the way toward what a year's readings ask that a government's budget moves its
 ## wealth tax and its border, a legislature's step (FINANCIAL_MODEL.md, "A government's taxes and
 ## transfers").
 const LEGISLATIVE_PACE := 0.5
+## The time over which a government reads what its industries make and use to pay them by it, by its
+## smoothed mean (TECHNOLOGY_MODEL.md).
+const SUPPORT_READ_TIME := 0.25 * IVUnits.YEAR
 ## The share of the way toward where its aims would have them that a government's budget moves its
 ## environmental charges (ENVIRONMENT_MODEL.md, "What people do to it"): slow against the years that
 ## plant takes to turn, which its answer waits for.
@@ -413,6 +424,8 @@ const IMPORT_MEMORY := IVUnits.YEAR
 ## The span its reading of what it imports now averages over: a month, the trade statistics it
 ## reads, long against the weeks between one delivery and the next.
 const RECENT_IMPORTS := 30.0 * IVUnits.DAY
+## The tag in resources.tsv of a good whose industry a government keeps a foothold in.
+const TAG_STRATEGIC := &"strategic"
 
 
 static var _table_n_rows := IVTableData.table_n_rows
@@ -453,6 +466,10 @@ var environmental_aims: Dictionary[int, PackedFloat64Array] = {}
 ## (EXPLORATION_MODEL.md, "What will tell of a place"). NAN is its seed's. See
 ## [method get_observing_share].
 var observing_share := NAN
+## By resource_type, what a polity's government has the makers of a good paid for a unit of it past
+## its price, so that the nation keeps a foothold in the industry; 0.0 for none and empty before its
+## first interval (TECHNOLOGY_MODEL.md). See [method get_industry_support].
+var industry_supports := PackedFloat64Array()
 
 # *****************************************************************************
 # persisted
@@ -488,6 +505,11 @@ var _cut_off_capacities := PackedFloat64Array() # what its plant made of each go
 var _cut_off_rationed := PackedFloat64Array() # how long each good has stood rationed through it
 var _reserved := PackedByteArray() # 1 for a good it holds a reserve of since a cut-off
 var _kept := PackedByteArray() # 1 for a good whose plant built through a cut-off it keeps
+var _support_rates := PackedFloat64Array() # what its law pays for a unit where a foothold is made
+var _makes := PackedFloat64Array() # what it makes of each industry's good a second, smoothed
+var _uses := PackedFloat64Array() # what it uses of it a second, smoothed
+var _read_used := PackedFloat64Array() # what it used of it since its last budget
+var _read_cost_gaps := PackedFloat64Array() # what making all it used at home costs past its price
 
 # *****************************************************************************
 
@@ -551,6 +573,7 @@ func process_ai_interval(delta: float) -> void:
 	_read_residents(delta)
 	_decide_relief(delta)
 	_decide_cut_off(delta)
+	_pay_industries(delta)
 	_run_budget(_last_interval)
 	_author_budget_shares()
 	_author_budget_targets()
@@ -585,6 +608,25 @@ func get_observing_share() -> float:
 	var seeds: PackedFloat32Array = IVTableData.db_tables[&"players"][&"observing_share"]
 	var player_type := IVTableData.get_row(proxy.name)
 	return seeds[player_type] if player_type != -1 else 0.0
+
+
+## Returns the goods it wants a foothold in the industry of, resources.tsv rows: those tagged
+## strategic and those whose plant, built through a cut-off, it keeps.
+func get_industries() -> PackedInt32Array:
+	var goods: PackedInt32Array = _tag_resources.get(TAG_STRATEGIC, PackedInt32Array())
+	if !_kept.has(1):
+		return goods
+	goods = goods.slice(0)
+	for resource_type in _kept.size():
+		if _kept[resource_type] == 1 and !goods.has(resource_type):
+			goods.append(resource_type)
+	return goods
+
+
+## Returns what the makers of a unit of [param resource_type] are paid past its price
+## ([member industry_supports]).
+func get_industry_support(resource_type: int) -> float:
+	return industry_supports[resource_type] if resource_type < industry_supports.size() else 0.0
 
 
 # ***************************** INTERNAL PRIVATE ******************************
@@ -877,7 +919,7 @@ func _get_added_share(need: int) -> float:
 
 # Answers a cut-off as a government does (FINANCIAL_MODEL.md, "A government cut off"), from what it
 # imports ([method _read_imports]): begins or ends one, and as one ends, chooses the goods it holds
-# a reserve of and those whose plant it keeps ([method _decide_tariffs]). Held at its seeds, it
+# a reserve of and those whose plant it keeps ([method _decide_industries]). Held at its seeds, it
 # reads none, and holds and keeps nothing.
 func _decide_cut_off(delta: float) -> void:
 	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY
@@ -987,7 +1029,7 @@ func _read_imports(delta: float) -> void:
 	_recent_rationed += (_rationed_share - _recent_rationed) * recent_weight
 
 
-# Decides its taxes, its border, its tariffs and its environmental charges once a
+# Decides its taxes, its border, what it pays its industries and its environmental charges once a
 # [constant BUDGET_PERIOD] at [param time], the first a time in the period after its first
 # interval: every polity's budget on a clock from the game's start would move every polity's
 # policies in one interval each year, at a quarter's turn.
@@ -1004,7 +1046,7 @@ func _run_budget(time: float) -> void:
 		_next_budget += BUDGET_PERIOD
 	_decide_taxes()
 	_decide_border()
-	_decide_tariffs()
+	_decide_industries()
 	_decide_charges(time)
 
 
@@ -1055,32 +1097,81 @@ func _decide_border() -> void:
 	_read_worked_hours = 0.0
 
 
-# Sets a polity's tariff on each good whose plant it keeps ([method _decide_cut_off]) as its budget
-# does once a year (FINANCIAL_MODEL.md, "A government cut off"): at what its makers need ([method
-# _get_makers_price]), or back at its seed where that is too dear, letting the plant go. Held at its
-# seeds, it keeps none.
-func _decide_tariffs() -> void:
-	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or held_at_seeds
-			or _kept.is_empty()):
+# Reads, over [param delta], what a polity's places make and use of each good it wants a foothold
+# in, and how far making it at home from new plant costs past its price, and has its makers paid by
+# that what its law gives them (TECHNOLOGY_MODEL.md): its rate for a unit where
+# they make its foothold, twice that where they make none and nothing where they make twice as much.
+func _pay_industries(delta: float) -> void:
+	if proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or held_at_seeds:
 		return
+	var n_resources: int = _table_n_rows[&"resources"]
+	if _makes.size() != n_resources:
+		industry_supports.resize(n_resources)
+		_support_rates.resize(n_resources)
+		_makes.resize(n_resources)
+		_uses.resize(n_resources)
+		_read_used.resize(n_resources)
+		_read_cost_gaps.resize(n_resources)
+	var goods := get_industries()
+	var kept := exp(-delta / SUPPORT_READ_TIME)
+	for resource_type in goods:
+		_makes[resource_type] *= kept
+		_uses[resource_type] *= kept
+	for place in _get_places():
+		for resource_type in goods:
+			var used := place.get_inventory_use(resource_type)
+			_makes[resource_type] += (place.get_inventory_production_rate(resource_type)
+					* (1.0 - kept))
+			_uses[resource_type] += used * (1.0 - kept)
+			_read_used[resource_type] += used * delta
+			var gap := (place.get_inventory_long_run_marginal_cost(resource_type)
+					- maxf(place.get_inventory_local_price(resource_type), 0.0))
+			if gap > 0.0 and is_finite(gap):
+				_read_cost_gaps[resource_type] += gap * used * delta
+	for resource_type in goods:
+		var foothold := _get_foothold(resource_type) * _uses[resource_type]
+		industry_supports[resource_type] = (_support_rates[resource_type]
+				* maxf(2.0 - _makes[resource_type] / foothold, 0.0) if foothold > 0.0 else 0.0)
+
+
+# Moves the rate at which a polity's law pays the makers of each good it wants a foothold in past
+# its price, as its budget does once a year, toward what making it at home cost past the price over
+# the year past (TECHNOLOGY_MODEL.md). The most that all of it can cost is held
+# to a share of what the nation makes, the industries that cost least served first. Held at its
+# seeds, it moves none.
+func _decide_industries() -> void:
+	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or held_at_seeds
+			or _support_rates.is_empty()):
+		return
+	var costs := PackedFloat64Array()
+	costs.resize(_support_rates.size())
+	var industries: Array[int] = []
+	for resource_type in get_industries():
+		var used := _read_used[resource_type]
+		var wanted := _read_cost_gaps[resource_type] / used if used > 0.0 else 0.0
+		_support_rates[resource_type] += (LEGISLATIVE_PACE
+				* (wanted - _support_rates[resource_type]))
+		# As the industry grows its pay a unit falls, so that no more than a foothold's is ever paid.
+		costs[resource_type] = _support_rates[resource_type] * _get_foothold(resource_type) * used
+		if costs[resource_type] > 0.0:
+			industries.append(resource_type)
+	industries.sort_custom(func(a: int, b: int) -> bool: return costs[a] < costs[b])
+	var support_most: float = global_strategy_defs[global_strategy].get(&"support_most", 0.0)
+	var left := support_most * maxf(proxy.get_financials_gross_output_lfq(), 0.0)
+	for resource_type in industries:
+		var cost := costs[resource_type]
+		if cost > left:
+			_support_rates[resource_type] *= left / cost
+		left -= minf(cost, left)
+	_read_used.fill(0.0)
+	_read_cost_gaps.fill(0.0)
+
+
+# The share of what it uses of [param resource_type] that a polity wants made at home.
+func _get_foothold(resource_type: int) -> float:
 	var def := global_strategy_defs[global_strategy]
-	var most: float = def.get(&"protection_most", 0.0)
-	var seeded := _get_seeded_tariff()
-	var places := _get_places()
-	for resource_type in _kept.size():
-		if _kept[resource_type] == 0:
-			continue
-		var tariff := proxy.get_tariff(resource_type)
-		var wanted := -INF
-		for place in places:
-			var landed := place.get_inventory_replacement_cost(resource_type)
-			var needed := _get_makers_price(place, resource_type)
-			if !(landed > 0.0) or is_inf(landed) or is_nan(needed):
-				continue
-			wanted = maxf(wanted, needed * (1.0 + tariff) / landed - 1.0)
-		if wanted == -INF:
-			continue
-		proxy.set_tariff(resource_type, maxf(wanted if wanted <= most else 0.0, seeded))
+	var is_kept := resource_type < _kept.size() and _kept[resource_type] == 1
+	return def.get(&"kept_share" if is_kept else &"foothold_share", 0.0)
 
 
 # Moves a polity's charge on each resource it has an aim for as its budget does once a year, on the
@@ -1233,30 +1324,6 @@ func _seed_environmental_aims() -> void:
 	for aim in players.size():
 		if players[aim] == row:
 			set_environmental_aim(resources[aim], levels[aim], changes[aim], worths[aim])
-
-
-# Its tariff at the game's start on a good, players.tsv's tariff_rate; nothing where the tables
-# seed none.
-func _get_seeded_tariff() -> float:
-	var row := IVTableData.get_row(proxy.name)
-	if row == -1:
-		return 0.0
-	var seeds: PackedFloat32Array = IVTableData.db_tables[&"players"][&"tariff_rate"]
-	return seeds[row] if !is_nan(seeds[row]) else 0.0
-
-
-# What [param resource_type] must fetch at [param place] for its makers to run all their plant: the
-# greater of what its costliest running unit needs and what bringing its laid-up plant back costs,
-# each where known; NAN where neither is.
-func _get_makers_price(place: FacilityProxy, resource_type: int) -> float:
-	var price := NAN
-	var running := place.get_inventory_marginal_cost(resource_type)
-	if is_finite(running):
-		price = running
-	var returning := place.get_inventory_return_cost(resource_type)
-	if is_finite(returning):
-		price = returning if is_nan(price) else maxf(price, returning)
-	return price
 
 
 # True if [param center] has free people of [param population_type], whose means are their own.
