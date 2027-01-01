@@ -13,4 +13,5 @@ The most a government wants its own to give the strata of a resource in a year, 
 
 ## Notes
 
-1. The rows are what each had pledged for its carbon dioxide by 2025 or 2030 as the game begins, from recall. China had pledged no fall, only that it would stop rising, and India none, so neither has a row.
+1. The rows are what each had pledged for its carbon dioxide by 2025 or 2030 as the game begins, from recall. China had pledged no fall, only that it would stop rising, and India none, so neither has a row for it.
+2. Sulfur dioxide's are from recall too: every government is held to what its own gave off as the game began, and those whose laws were cutting it in 2015 to less each year.
