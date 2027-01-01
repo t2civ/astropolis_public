@@ -343,6 +343,7 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 	&"locus_strategies",
 	&"counterparty_strategies",
 	&"environmental_aims",
+	&"observing_share",
 	&"_reverse_tax_line",
 	&"_next_budget",
 	&"_read_time",
@@ -448,6 +449,10 @@ var counterparty_strategies: Dictionary[int, int]
 ## "What people do to it"): each read by [enum Aims]. A resource with none keeps the charge it has.
 ## Use [method set_environmental_aim].
 var environmental_aims: Dictionary[int, PackedFloat64Array] = {}
+## The share of its programs' money that an agency spends on observing, the rest of it on research
+## (EXPLORATION_MODEL.md, "What will tell of a place"). NAN is its seed's. See
+## [method get_observing_share].
+var observing_share := NAN
 
 # *****************************************************************************
 # persisted
@@ -571,6 +576,15 @@ func set_environmental_aim(resource_type: int, start: float, change: float, wort
 	aim[Aims.AIM_START] = start
 	environmental_aims[resource_type] = aim
 	_read_environmental_aim(resource_type, _last_interval)
+
+
+## Returns [member observing_share], or its seed in players.tsv where nothing has set it.
+func get_observing_share() -> float:
+	if !is_nan(observing_share):
+		return observing_share
+	var seeds: PackedFloat32Array = IVTableData.db_tables[&"players"][&"observing_share"]
+	var player_type := IVTableData.get_row(proxy.name)
+	return seeds[player_type] if player_type != -1 else 0.0
 
 
 # ***************************** INTERNAL PRIVATE ******************************

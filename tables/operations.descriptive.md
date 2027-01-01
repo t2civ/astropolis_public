@@ -193,6 +193,7 @@ Notes:
 - **Insurance & Risk** — Underwriting of risk and provision of coverage against loss, including actuarial assessment and reinsurance. Accelerated-compute-intensive for risk modeling.
 - **Engineering Design** — Design and technical specification of structures, vehicles, and systems. Compute- and simulation-intensive; its design output is taken up by construction and fabrication.
 - **Research & Development** — Scientific and engineering investigation: experimentation, modeling, design, and prototyping. Intensive in computing — increasingly accelerated and AI compute — and in instruments and specialized materials; yields new knowledge and designs.
+- **Observation** — Watching the sky and the world below through telescopes and satellites: planning what to look at, running the instruments, and turning what they see into maps and measurements. Tells a little of every world in view, the more the nearer it is.
 - **Exchange Operations** — Operation of trading venues and central clearing: order matching, settlement guarantee, and coordination of delivery load-out for traded goods. Compute- and communications-intensive.
 - **Passenger Services** — Movement of people within a body via transit and carriers. Consumes transport vehicles and energy.
 - **Power Transmission** — Carrying electricity over a grid's lines and transformers. Loses some of what it carries, about 8% over a few hundred kilometres, the world's transmission and distribution losses. Consumes labor.

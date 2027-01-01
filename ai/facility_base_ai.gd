@@ -228,8 +228,9 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 ## among them, that its owners leave in it for expansion ([member FacilityProxy.expansion_share];
 ## FINANCIAL_MODEL.md, "Budgets"), which the server holds below one; an omitted key (NAN) holds.
 ## The [code]funds_research[/code] key has an agency's facility spend all expansion's share leaves
-## of the same on research by its agency's allocation, since it pays nothing out, shared among the
-## research resources (see [method FacilityProxy.set_inventory_research_share]); a nation's
+## of the same on its programs, since it pays nothing out: observing by its agency's
+## [member PlayerBaseAI.observing_share] and research, by its allocation, with the rest, each shared
+## among its resources (see [method FacilityProxy.set_inventory_research_share]); a nation's
 ## facility's research is its operations' business research and its polity's public research
 ## (TECHNOLOGY_MODEL.md, "Research"), which no share sets. An omitted key spends none. The
 ## [code]required_return[/code] key is what the posture's owners require of their money, a year
@@ -327,6 +328,7 @@ static var glut_horizons := 1.0
 static var _table_n_rows := IVTableData.table_n_rows
 static var _tradable_resources: PackedInt32Array
 static var _research_resources: PackedInt32Array # research in resources.tsv
+static var _program_resources: PackedInt32Array # those and observing, what an agency's programs buy
 static var _resource_storage_classes: PackedInt32Array # -1 for none
 static var _resource_decays: PackedFloat64Array # its storage class's, a share a second
 static var _existence_resources: Array[PackedInt32Array] # per population type, what it can't go without
@@ -388,6 +390,7 @@ func _init() -> void:
 	if !_tradable_resources:
 		var trade_classes: PackedInt64Array = IVTableData.db_tables[&"resources"][&"trade_class"]
 		var researches: PackedByteArray = IVTableData.db_tables[&"resources"][&"research"]
+		var observings: PackedByteArray = IVTableData.db_tables[&"resources"][&"observing"]
 		var storage_classes: PackedInt32Array = IVTableData.db_tables[&"resources"][&"storage_class"]
 		var class_decays: PackedFloat32Array = IVTableData.db_tables[&"storage_classes"][&"decay"]
 		_class_spaces = IVTableData.db_tables[&"storage_classes"][&"space"]
@@ -398,6 +401,8 @@ func _init() -> void:
 				_tradable_resources.append(resource_type)
 			if researches[resource_type]:
 				_research_resources.append(resource_type)
+			if researches[resource_type] or observings[resource_type]:
+				_program_resources.append(resource_type)
 			var storage_class := storage_classes[resource_type]
 			_resource_storage_classes[resource_type] = storage_class
 			if storage_class != -1:
@@ -662,12 +667,12 @@ func _apply_facility_knobs(strategy: int) -> void:
 	var research_share := 0.0
 	if is_agency and def.get(&"funds_research", false):
 		research_share = 1.0 - expansion_share if expansion_share > 0.0 else 1.0
-	var research_resources := _research_resources
-	if expansion_share >= 0.0 and !research_resources.is_empty():
+	var program_resources := _program_resources
+	if expansion_share >= 0.0 and !program_resources.is_empty():
 		var held_shares := PackedFloat64Array([NAN, NAN])
 		if proxy.is_expansion_share_held():
 			held_shares[0] = proxy.held_expansion_share
-		for resource_type in research_resources:
+		for resource_type in program_resources:
 			if proxy.is_inventory_research_share_held(resource_type):
 				held_shares[1] = (0.0 if is_nan(held_shares[1]) else held_shares[1]) + maxf(
 						proxy.get_inventory_research_share(resource_type), 0.0)
@@ -678,9 +683,13 @@ func _apply_facility_knobs(strategy: int) -> void:
 			research_share = shares[1]
 	if expansion_share >= 0.0:
 		proxy.set_expansion_share(expansion_share)
-	for resource_type in research_resources:
-		proxy.set_inventory_research_share(resource_type,
-				research_share / research_resources.size())
+	var observing_share := _player_ai.get_observing_share() if is_agency else 0.0
+	var n_research := _research_resources.size()
+	var n_observing := program_resources.size() - n_research
+	for resource_type in program_resources:
+		var share := ((1.0 - observing_share) / n_research if _research_resources.has(resource_type)
+				else observing_share / n_observing)
+		proxy.set_inventory_research_share(resource_type, research_share * share)
 
 
 ## Sets [member trader_strategy], emitting [signal trader_strategy_changed] only on

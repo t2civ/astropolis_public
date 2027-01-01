@@ -74,6 +74,12 @@ Values here are game-start seeds at the 2015 vintage, like every other seed in
 - digging_coverage — FLOAT32, more than 1. How much ground digging shows for each unit of ground dug,
   the dug ground itself included (`EXPLORATION_MODEL.md`, "What is known of a place"). At 1 whoever digs blind
   would get ground no better than the average; a little more, and a little better than that.
+- observing_coverage, observing_half_light — FLOAT, in `1/h`, and FLOAT32. How much an hour of
+  observing adds to the coverage of a stratum open to the sky, where there is all the light that
+  could tell more; and the light at which it adds half that. Light is the inverse square of the
+  place's distance from its star, in AU, times the inverse of how far that square is from the
+  observer's own (`EXPLORATION_MODEL.md`, "What will tell of a place"). Seeded so that thirty years of 2015's
+  observing tell as much of Pallas as was known before any craft went near it.
 
 
 ## Notes

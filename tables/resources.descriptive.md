@@ -169,6 +169,7 @@ Notes:
 - **Engineering Design** — Design, analysis, and planning of buildings, structures, vehicles, and systems — the design product itself, done wherever the designers are, distinct from the construction or fabrication that realizes it.
 - **Construction** — Work on plant where it stands: site preparation, assembly, installation and finishing; the site engineering that surveys, supervises, inspects, tests and commissions it; its overhaul; and its dismantling.
 - **Research & Development** — Systematic scientific and engineering investigation yielding new knowledge, designs, materials, and processes. Compute- and instrument-intensive; the wellspring of technological advancement.
+- **Observing Time** — Hours of a telescope or an observing satellite at work, with the people and computing that make something of what it sees. What an agency's programs buy to learn of worlds that nothing has reached.
 - **Exchange Services** — Operation of trading venues and central clearing: matching buyers and sellers of commodities and contracts, guaranteeing settlement, and coordinating the load-out of traded goods for delivery.
 - **Passenger Services** — Movement of people within a body: transit systems, regional carriers, taxis, and mobility services.
 - **Power Transmission** — Moving electricity from where it is made or held to where it is used, over transmission lines and distribution networks, counted in megawatt-hours carried a kilometre.
