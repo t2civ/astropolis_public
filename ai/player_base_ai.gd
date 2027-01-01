@@ -45,8 +45,6 @@ signal player_resource_strategy_changed(resource_type: int, strategy_id: int)
 signal player_facility_strategy_changed(facility_id: int, strategy_id: int)
 ## Emitted when an entry in [member locus_strategies] changes.
 signal locus_strategy_changed(locus_id: int, strategy_id: int)
-## Emitted when an entry in [member counterparty_strategies] changes.
-signal counterparty_strategy_changed(player_id: int, strategy_id: int)
 
 
 ## The player's grand strategic posture.
@@ -189,42 +187,14 @@ enum LocusStrategies {
 	N_BASE_LOCUS_STRATEGIES,
 }
 
-## Per-other-player strategies (diplomatic / trade posture). By convention
-## id 0 is the no-op default. Add-on strategies begin at
-## [code]N_BASE_COUNTERPARTY_STRATEGIES[/code].
-enum CounterpartyStrategies {
-	## No special stance toward this counterparty.
-	NEUTRAL,
-	## Preferred trading partner; willing to support via favorable terms or
-	## joint ventures. Analog: NATO members, EU partners.
-	ALLY,
-	## Normal commercial relationship; treat as standard counterparty.
-	PARTNER,
-	## Compete actively; deny advantages where practical without open
-	## hostility. Analog: U.S.–China economic competition.
-	RIVAL,
-	## Refuse to deal; pursue measures to harm their economy. Analog: Cold
-	## War-era trade blocs.
-	HOSTILE,
-	## Comprehensive trade prohibition. Analog: U.S. sanctions on Iran, North
-	## Korea.
-	EMBARGOED,
-	## Subordinate counterparty; provide support in exchange for political
-	## alignment. Analog: patron-client state relationships.
-	CLIENT,
-	N_BASE_COUNTERPARTY_STRATEGIES,
-}
-
-
 ## What [member environmental_aims] holds of an aim, in sim units.
 enum Aims {
-	AIM_LEVEL, ## The most its own are to give off a year, net of what they take; NAN until first read.
+	AIM_LEVEL, ## The most its own are to give off a year, net of what they take; NAN until first set.
 	AIM_CHANGE, ## The share of itself the level falls by, a rate.
-	AIM_WORTH, ## What it would give to have it met, a share of what its nation makes a year.
-	AIM_START, ## The share of the first year's read that the level starts at.
-	AIM_BASE, ## What its own gave off in the first year read, or took, whichever it was; NAN until then.
-	AIM_LAST_READ, ## When it was last read, -INF before its game's first interval.
-	AIM_LAST_RELEASE, ## What they had given off by then, less what they had taken.
+	AIM_WORTH, ## What it would give unasked to have it met, a share of what its nation makes a year.
+	AIM_START, ## The share of what its own gave off in the year past that the level starts at.
+	AIM_BASE, ## What they gave off in that year, or took, whichever it was; NAN until then.
+	AIM_LAST_SET, ## When the level was last set.
 	N_AIMS,
 }
 
@@ -258,13 +228,18 @@ enum Aims {
 ## And how it keeps a foothold in its industries reads two (TECHNOLOGY_MODEL.md):
 ## [code]foothold_share[/code], the share of what it uses of each strategic good it wants made at
 ## home; and [code]support_most[/code], the most its law has its makers paid past their
-## prices in a year, a share of what it makes.
+## prices in a year, a share of what it makes. What it gives to hold what its own give the air reads
+## two more, the traits that difficulty turns (ENVIRONMENT_MODEL.md, "What people do to it"):
+## [code]foresight_years[/code], how many years ahead it weighs the harm of it, at most fifty; and
+## [code]reciprocity[/code], how far it counts what the other governments under that air hold as
+## bought by its own holding, from nothing to one. Omitted, each is nothing.
 static var global_strategy_defs: Array[Dictionary] = [
 	{&"reverse_tax_rate": 1.0, &"reverse_tax_step": 1.0, &"wealth_tax_most": 0.05,
 			&"wealth_tax_years": 3.0, &"wealth_tax_mean": 2.0,
 			&"immigration_most": 0.005, &"crisis_margin": 0.1, &"relief_step": 1.0,
 			&"relief_repay_years": 5.0, &"cut_off_imports": 0.3, &"cut_off_share": 0.5,
-			&"kept_share": 0.25, &"foothold_share": 0.05, &"support_most": 0.005}, # NEUTRAL
+			&"kept_share": 0.25, &"foothold_share": 0.05, &"support_most": 0.005,
+			&"foresight_years": 30.0, &"reciprocity": 0.75}, # NEUTRAL
 	{}, # HEGEMONY
 	{}, # BALANCING
 	{}, # AUTONOMY
@@ -321,19 +296,6 @@ static var locus_strategy_defs: Array[Dictionary] = [
 	{}, # EXIT
 ]
 
-## Per-counterparty strategy definitions; index =
-## [enum CounterpartyStrategies] value.
-static var counterparty_strategy_defs: Array[Dictionary] = [
-	{}, # NEUTRAL
-	{}, # ALLY
-	{}, # PARTNER
-	{}, # RIVAL
-	{}, # HOSTILE
-	{}, # EMBARGOED
-	{}, # CLIENT
-]
-
-
 ## Member names persisted by save/load (interval timing inherited from BaseAI).
 const PERSIST_PROPERTIES: Array[StringName] = [
 	&"_last_interval",
@@ -342,7 +304,6 @@ const PERSIST_PROPERTIES: Array[StringName] = [
 	&"player_resource_strategies",
 	&"player_facility_strategies",
 	&"locus_strategies",
-	&"counterparty_strategies",
 	&"environmental_aims",
 	&"observing_share",
 	&"industry_supports",
@@ -390,9 +351,6 @@ const LEGISLATIVE_PACE := 0.5
 ## The time over which a government reads what its industries make and use to pay them by it, by its
 ## smoothed mean (TECHNOLOGY_MODEL.md).
 const SUPPORT_READ_TIME := 0.25 * IVUnits.YEAR
-## The least time a government's readings of what its own give off must span for its budget to set
-## its environmental rooms by them.
-const AIM_LEAST_READ := 0.75 * BUDGET_PERIOD
 ## Time between a government's budgets.
 const BUDGET_PERIOD := IVUnits.YEAR
 ## The ended quarters a government's budget reads its accounts over, a year.
@@ -450,9 +408,6 @@ var player_facility_strategies: Dictionary[int, int]
 ## Per-locus strategies keyed by [member LocusProxy.locus_id]. Absent is the same
 ## as "NEUTRAL". See [enum LocusStrategies].
 var locus_strategies: Dictionary[int, int]
-## Per-counterparty strategies keyed by [member PlayerProxy.player_id]. Absent
-## is the same as "NEUTRAL". See [enum CounterpartyStrategies].
-var counterparty_strategies: Dictionary[int, int]
 ## A polity's aims for what its own give the strata, keyed by resource_type (ENVIRONMENT_MODEL.md,
 ## "What people do to it"): each read by [enum Aims]. A resource with none keeps the room it has.
 ## Use [method set_environmental_aim].
@@ -580,11 +535,11 @@ func process_ai_interval(delta: float) -> void:
 # ******************************** PUBLIC API *********************************
 
 ## Sets the most this polity wants its own to give the strata of [param resource_type], which has a
-## release form, in a year, less what they take back: from [param start], a share of what they give
-## off in the first year it reads, below nothing for more taken back than given, falling by
-## [param change] of itself, a rate, and [param worth], a share of what its nation makes in a year, it
-## would give to have as much as that year's met, above nothing. Its budgets set the room it leaves
-## them by it from then on (ENVIRONMENT_MODEL.md, "What people do to it").
+## release form, in a year, less what they take back: from [param start], a share of what they gave
+## off in the year past as its next budget finds it, below nothing for more taken back than given,
+## falling by [param change] of itself, a rate, and [param worth], a share of what its nation makes in
+## a year, above nothing, it would give unasked to have as much as that year's met. Its budgets set
+## the room it leaves them by it from then on (ENVIRONMENT_MODEL.md, "What people do to it").
 ## proxy thread only!
 func set_environmental_aim(resource_type: int, start: float, change: float, worth: float) -> void:
 	assert(is_finite(start) and is_finite(change) and worth > 0.0)
@@ -598,7 +553,6 @@ func set_environmental_aim(resource_type: int, start: float, change: float, wort
 	aim[Aims.AIM_START] = start
 	aim[Aims.AIM_BASE] = NAN
 	environmental_aims[resource_type] = aim
-	_read_environmental_aim(resource_type, _last_interval)
 
 
 ## Returns [member observing_share], or its seed in players.tsv where nothing has set it.
@@ -1037,8 +991,6 @@ func _run_budget(time: float) -> void:
 	if _next_budget == -INF:
 		_next_budget = Utils.get_next_grid_time(time, BUDGET_PERIOD,
 				Utils.draw_uniform([draw_seed, &"budget"]))
-		for resource_type in environmental_aims:
-			_read_environmental_aim(resource_type, time)
 		return
 	if time < _next_budget:
 		return
@@ -1175,39 +1127,63 @@ func _get_foothold(resource_type: int) -> float:
 
 
 # Sets the room a polity leaves its own for each resource it has an aim for as its budget does once a
-# year, on the year past (ENVIRONMENT_MODEL.md, "What people do to it"): the aim's level, and past
-# it at the price at which what it would give to have the aim met would have bought back all that they
-# gave off in the first year read. Held at its seeds, it sets none.
+# year, once the record holds a year of what they give off (ENVIRONMENT_MODEL.md, "What people do to
+# it"): the aim's level, and past it what a unit held back is worth to it. Held at its seeds, it sets
+# none.
 func _decide_rooms(time: float) -> void:
-	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or held_at_seeds
-			or environmental_aims.is_empty()):
+	if proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or held_at_seeds:
 		return
-	var made := proxy.get_financials_gross_output_lfq()
 	for resource_type in environmental_aims:
-		var aim := environmental_aims[resource_type]
-		var span := time - aim[Aims.AIM_LAST_READ]
-		if span < AIM_LEAST_READ:
+		var given_off := proxy.get_environmental_yearly_release(resource_type)
+		if is_nan(given_off):
 			continue
-		var years := span / IVUnits.YEAR
-		var given_off := -aim[Aims.AIM_LAST_RELEASE]
-		_read_environmental_aim(resource_type, time)
-		given_off = (given_off + aim[Aims.AIM_LAST_RELEASE]) / years
+		var aim := environmental_aims[resource_type]
 		var level := aim[Aims.AIM_LEVEL]
 		if is_nan(level):
 			level = aim[Aims.AIM_START] * given_off
 			aim[Aims.AIM_BASE] = absf(given_off)
 		else:
-			level -= aim[Aims.AIM_CHANGE] * absf(level) * span
+			level -= aim[Aims.AIM_CHANGE] * absf(level) * (time - aim[Aims.AIM_LAST_SET])
 		aim[Aims.AIM_LEVEL] = level
-		if made > 0.0 and aim[Aims.AIM_BASE] > 0.0:
-			proxy.set_environmental_room(resource_type, level / IVUnits.YEAR,
-					aim[Aims.AIM_WORTH] * made / aim[Aims.AIM_BASE])
+		aim[Aims.AIM_LAST_SET] = time
+		var ceiling := _get_held_worth(resource_type)
+		if ceiling > 0.0:
+			proxy.set_environmental_room(resource_type, level / IVUnits.YEAR, ceiling)
 
 
-func _read_environmental_aim(resource_type: int, time: float) -> void:
+# What a polity would give for a unit of [param resource_type] held back, by its aim for it: what it
+# gives unasked, and what the unit is to cost its own people, counted again for what the others under
+# the same air hold.
+func _get_held_worth(resource_type: int) -> float:
 	var aim := environmental_aims[resource_type]
-	aim[Aims.AIM_LAST_READ] = time
-	aim[Aims.AIM_LAST_RELEASE] = proxy.get_environmental_release(resource_type)
+	var base := aim[Aims.AIM_BASE]
+	if !(base > 0.0):
+		return 0.0
+	var def := global_strategy_defs[global_strategy]
+	var foresight_years: float = def.get(&"foresight_years", 0.0)
+	var reciprocity: float = def.get(&"reciprocity", 0.0)
+	var harm := maxf(proxy.get_environmental_harm(resource_type, foresight_years * IVUnits.YEAR),
+			0.0)
+	return (aim[Aims.AIM_WORTH] * proxy.get_financials_gross_output_lfq() / base
+			+ harm * (1.0 + reciprocity * _get_partners_held(resource_type) / base))
+
+
+# What the other polities that hold their own to a room for [param resource_type] under the same air
+# gave off in the record's first year, each counted in full while its own keep to its room, and by
+# half where they pass it by as much as all of that.
+func _get_partners_held(resource_type: int) -> float:
+	var held := 0.0
+	for partner in Proxy.proxy_bus.player_proxies:
+		if (partner == proxy or partner.homeworld != proxy.homeworld
+				or partner.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY):
+			continue
+		var room := partner.environmental_rooms[resource_type] * IVUnits.YEAR
+		var base := absf(partner.get_environmental_first_release(resource_type))
+		if !is_finite(room) or !(base > 0.0):
+			continue
+		var past := maxf(partner.get_environmental_yearly_release(resource_type) - room, 0.0)
+		held += base * base / (base + past)
+	return held
 
 
 # Sets a polity's taxes each interval, so that one its human returns to auto goes back to its AI's

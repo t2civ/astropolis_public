@@ -94,6 +94,19 @@ var environmental_ceilings := PackedFloat64Array() ## See [member environmental_
 ## a player that is not a polity. Server-authoritative. Not threadsafe! Use
 ## [method get_environmental_release].
 var environmental_releases := PackedFloat64Array()
+## A polity's, by resource: how much [member environmental_releases] grew over the year past, read
+## once a quarter, and in [member environmental_first_releases] over the first year read; NAN until
+## that is over. With [member environmental_rooms] they are the public record of who keeps to what it
+## aims at. Empty for a player that is not a polity. Server-authoritative. Not threadsafe! Use
+## [method get_environmental_yearly_release] and [method get_environmental_first_release].
+var environmental_yearly_releases := PackedFloat64Array()
+## See [member environmental_yearly_releases].
+var environmental_first_releases := PackedFloat64Array()
+## A polity's, by each gas that warms a world its players stand on: what a unit of it given to the air
+## now is to cost them, money per sim unit, by the end of each decade ahead, as things were going
+## when the server last read them, once a quarter. Server-authoritative. Resizable container — not
+## threadsafe! Use [method get_environmental_harm].
+var environmental_harms: Dictionary[int, PackedFloat64Array] = {}
 ## A polity's border (POPULATION_MODEL.md, "Migration"): the share of an open border's flow of
 ## movers it lets in, from nothing to one; [member emigration_openness] is the share it lets out.
 ## A player that is not a polity has none, its places behind its polity's. Its AI's and its
@@ -283,6 +296,38 @@ func get_environmental_release(resource_type: int) -> float:
 	if resource_type < 0 or resource_type >= environmental_releases.size():
 		return 0.0
 	return environmental_releases[resource_type]
+
+
+## Returns what this polity's players and their residents gave the air and the ground of
+## [param resource_type] over the year past, less what they took (see
+## [member environmental_yearly_releases]); NAN until a year is over. proxy thread only!
+func get_environmental_yearly_release(resource_type: int) -> float:
+	if resource_type < 0 or resource_type >= environmental_yearly_releases.size():
+		return NAN
+	return environmental_yearly_releases[resource_type]
+
+
+## Returns the same over the first year of the record, which nothing they do later changes; NAN until
+## it is over. proxy thread only!
+func get_environmental_first_release(resource_type: int) -> float:
+	if resource_type < 0 or resource_type >= environmental_first_releases.size():
+		return NAN
+	return environmental_first_releases[resource_type]
+
+
+## Returns what a unit of [param resource_type] given to the air now is to cost this polity's places
+## over the [param years] ahead, a time, by the warmth it adds and the work that their people lose to
+## it, money per sim unit, as things are going: nothing for what warms no world they stand on.
+## proxy thread only!
+func get_environmental_harm(resource_type: int, years: float) -> float:
+	const DECADE := 10.0 * IVUnits.YEAR
+	if !environmental_harms.has(resource_type):
+		return 0.0
+	var harms := environmental_harms[resource_type]
+	var decades := clampf(years / DECADE, 0.0, harms.size())
+	var past := mini(floori(decades), harms.size() - 1)
+	var harm := harms[past - 1] if past > 0 else 0.0
+	return harm + (harms[past] - harm) * (decades - past)
 
 
 ## Returns this polity's rate a year of [param tax], an [enum Taxes] (see
