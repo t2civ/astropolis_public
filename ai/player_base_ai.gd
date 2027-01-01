@@ -222,10 +222,8 @@ enum Aims {
 	AIM_CHANGE, ## The share of itself the level falls by, a rate.
 	AIM_WORTH, ## What it would give to have it met, a share of what its nation makes a year.
 	AIM_START, ## The share of the first year's read that the level starts at.
-	AIM_REACH, ## The most they have given off and taken back in a year, or the level where larger.
 	AIM_LAST_READ, ## When it was last read, -INF before its game's first interval.
 	AIM_LAST_RELEASE, ## What they had given off by then, less what they had taken.
-	AIM_LAST_EXCHANGE, ## What they had given off and taken by then, together.
 	N_AIMS,
 }
 
@@ -391,12 +389,8 @@ const LEGISLATIVE_PACE := 0.5
 ## The time over which a government reads what its industries make and use to pay them by it, by its
 ## smoothed mean (TECHNOLOGY_MODEL.md).
 const SUPPORT_READ_TIME := 0.25 * IVUnits.YEAR
-## The share of the way toward where its aims would have them that a government's budget moves its
-## environmental charges (ENVIRONMENT_MODEL.md, "What people do to it"): slow against the years that
-## plant takes to turn, which its answer waits for.
-const CHARGE_PACE := 0.1
-## The least time a government's readings of what its own give off must span for its budget to move
-## its environmental charges.
+## The least time a government's readings of what its own give off must span for its budget to set
+## its environmental rooms by them.
 const AIM_LEAST_READ := 0.75 * BUDGET_PERIOD
 ## Time between a government's budgets.
 const BUDGET_PERIOD := IVUnits.YEAR
@@ -459,7 +453,7 @@ var locus_strategies: Dictionary[int, int]
 ## is the same as "NEUTRAL". See [enum CounterpartyStrategies].
 var counterparty_strategies: Dictionary[int, int]
 ## A polity's aims for what its own give the strata, keyed by resource_type (ENVIRONMENT_MODEL.md,
-## "What people do to it"): each read by [enum Aims]. A resource with none keeps the charge it has.
+## "What people do to it"): each read by [enum Aims]. A resource with none keeps the room it has.
 ## Use [method set_environmental_aim].
 var environmental_aims: Dictionary[int, PackedFloat64Array] = {}
 ## The share of its programs' money that an agency spends on observing, the rest of it on research
@@ -584,13 +578,16 @@ func process_ai_interval(delta: float) -> void:
 
 # ******************************** PUBLIC API *********************************
 
-## Sets the most this polity wants its own to give the strata of [param resource_type] in a year,
-## less what they take back: from [param start], a share of what they give off in the first year it
-## reads, falling by [param change] of itself, a rate, and [param worth], a share of what its nation
-## makes in a year, it would give to have it met, above nothing. Its budgets move its charge on the
-## resource by it from then on (ENVIRONMENT_MODEL.md, "What people do to it"). proxy thread only!
+## Sets the most this polity wants its own to give the strata of [param resource_type], which has a
+## release form, in a year, less what they take back: from [param start], a share of what they give
+## off in the first year it reads, falling by [param change] of itself, a rate, and [param worth], a
+## share of what its nation makes in a year, it would give to have it met, above nothing. Its budgets
+## set the room it leaves them by it from then on (ENVIRONMENT_MODEL.md, "What people do to it").
+## proxy thread only!
 func set_environmental_aim(resource_type: int, start: float, change: float, worth: float) -> void:
 	assert(is_finite(start) and is_finite(change) and worth > 0.0)
+	assert(IVTableData.db_tables[&"resources"][&"release_form"][resource_type] != -1,
+			"an aim needs the resource to have a release form")
 	var aim := PackedFloat64Array()
 	aim.resize(Aims.N_AIMS)
 	aim[Aims.AIM_LEVEL] = NAN
@@ -1029,7 +1026,7 @@ func _read_imports(delta: float) -> void:
 	_recent_rationed += (_rationed_share - _recent_rationed) * recent_weight
 
 
-# Decides its taxes, its border, what it pays its industries and its environmental charges once a
+# Decides its taxes, its border, what it pays its industries and its environmental rooms once a
 # [constant BUDGET_PERIOD] at [param time], the first a time in the period after its first
 # interval: every polity's budget on a clock from the game's start would move every polity's
 # policies in one interval each year, at a quarter's turn.
@@ -1047,7 +1044,7 @@ func _run_budget(time: float) -> void:
 	_decide_taxes()
 	_decide_border()
 	_decide_industries()
-	_decide_charges(time)
+	_decide_rooms(time)
 
 
 # Moves a polity's taxes as its government's budget does once a year, on the year past
@@ -1174,16 +1171,15 @@ func _get_foothold(resource_type: int) -> float:
 	return def.get(&"kept_share" if is_kept else &"foothold_share", 0.0)
 
 
-# Moves a polity's charge on each resource it has an aim for as its budget does once a year, on the
-# year past (ENVIRONMENT_MODEL.md, "What people do to it"): [constant CHARGE_PACE] of the way to how
-# far its own stand past the aim, as a share of its reach, times what it would give, spread over the
-# reach. Its first year's reading only takes the aim. Held at its seeds, it moves none.
-func _decide_charges(time: float) -> void:
+# Sets the room a polity leaves its own for each resource it has an aim for as its budget does once a
+# year, on the year past (ENVIRONMENT_MODEL.md, "What people do to it"): the aim's level, and past
+# it at the price at which what it would give to have the aim met buys back all they give. Held at
+# its seeds, it sets none.
+func _decide_rooms(time: float) -> void:
 	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or held_at_seeds
 			or environmental_aims.is_empty()):
 		return
 	var made := proxy.get_financials_gross_output_lfq()
-	var release_forms: PackedInt32Array = IVTableData.db_tables[&"resources"][&"release_form"]
 	for resource_type in environmental_aims:
 		var aim := environmental_aims[resource_type]
 		var span := time - aim[Aims.AIM_LAST_READ]
@@ -1191,37 +1187,24 @@ func _decide_charges(time: float) -> void:
 			continue
 		var years := span / IVUnits.YEAR
 		var given_off := -aim[Aims.AIM_LAST_RELEASE]
-		var exchanged := -aim[Aims.AIM_LAST_EXCHANGE]
 		_read_environmental_aim(resource_type, time)
 		given_off = (given_off + aim[Aims.AIM_LAST_RELEASE]) / years
-		exchanged = (exchanged + aim[Aims.AIM_LAST_EXCHANGE]) / years
 		var level := aim[Aims.AIM_LEVEL]
 		if is_nan(level):
 			level = aim[Aims.AIM_START] * given_off
 		else:
 			level -= aim[Aims.AIM_CHANGE] * absf(level) * span
 		aim[Aims.AIM_LEVEL] = level
-		if release_forms[resource_type] != -1:
-			var most := maxf(given_off, level)
-			if made > 0.0 and most > 0.0:
-				proxy.set_environmental_room(resource_type, maxf(level, 0.0) / IVUnits.YEAR,
-						aim[Aims.AIM_WORTH] * made / most)
-			continue
-		var reach := maxf(maxf(aim[Aims.AIM_REACH], exchanged), absf(level))
-		aim[Aims.AIM_REACH] = reach
-		if !(reach > 0.0) or !(made > 0.0):
-			continue
-		var past := clampf((given_off - level) / reach, 0.0, 1.0)
-		var charge := proxy.get_environmental_charge(resource_type)
-		var wanted := past * aim[Aims.AIM_WORTH] * made / reach
-		proxy.set_environmental_charge(resource_type, charge + CHARGE_PACE * (wanted - charge))
+		var most := maxf(given_off, level)
+		if made > 0.0 and most > 0.0:
+			proxy.set_environmental_room(resource_type, maxf(level, 0.0) / IVUnits.YEAR,
+					aim[Aims.AIM_WORTH] * made / most)
 
 
 func _read_environmental_aim(resource_type: int, time: float) -> void:
 	var aim := environmental_aims[resource_type]
 	aim[Aims.AIM_LAST_READ] = time
 	aim[Aims.AIM_LAST_RELEASE] = proxy.get_environmental_release(resource_type)
-	aim[Aims.AIM_LAST_EXCHANGE] = proxy.get_environmental_exchange(resource_type)
 
 
 # Sets a polity's taxes each interval, so that one its human returns to auto goes back to its AI's
