@@ -194,20 +194,19 @@ Fields:
 * `public_sector` Fraction of facility that is public sector. For small facilities, generally 1.0 for space agencies and 0.0 for private companies. Larger facilities may be intermediate.
 * `unitary` True for small focused facilities (e.g., a research station or asteroid mine). False for larger settlements, habitats or spaceports. If true, we treat all operations as a single economic activity for the purpose of economy stats and taxation (e.g., we don't tax the asteroid mine for its solar panel generation). If false, each operation is treated like a separate buisness (here we assume that any power generators are selling into the grid).
 * `construction_mass` Total mass of all constructions. For 'homeworld' facilities this value is total anthropogenic mass.
-* `biodiversity_fraction` Fraction of total biodiversity in this facility. Adds to >1.0 due to biodiversity sharing. Only used for 'homeworld' facilities that have a significant biome.
 * `information_fraction` Fraction of total information in this facility. Adds to >1.0 due to information sharing. Only use for 'homeworld' facilities that have a significant cyberspace.
 
 #### Real-world values
 
-The public-sector shares, anthropogenic-mass split, station masses, biodiversity and information values in this table were derived from real-world estimates.
+The public-sector shares, anthropogenic-mass split, station masses and information values in this table were derived from real-world estimates.
 
-What a facility's biome weighs and grows is no field here: both follow from the climate of the land it lives on (`strata.tsv`) and from what stands there as the game starts (`strata_functional_groups.tsv`), counted as dry weight, twice the weight of its carbon.
+What a facility's biome weighs and grows is no field here: both follow from the climate of the land it lives on (`strata.tsv`) and from what stands there as the game starts (`strata_functional_groups.tsv`), counted as dry weight, twice the weight of its carbon. Nor is how many species it has: that is its land's too (`biodiversity` in `strata.tsv`).
 
-'Biodiversity' is the exponential of the Shannon index, expressed as an 'effective number' of species. It would equal the number of species if all species were equally abundant. In real biomes abundances are not equal, so this number is always much smaller than the total number of species. (The GUI display in the form '1.33 Mspp' is non-standard, but it's a game so I can do what I want.) The regional breakdown in `biodiversity_fraction` is fictional: 'Other' is especially high due to holding most of the tropics; Russia is low (despite its size) due to low biodiversity at higher latitudes.
+'Biodiversity' is the exponential of the Shannon index, expressed as an 'effective number' of species. It would equal the number of species if all species were equally abundant. In real biomes abundances are not equal, so this number is always much smaller than the total number of species. (The GUI display in the form '1.33 Mspp' is non-standard, but it's a game so I can do what I want.) Each land's number goes by its share of the world's native plants: 'Other' is especially high due to holding most of the tropics; Russia is low (despite its size) due to low biodiversity at higher latitudes. Species that two lands share are counted once in their sum, so that lands with nothing in common have the sum of theirs.
 
 'Information' is the information entropy of all stored data, i.e., its size if it were maximally ('entropically') compressed, expressed in bits. The regional breakdown in `information_fraction` is fictional; I'm guessing that a large proportion of the total is shared (unlike biodiversity).
 
-Internally I'm modeling both information and biodiversity as [information entropy](https://en.wikipedia.org/wiki/Entropy_(information_theory)). The models allow for [mutual information](https://en.wikipedia.org/wiki/Mutual_information) so that joint totals aren't simple sums.
+Internally I'm modeling information as [information entropy](https://en.wikipedia.org/wiki/Entropy_(information_theory)). The model allows for [mutual information](https://en.wikipedia.org/wiki/Mutual_information) so that joint totals aren't simple sums.
 
 ## facilities_inventories.tsv
 
@@ -234,7 +233,7 @@ The kinds of life that grow of themselves on a biome's wild ground: trees, grass
 
 ## globals.tsv
 
-Game-wide scalar values that belong to no entity: the biodiversity and information pools that facility fractions sample from, and the intrinsic population growth rate seeded onto every population. It is a one-row `@DB_ANONYMOUS` table, so code reads it as row 0. See `globals.schema.md`.
+Game-wide scalar values that belong to no entity: the information pool that facility fractions sample from, the laws of growth, species, water, air and digging, and the intrinsic population growth rate seeded onto every population. It is a one-row `@DB_ANONYMOUS` table, so code reads it as row 0. See `globals.schema.md`.
 
 
 ## major_strata.tsv

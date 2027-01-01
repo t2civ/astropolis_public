@@ -233,8 +233,8 @@ func get_development_biomass() -> float:
 	return 0.0
 
 
-## Returns the development "biodiversity" metric: the effective number of species, exp(H'),
-## at least 1.
+## Returns the development "biodiversity" metric: the effective number of species, those that
+## several places share counted once. Where people live and nothing else does, it is 1.
 func get_development_biodiversity() -> float:
 	return 0.0
 
@@ -910,7 +910,8 @@ func get_biome_biomass() -> float:
 	return 0.0
 
 
-## Returns current biodiversity (minimum 1.0 where a biome is present).
+## Returns the effective number of species in its biome, those that several places share counted
+## once.
 func get_biome_biodiversity() -> float:
 	return 0.0
 

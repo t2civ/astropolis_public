@@ -5,19 +5,14 @@ Game-wide scalar values that are not properties of any entity. The table is
 row 0.
 
 Values here are game-start seeds at the 2015 vintage, like every other seed in
-`public/tables/`, except `haul` and the numbers of the laws of growth, of water, of the seas' gases and of what digging shows, which hold through the game.
+`public/tables/`, except `haul` and the numbers of the laws of growth, of species, of water, of the seas' gases and of what digging shows, which hold through the game.
 
 
 ## Table Data
 
-- biodiversity_pool — FLOAT in `spp` (effective species). The pool of macroscopic
-  species the whole game draws on, from which each facility's `biodiversity_fraction`
-  in `facilities.tsv` samples. It is global rather than per-locus on purpose: a habitat
-  on Mars houses Earth species, so there is one pool and off-world biomes sample the
-  same one. See the Information & Biodiversity section of `facilities.schema.md` for
-  how sampling and shared content work.
-- information_pool — FLOAT in `bit`. The equivalent pool for Shannon information, from
-  which `information_fraction` samples.
+- information_pool — FLOAT in `bit`. The pool of Shannon information the whole game draws on, from
+  which each facility's `information_fraction` in `facilities.tsv` samples. See the Information
+  section of `facilities.schema.md` for how sampling and shared content work.
 - haul — FLOAT32, a share. The length of every locus's haul as a share of its body's mean
   radius, one share for every locus: what a unit moved from a stock to its user draws of
   its carrier's service (`storage_classes.tsv`, carrier). 0 moves everything for nothing.
@@ -28,6 +23,14 @@ Values here are game-start seeds at the 2015 vintage, like every other seed in
 - growth_half_temperature, growth_temperature_width — FLOAT32, in `degC` and `K`. The warmth, a
   year's mean, at which plants use half of the light, and the width of the logistic curve by which
   they use more of it where it is warmer.
+- kept_species, species_area_power — FLOAT32, in `spp` and as an exponent. How many species, as an
+  effective number, a square kilometer of wild ground can keep, and how that goes by its area. A
+  great land is many such places (`ENVIRONMENT_MODEL.md`, "Biomes").
+- species_loss_half_life, species_return_half_life — FLOAT32, in `y`. How long a place takes to lose
+  half of the species that it has past what its ground can keep, and to have half of those it lacks
+  come to it from the places life can pass from, where they live there.
+- variety_power — FLOAT32, an exponent. How what grows wild goes by the share that a place has of the
+  species its ground could keep.
 - growth_gas — TABLE_ROW `resources.tsv`. The gas that what grows by the climate takes from the air,
   whose pressure on the ground its growth answers to (`molecular_weight` in `resources.tsv`).
 - rain_resource — TABLE_ROW `resources.tsv`. What falls as rain, what the seas give the air and what
@@ -63,8 +66,8 @@ Values here are game-start seeds at the 2015 vintage, like every other seed in
 - land_warming_ratio — FLOAT32. How much faster dry ground warms than a sea as warm as it.
 - cold_warming_slope — FLOAT32, in `1/K`. How much faster a ground warms for each degree that it is
   colder than the mean of its world's.
-- field_warming_loss — FLOAT32, in `1/K`. How much of their yield fields lose for each degree that
-  their land stands from the warmth their crops are fitted to, either way.
+- warming_loss — FLOAT32, in `1/K`. How much of what they grow fields, and what lives wild, lose for
+  each degree that their land stands from the warmth they are fitted to, either way.
 - field_gas_pressure, field_gas_response — FLOAT32, in `Pa` and as an exponent. The pressure of the
   `growth_gas` that the recipes of fields are written for, and how their yield follows it: as what a
   leaf takes up under it does, to this power, since some crops gain less than a leaf does.

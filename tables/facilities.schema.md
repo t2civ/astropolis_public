@@ -19,8 +19,7 @@ Facilities are described in `facilities.descriptive.md`. Content of this table i
 - culture — Game-start value, by population type: the inventiveness its people bring to research, 1 for the most inventive, which their births inherit and their movers carry (`TECHNOLOGY_MODEL.md`, "How players differ"). Seeded for each nation's base humans as the square root of its individualism over the USA's (Hofstede's), the measure Gorodnichenko and Roland tie to innovation. Blank, 1, for a type or a facility with none: an agency's facilities borrow their polity's people.
 - staff — The staff on loan in 2015, by population type: people who work at the facility and belong to its polity's population, which already counts them. For an agency, its direct employees and contractor/support workforce. Crew who live aboard come from the modules that house them (`crew` in `modules.tsv`), not from here.
 - constructions — Total mass of all existing buildings, infrastructure, and manufactured items. Includes "active" monuments (e.g., tourist destinations such as the Pyramids) but not inactive ruins or rubbish.
-- biodiversity_fraction — See Information & Biodiversity below.
-- information_fraction — See Information & Biodiversity below.
+- information_fraction — See Information below.
 - nominal_information — For small facilities with relatively little computer capacity, assign a nominal Shannon information content in Terrabits (Tbit). Use this field instead of `information_fraction` if unique information content is too small to significantly affect the global information model.
 - solar_correction / wind_correction / geothermal_correction — Per-source multipliers (default 1.0) on this site's locus-level renewable capacity factor, capturing territorial quality versus the locus baseline (latitude, climate, regional regime). Facility capacity factor = locus factor × correction (see `calculate_capacity_factor` on Locus/Facility). `solar_correction` also multiplies the share of its time the site spends in sunlight, its body's average over its solar day, standing for its weather and latitude (`light_role` in `operations.schema.md`). Agencies on a planet should match their owning polity. Hydro and tidal have no correction — they are not yet locus-modeled and run from the seeded `facilities_operations` rate.
 - time_horizon — Planning horizon used by AI and automations (inventory reserves, resupply, etc.). Shorter for facilities with frequent resupply (e.g., Earth), longer for facilities with infrequent resupply (e.g., LEO).
@@ -28,10 +27,10 @@ Facilities are described in `facilities.descriptive.md`. Content of this table i
 - facility_class — `facility_classes.tsv` row classifying this facility. For unitary facilities it supplies the revenue/cost line items (the facility is one activity); for non-unitary facilities it is descriptive (they book per operation). Current values: POLITY (the nations), GROUND_FACILITIES (Earth space agencies), RESEARCH_STATION (ISS / Tiangong slices).
 
 
-## Information & Biodiversity 
+## Information
 
-"Information" here refers to the Shannon information content (or "Shannon entropy") represented in all computer systems. This is a measure of unique knowledge and unpredictable state, not physical hardware bits. "Biodiversity" is measured in effective species of macroscopic organisms (equal to the number of species if all were equally represented), which is the exponential of the Shannon index. These concepts are mathematically related and modeled internally as Shannon entropy with shared content (mutual information) among facilities.
+"Information" here refers to the Shannon information content (or "Shannon entropy") represented in all computer systems. This is a measure of unique knowledge and unpredictable state, not physical hardware bits. It is modeled internally as Shannon entropy with shared content (mutual information) among facilities.
 
-The global pools these fractions are taken from are `information_pool` and `biodiversity_pool` in `globals.tsv`.
+The global pool these fractions are taken from is `information_pool` in `globals.tsv`.
 
-Table parameters `information_fraction` and `biodiversity_fraction` are fractions of the respective information (in bits) or biodiversity (in effective species) represented in the "facility" relative to global values (e.g., in all USA territory relative to all Earth). These values sum to >1 due to shared content. 
+Table parameter `information_fraction` is the fraction of the information (in bits) represented in the "facility" relative to the global value (e.g., in all USA territory relative to all Earth). These values sum to >1 due to shared content. 

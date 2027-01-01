@@ -33,6 +33,8 @@ Strata are volumes of natural or artificial bodies that have defined resource co
 - rain, rain_spread — The mean of a year's rain over the ground, and how far that spreads from place to place, one standard deviation as a share of the mean.
 - sunlight — The sunlight that reaches the ground, the year round.
 - primary_production — What grows a year on an area of it, as carbon, where a place is told that and not its climate, as a sea is what its plankton grows. Blank elsewhere.
+- biodiversity — How many species live wild on it as a new game starts, as an effective number: as many as it would have if each were as common as the next. Its ground keeps that many for as long as it is as wild as it starts, and fewer or more as that changes (`kept_species` in `globals.tsv`; `ENVIRONMENT_MODEL.md`, "Biomes"). At 0, the default, one on which anything grows starts with what its ground could keep as a single place, all its own.
+- endemism — The share of those found nowhere else. The rest it shares with the strata of its locus that life can pass to it from, those of its own zone. Default 1.
 - heat_uptake — For an atmosphere, how much more its world takes in than it radiates as a new game starts, an area of it. On Earth it is what the deep sea still took up. Default 0, a world at rest.
 - survey_note — A very brief qualitative note that justifies the value provided in survey_level. "NA" for generic strata.
 
