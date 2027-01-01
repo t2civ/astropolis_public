@@ -1032,8 +1032,8 @@ func get_inventory_market_worth(resource_type: int, price: float) -> float:
 ## class holds is well within what they make, more as it nears that and past it, where the class's
 ## overflow improvises space (storage_classes.schema.md). NAN for a class with no space of its own,
 ## and where its space has no price, nothing of the class held here. A level is held as far as its
-## space pays for it, and what can't be vented pays its holding cost in its makers' margins (see
-## PRODUCTION_MODEL.md, "Storage and its rent").
+## space pays for it, and what can only be kept is priced below nothing, as far as what keeping it
+## costs (see PRODUCTION_MODEL.md, "Storage and its rent").
 @abstract func get_inventory_storage_rent(storage_type: int) -> float
 
 

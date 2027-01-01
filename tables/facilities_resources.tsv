@@ -13,7 +13,7 @@ HE_URANIUM_FUEL	6.01e4 kg,6.68e3 kg	7.85e4 kg,8.41e3 kg	1.14e4 kg,1.27e3 kg	1.9e
 THORIUM_FUEL	33.4 kg,0		31.7 kg,0		292 kg,0													
 DEUTERIUM	6.01e3 kg,668 kg	2.52e3 kg,280 kg	1.71e3 kg,190 kg	2.54e3 kg,282 kg	2.63e4 kg,2.92e3 kg	9.00e2 kg,1.00e2 kg	2.11e4 kg,2.34e3 kg											
 HELIUM_3																		
-SPENT_URANIUM_FUEL	5.41e7 kg,2.87e6 kg	1.34e7 kg,7.29e5 kg	6.01e6 kg,3.17e5 kg	3.38e7 kg,1.76e6 kg	5.55e6 kg,2.92e5 kg	1.90e7 kg,1.00e6 kg	2.26e7 kg,1.17e6 kg											
+SPENT_URANIUM_FUEL	0 kg,5.697e+07 kg	1.41e+04 kg,1.413e+07 kg	1.08e+03 kg,6.327e+06 kg	1.34e+05 kg,3.556e+07 kg	9.95e+03 kg,5.842e+06 kg	4.18e+03 kg,2e+07 kg	0 kg,2.377e+07 kg											
 SPENT_THORIUM_FUEL																		
 IRON_NICKEL																		
 IRON_ORES	1.8e7,2e6	7.85e6,3.36e6	8.55e7,9.5e6	1.9e7,2.11e6	1.58e7,1.75e6	1.40e7,1.50e6	1.25e8,3.12e7											
