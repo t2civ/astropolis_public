@@ -88,6 +88,11 @@ var tariffs := PackedFloat64Array()
 ## until it sets one. Empty for a player that is not a polity, whose players pay their polity's. Not threadsafe!
 ## Use [method set_environmental_charge].
 var environmental_charges := PackedFloat64Array()
+## A polity's, for a resource with a release form (resources.tsv): the most its own are to give the
+## strata of it, a rate, INF for no limit; and in [member environmental_ceilings] the price of a unit
+## past which it gives way. Not threadsafe! Use [method set_environmental_room].
+var environmental_rooms := PackedFloat64Array()
+var environmental_ceilings := PackedFloat64Array() ## See [member environmental_rooms].
 ## A polity's: what its players and their residents have given the air and the ground since the game
 ## began, by resource, and in [member environmental_uptakes] what they have taken from them, but for
 ## what they dug or felled. Empty for a player that is not a polity. Server-authoritative. Not
@@ -382,6 +387,14 @@ func is_budget_target_held(account: int) -> bool:
 ## to as well. Proxy-authoritative: this change flows proxy -> server. No-op on a player that is not
 ## a polity, on an out-of-range resource, or on an infinite charge or NAN.
 @abstract func set_environmental_charge(resource_type: int, charge: float) -> void
+
+
+## Sets the most this polity's own are to give the strata of [param resource_type], which has a
+## release form, to [param room], a rate, and the price of a unit past which it gives way to
+## [param ceiling] (see [member environmental_rooms]). What they pay for what they give, and are
+## paid for what they take, is the price found where they would give no more than that.
+## Proxy-authoritative: this change flows proxy -> server.
+@abstract func set_environmental_room(resource_type: int, room: float, ceiling: float) -> void
 
 
 ## Sets this polity's public share of [param want], from 0.0 to 1.0, the share of its residents'

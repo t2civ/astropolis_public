@@ -1183,6 +1183,7 @@ func _decide_charges(time: float) -> void:
 			or environmental_aims.is_empty()):
 		return
 	var made := proxy.get_financials_gross_output_lfq()
+	var release_forms: PackedInt32Array = IVTableData.db_tables[&"resources"][&"release_form"]
 	for resource_type in environmental_aims:
 		var aim := environmental_aims[resource_type]
 		var span := time - aim[Aims.AIM_LAST_READ]
@@ -1200,6 +1201,12 @@ func _decide_charges(time: float) -> void:
 		else:
 			level -= aim[Aims.AIM_CHANGE] * absf(level) * years
 		aim[Aims.AIM_LEVEL] = level
+		if release_forms[resource_type] != -1:
+			var most := maxf(given_off, level)
+			if made > 0.0 and most > 0.0:
+				proxy.set_environmental_room(resource_type, maxf(level, 0.0) / IVUnits.YEAR,
+						aim[Aims.AIM_WORTH] * made / most)
+			continue
 		var reach := maxf(maxf(aim[Aims.AIM_REACH], exchanged), absf(level))
 		aim[Aims.AIM_REACH] = reach
 		if !(reach > 0.0) or !(made > 0.0):
