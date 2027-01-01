@@ -224,6 +224,7 @@ enum OperationGroup {
 enum EventTargets {
 	EVENT_TARGET_PLANT, ## Each separate plant of a facility's modules.
 	EVENT_TARGET_TECHNOLOGY, ## Each technology, over the progress of its state of the art.
+	EVENT_TARGET_PEOPLE, ## Each of a population type at a locus.
 }
 
 ## What an operation does in the light (the [code]light_role[/code] column of
