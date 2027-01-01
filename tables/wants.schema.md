@@ -85,7 +85,9 @@ shared in a shortage with the operations', and what they give off follows what t
 ## Notes
 
 1. A want's inputs share a unit, or are goods counted by mass: the share of it drawn sums
-   them by quantity. Satisfiers of one need in different units are separate wants.
+   them by quantity. Satisfiers of one need in different units are separate wants. So are inputs
+   that leave different things behind, as fuel does and the car that burns it, since each input is
+   bought on its own and what the want gives off is counted to each by its quantity.
 2. Base humans' existence want is their sustenance: food, water and air. Its food is one
    substitution group, crops, animal products, preserved foods or fresh foods one for one by the
    kilogram, so they eat the cheapest. Fresh and preserved foods and animal products are also a
