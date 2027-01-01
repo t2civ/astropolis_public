@@ -124,6 +124,16 @@ inequality, `facilities_populations.tsv`) takes the average over its deciles.
   hours are its weighted heads times these hours times its participation
   (`facilities_populations.tsv`), and staff on loan work them in full. How many of them its
   deciles offer follows what their time is worth to them (`facilities_populations.tsv`). Default `1800 h/y`.
+- own_hours — FLOAT32 in hours per year, the hours each individual has for using what it buys
+  (`in_inventory_hours` in `wants.tsv`): what sleep, its able hours of work and the care of itself
+  and its home leave of the year. Able hours it doesn't work join them. Default `3000 h/y`; 0 for a
+  type none of whose wants takes hours.
+- unfilled_worth — FLOAT32, what the hours of its own it leaves unfilled are worth to it, beside the
+  `spending_share` of its wants (`wants.tsv`): the worth is the same however few they are, so an
+  hour of them is worth more the fewer. The hours of what it buys add to their wants' shares what
+  they are worth at the wants' levels. The smaller it is, the nearer the type comes to filling all
+  its hours before they hold what it buys, and the less it moves what those with hours to spare buy.
+  Default `0.003`.
 - hourly_needs — ARRAY[TABLE_ROW] `needs.tsv`, the needs whose level follows the hours the type
   works rather than its heads, such as a machine's power at work and the wear its refit makes good
   (`POPULATION_MODEL.md`, "Owned populations"). Their wants'

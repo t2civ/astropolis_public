@@ -68,6 +68,14 @@ shared in a shortage with the operations', and what they give off follows what t
   has one group at most, its members in one unit. The rates default to
   `t/y`; a resource that is not mass carries its unit (`h/y` for a service, `h/h` for
   habitation, `MW` for electricity).
+- in_inventory_hours — ARRAY[FLOAT] in `h/y`, one for each of `in_inventory`: the hours of an
+  individual's own (`own_hours` in `populations.tsv`) that using what it draws of it takes at the
+  want's level. They cost it nothing in money, but it weighs them beside the price, at what an hour
+  left unfilled is worth to it (`unfilled_worth`, the same), so that what costs next to nothing is
+  still bought less and less as its hours fill (`POPULATION_MODEL.md`, "Needs", the time a want
+  takes). The members of a substitution group take the same hours, since each alone fills the want.
+  All of a type's together take less than its own hours. Blank: none. Only a want of a need whose
+  tier is fulfillment takes any, since what satisfies another need ends at its reach.
 - in_atmos, in_atmos_rates — What it draws from the atmosphere, free where there is one and
   from inventory where the facility runs in closed cycle.
 - out_inventory, out_inventory_rates; out_atmos, out_atmos_rates — What it gives off. Outputs
@@ -95,13 +103,17 @@ shared in a shortage with the operations', and what they give off follows what t
    longer lives or fewer births (`POPULATION_MODEL.md`, "Needs");
    and the other services at what the USA's households took of its seeded output per head, what
    firms bought apart.
-5. Base humans' spending shares are each want's value per head at start prices, over the
+5. Base humans' hours are what the USA's people gave each thing in 2015, rounded, from recall of its
+   survey of time use: leisure its media and its outings, driving every trip by private car, goods
+   and services the shopping, and travel the trips by air, rail and bus. The metaverse's rate is
+   leisure's hours, an hour in it filling what an hour of any other leisure does.
+6. Base humans' spending shares are each want's value per head at start prices, over the
    world's life stages in 2015, as a share of all but their existence want's.
-6. Base humans' order is two wants, public administration, policing and the courts, which the
+7. Base humans' order is two wants, public administration, policing and the courts, which the
    state provides, and law and insurance, which households buy. Their public shares are about
    the most of each want any state provides in 2015: nearly all of public administration, nine
    tenths of schooling and a little less of health care, from recall.
-7. Base humans' committed shares are what the poorest of the seeded nations, India, consumed
+8. Base humans' committed shares are what the poorest of the seeded nations, India, consumed
    of each want per head in 2015, in volume, over the want: from the International Comparison
    Program's consumption by purpose against the USA's; household electricity and private cars,
    which its purposes don't part from housing and transport, from their quantities; and the
