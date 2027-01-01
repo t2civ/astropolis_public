@@ -223,7 +223,10 @@ enum Aims {
 	AIM_WORTH, ## What it would give to have it met, a share of what its nation makes a year.
 	AIM_START, ## The share of the first year's read that the level starts at.
 	AIM_REACH, ## The most they have given off and taken back in a year, or the level where larger.
-	AIM_LAST_READ, ## When it was last read, -INF before its game's first interval.
+	AIM_MOST, ## The charge where they stand a whole reach past the level, by its last budget.
+	AIM_GIVEN, ## What they give off a year, net of what they take, by its mean over about a year.
+	AIM_RELEASED, ## What they had given off by its last interval, less what they had taken.
+	AIM_LAST_READ, ## When its last budget read it, -INF before its game's first interval.
 	AIM_LAST_RELEASE, ## What they had given off by then, less what they had taken.
 	AIM_LAST_EXCHANGE, ## What they had given off and taken by then, together.
 	N_AIMS,
@@ -391,12 +394,12 @@ const LEGISLATIVE_PACE := 0.5
 ## The time over which a government reads what its industries make and use to pay them by it, by its
 ## smoothed mean (TECHNOLOGY_MODEL.md).
 const SUPPORT_READ_TIME := 0.25 * IVUnits.YEAR
-## The share of the way toward where its aims would have them that a government's budget moves its
-## environmental charges (ENVIRONMENT_MODEL.md, "What people do to it"): slow against the years that
-## plant takes to turn, which its answer waits for.
-const CHARGE_PACE := 0.1
+## The time over which a government reads what its own give the strata to charge them by it, by its
+## smoothed mean: a year, so that no season moves a charge (ENVIRONMENT_MODEL.md, "What people do to
+## it").
+const CHARGE_READ_TIME := IVUnits.YEAR
 ## The least time a government's readings of what its own give off must span for its budget to move
-## its environmental charges.
+## the laws it charges them by.
 const AIM_LEAST_READ := 0.75 * BUDGET_PERIOD
 ## Time between a government's budgets.
 const BUDGET_PERIOD := IVUnits.YEAR
@@ -574,6 +577,7 @@ func process_ai_interval(delta: float) -> void:
 	_decide_relief(delta)
 	_decide_cut_off(delta)
 	_pay_industries(delta)
+	_charge_by_aims(delta)
 	_run_budget(_last_interval)
 	_author_budget_shares()
 	_author_budget_targets()
@@ -587,8 +591,8 @@ func process_ai_interval(delta: float) -> void:
 ## Sets the most this polity wants its own to give the strata of [param resource_type] in a year,
 ## less what they take back: from [param start], a share of what they give off in the first year it
 ## reads, falling by [param change] of itself a year, and [param worth], a share of what its nation
-## makes in a year, it would give to have it met, above nothing. Its budgets move its charge on the resource by it from then on (ENVIRONMENT_MODEL.md,
-## "What people do to it"). proxy thread only!
+## makes in a year, it would give to have it met, above nothing. Its charge on the resource follows
+## it from then on (ENVIRONMENT_MODEL.md, "What people do to it"). proxy thread only!
 func set_environmental_aim(resource_type: int, start: float, change: float, worth: float) -> void:
 	assert(is_finite(start) and is_finite(change) and worth > 0.0)
 	var aim := PackedFloat64Array()
@@ -597,6 +601,7 @@ func set_environmental_aim(resource_type: int, start: float, change: float, wort
 	aim[Aims.AIM_CHANGE] = change
 	aim[Aims.AIM_WORTH] = worth
 	aim[Aims.AIM_START] = start
+	aim[Aims.AIM_RELEASED] = proxy.get_environmental_release(resource_type)
 	environmental_aims[resource_type] = aim
 	_read_environmental_aim(resource_type, _last_interval)
 
@@ -1029,7 +1034,7 @@ func _read_imports(delta: float) -> void:
 	_recent_rationed += (_rationed_share - _recent_rationed) * recent_weight
 
 
-# Decides its taxes, its border, what it pays its industries and its environmental charges once a
+# Decides its taxes, its border, and the laws it pays its industries and charges its own by once a
 # [constant BUDGET_PERIOD] at [param time], the first a time in the period after its first
 # interval: every polity's budget on a clock from the game's start would move every polity's
 # policies in one interval each year, at a quarter's turn.
@@ -1174,10 +1179,31 @@ func _get_foothold(resource_type: int) -> float:
 	return def.get(&"kept_share" if is_kept else &"foothold_share", 0.0)
 
 
-# Moves a polity's charge on each resource it has an aim for as its budget does once a year, on the
-# year past (ENVIRONMENT_MODEL.md, "What people do to it"): [constant CHARGE_PACE] of the way to how
-# far its own stand past the aim, as a share of its reach, times what it would give, spread over the
-# reach. Its first year's reading only takes the aim. Held at its seeds, it moves none.
+# Reads, over [param delta], what a polity's own give the strata of each resource it has an aim for,
+# and charges them by how far that stands past the aim's level, as a share of its reach
+# (ENVIRONMENT_MODEL.md, "What people do to it"). Held at its seeds, it moves no charge.
+func _charge_by_aims(delta: float) -> void:
+	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or held_at_seeds
+			or !(delta > 0.0)):
+		return
+	var kept := exp(-delta / CHARGE_READ_TIME)
+	for resource_type in environmental_aims:
+		var aim := environmental_aims[resource_type]
+		var released := proxy.get_environmental_release(resource_type)
+		var rate := (released - aim[Aims.AIM_RELEASED]) / (delta / IVUnits.YEAR)
+		aim[Aims.AIM_RELEASED] = released
+		aim[Aims.AIM_GIVEN] = aim[Aims.AIM_GIVEN] * kept + rate * (1.0 - kept)
+		var reach := aim[Aims.AIM_REACH]
+		if !(reach > 0.0):
+			continue
+		var past := clampf((aim[Aims.AIM_GIVEN] - aim[Aims.AIM_LEVEL]) / reach, 0.0, 1.0)
+		proxy.set_environmental_charge(resource_type, past * aim[Aims.AIM_MOST])
+
+
+# Moves the law a polity charges by for each resource it has an aim for, as its budget does once a
+# year, on the year past (ENVIRONMENT_MODEL.md, "What people do to it"): the aim's level, its reach,
+# and the most the charge can be, by which a whole reach past the level costs what it would give.
+# Its first year's reading only takes the aim. Held at its seeds, it moves none.
 func _decide_charges(time: float) -> void:
 	if (proxy.player_class != Enums.PlayerClasses.PLAYER_CLASS_POLITY or held_at_seeds
 			or environmental_aims.is_empty()):
@@ -1197,17 +1223,13 @@ func _decide_charges(time: float) -> void:
 		var level := aim[Aims.AIM_LEVEL]
 		if is_nan(level):
 			level = aim[Aims.AIM_START] * given_off
+			aim[Aims.AIM_GIVEN] = given_off
 		else:
 			level -= aim[Aims.AIM_CHANGE] * absf(level) * years
 		aim[Aims.AIM_LEVEL] = level
 		var reach := maxf(maxf(aim[Aims.AIM_REACH], exchanged), absf(level))
 		aim[Aims.AIM_REACH] = reach
-		if !(reach > 0.0) or !(made > 0.0):
-			continue
-		var past := clampf((given_off - level) / reach, 0.0, 1.0)
-		var charge := proxy.get_environmental_charge(resource_type)
-		var wanted := past * aim[Aims.AIM_WORTH] * made / reach
-		proxy.set_environmental_charge(resource_type, charge + CHARGE_PACE * (wanted - charge))
+		aim[Aims.AIM_MOST] = aim[Aims.AIM_WORTH] * maxf(made, 0.0) / reach if reach > 0.0 else 0.0
 
 
 func _read_environmental_aim(resource_type: int, time: float) -> void:
