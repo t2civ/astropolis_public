@@ -162,6 +162,7 @@ enum QuantityKinds {
 	QUANTITY_KIND_ENERGY_DISTANCE, ## Energy moved over a distance, as transmission.
 	QUANTITY_KIND_ENERGY_TIME, ## Energy held over a time, as electricity storage.
 	QUANTITY_KIND_ALLOWANCE, ## Leave to give a mass of something to a stratum.
+	QUANTITY_KIND_ENERGY_ALLOWANCE, ## Leave to set energy free as heat.
 }
 
 ## Locus stratum that receives a resource's disposed-of surplus (the

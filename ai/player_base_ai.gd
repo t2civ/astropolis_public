@@ -538,11 +538,12 @@ func process_ai_interval(delta: float) -> void:
 ## release form, in a year, less what they take back: from [param start], a share of what they gave
 ## off in the year past as its next budget finds it, below nothing for more taken back than given,
 ## falling by [param change] of itself, a rate, and [param worth], a share of what its nation makes in
-## a year, above nothing, it would give unasked to have as much as that year's met. Its budgets set
-## the room it leaves them by it from then on (ENVIRONMENT_MODEL.md, "What people do to it").
+## a year, it would give unasked to have as much as that year's met; nothing for a limit that holds
+## only as far as what is given off does its own people harm. Its budgets set the room it leaves them
+## by it from then on (ENVIRONMENT_MODEL.md, "What people do to it").
 ## proxy thread only!
 func set_environmental_aim(resource_type: int, start: float, change: float, worth: float) -> void:
-	assert(is_finite(start) and is_finite(change) and worth > 0.0)
+	assert(is_finite(start) and is_finite(change) and worth >= 0.0)
 	assert(IVTableData.db_tables[&"resources"][&"release_form"][resource_type] != -1,
 			"an aim needs the resource to have a release form")
 	var aim := PackedFloat64Array()

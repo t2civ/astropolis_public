@@ -14,7 +14,7 @@ extends Object
 ## from the kilogram, the watt-hour and the flop: mass in tonnes at a tonne and above (t, kt,
 ## Mt, ...) and in grams below it (kg, g, mg, ...), energy in watt-hours and compute in flops, each
 ## SI-prefixed. Mass or energy moved over a distance or held over a time takes its ladder with km
-## or y after it. A display picks the step at which a price reads from 1.00 to 999 dollars
+## or y after it, and leave to give a mass or to set energy free as heat takes its own. A display picks the step at which a price reads from 1.00 to 999 dollars
 ## ([method get_step]). Hours take the one unit. Main thread (it reads [IVQFormat]'s prefixes).
 
 const _MASS := Enums.QuantityKinds.QUANTITY_KIND_MASS
@@ -25,6 +25,8 @@ const _MASS_DISTANCE := Enums.QuantityKinds.QUANTITY_KIND_MASS_DISTANCE
 const _MASS_TIME := Enums.QuantityKinds.QUANTITY_KIND_MASS_TIME
 const _ENERGY_DISTANCE := Enums.QuantityKinds.QUANTITY_KIND_ENERGY_DISTANCE
 const _ENERGY_TIME := Enums.QuantityKinds.QUANTITY_KIND_ENERGY_TIME
+const _ALLOWANCE := Enums.QuantityKinds.QUANTITY_KIND_ALLOWANCE
+const _ENERGY_ALLOWANCE := Enums.QuantityKinds.QUANTITY_KIND_ENERGY_ALLOWANCE
 ## The furthest step from the ladder's base a display picks, past which a price reads outside 1.00
 ## to 999: the SI prefixes run out a step or two further.
 const MAX_STEP := 9
@@ -66,7 +68,7 @@ static func get_symbol(kind: int, step: int) -> String:
 			return "h"
 		_COMPUTE:
 			return _get_prefix(step) + "flop"
-		_MASS, _MASS_DISTANCE, _MASS_TIME:
+		_MASS, _MASS_DISTANCE, _MASS_TIME, _ALLOWANCE:
 			symbol = _get_prefix(step - 1) + "t" if step >= 1 else _get_prefix(step + 1) + "g"
 		_:
 			symbol = _get_prefix(step) + "Wh"
@@ -80,13 +82,13 @@ static func get_symbol(kind: int, step: int) -> String:
 # Sim units in step 0 of the kind's ladder, or in its one unit.
 static func _get_base(kind: int) -> float:
 	match kind:
-		_MASS:
+		_MASS, _ALLOWANCE:
 			return IVUnits.KG
 		_MASS_DISTANCE:
 			return IVUnits.KG * IVUnits.KM
 		_MASS_TIME:
 			return IVUnits.KG * IVUnits.YEAR
-		_ENERGY:
+		_ENERGY, _ENERGY_ALLOWANCE:
 			return _WATT_HOUR
 		_ENERGY_DISTANCE:
 			return _WATT_HOUR * IVUnits.KM
@@ -99,9 +101,9 @@ static func _get_base(kind: int) -> float:
 
 static func _get_default_step(kind: int) -> int:
 	match kind:
-		_MASS, _MASS_DISTANCE, _MASS_TIME:
+		_MASS, _MASS_DISTANCE, _MASS_TIME, _ALLOWANCE:
 			return 1 # t
-		_ENERGY, _ENERGY_DISTANCE, _ENERGY_TIME:
+		_ENERGY, _ENERGY_DISTANCE, _ENERGY_TIME, _ENERGY_ALLOWANCE:
 			return 2 # MWh
 	return 7 # Zflop
 
