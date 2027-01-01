@@ -219,7 +219,7 @@ enum CounterpartyStrategies {
 ## What [member environmental_aims] holds of an aim, in sim units.
 enum Aims {
 	AIM_LEVEL, ## The most its own are to give off a year, net of what they take; NAN until first read.
-	AIM_CHANGE, ## How much of itself the level falls a year.
+	AIM_CHANGE, ## The share of itself the level falls by, a rate.
 	AIM_WORTH, ## What it would give to have it met, a share of what its nation makes a year.
 	AIM_START, ## The share of the first year's read that the level starts at.
 	AIM_REACH, ## The most they have given off and taken back in a year, or the level where larger.
@@ -586,9 +586,9 @@ func process_ai_interval(delta: float) -> void:
 
 ## Sets the most this polity wants its own to give the strata of [param resource_type] in a year,
 ## less what they take back: from [param start], a share of what they give off in the first year it
-## reads, falling by [param change] of itself a year, and [param worth], a share of what its nation
-## makes in a year, it would give to have it met, above nothing. Its budgets move its charge on the resource by it from then on (ENVIRONMENT_MODEL.md,
-## "What people do to it"). proxy thread only!
+## reads, falling by [param change] of itself, a rate, and [param worth], a share of what its nation
+## makes in a year, it would give to have it met, above nothing. Its budgets move its charge on the
+## resource by it from then on (ENVIRONMENT_MODEL.md, "What people do to it"). proxy thread only!
 func set_environmental_aim(resource_type: int, start: float, change: float, worth: float) -> void:
 	assert(is_finite(start) and is_finite(change) and worth > 0.0)
 	var aim := PackedFloat64Array()
@@ -1199,7 +1199,7 @@ func _decide_charges(time: float) -> void:
 		if is_nan(level):
 			level = aim[Aims.AIM_START] * given_off
 		else:
-			level -= aim[Aims.AIM_CHANGE] * absf(level) * years
+			level -= aim[Aims.AIM_CHANGE] * absf(level) * span
 		aim[Aims.AIM_LEVEL] = level
 		if release_forms[resource_type] != -1:
 			var most := maxf(given_off, level)
