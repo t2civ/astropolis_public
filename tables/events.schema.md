@@ -23,6 +23,11 @@ strikes what others strike is a new row.
     `severity` is the share it takes of a people who die at their type's rates with their needs met,
     and a people that dies at twice those loses twice as many. Ordinary death rates are as much
     lower as these rows take on average. They name a `severity` and a `return_time`.
+  - `FIELDS` — Each separate place of a land, more of them the larger it is: a drought, a frost, a
+    blight or a pest past what an ordinary bad year brings. Its `severity` is the share it takes of
+    what the fields of that place yield, and less of it as the `return_time` passes. Fields yield
+    as much more in other years as these rows take on average. They name a `severity` and a
+    `return_time`.
 - rate — FLOAT32, 1/yr: how many times a year it strikes one of these, with all in order.
 - owed_rise — FLOAT32, 1/yr: how much of its rate each year of upkeep that the plant is owed adds.
 - severity — FLOAT32: the share that the typical strike takes of what it strikes, the median's;
@@ -32,8 +37,8 @@ strikes what others strike is a new row.
 - spread — FLOAT32: how widely strikes differ in what they take or give, a standard deviation in
   tenfolds.
 - return_time — FLOAT32, yr: how long the log of what a strike gives takes to fall by a factor of
-  e, in years like the rate's, or what it has still to take of people; blank where nothing comes
-  back.
+  e, in years like the rate's, or what it has still to take of people, or takes of fields; blank
+  where nothing comes back.
 - work_taken — FLOAT32: the share of their hours that the people it reaches would lose were all
   their deaths its own; they lose as much of it as the share that is.
 
@@ -51,3 +56,6 @@ strikes what others strike is a new row.
    COVID-19 comes about once in a century and one as bad as 1918's in some hundreds of years. What
    people and their governments do for fear of one isn't in it, which cost the world more hours than
    the disease did in 2020.
+4. `CROP_FAILURE` takes about half a year's harvest once in 22 years at each place, which with
+   ordinary good and bad years gives Earth's lands the swings their harvests have had since 1970,
+   within a factor of two but for Russia's, which swung wider.
