@@ -63,7 +63,7 @@ Notes:
 - **Carbon Monoxide** — CO. C 42.9, O 57.1. Extractable.
 - **Ammonia** — NH₃. N 82.2, H 17.8. Extractable.
 - **Ethane** — C₂H₆. C 79.9, H 20.1. Extractable.
-- **Sulfur Dioxide** — SO₂. S 50.1, O 49.9. Extractable.
+- **Sulfur Dioxide** — SO₂. S 50.1, O 49.9. Extractable. Never stored or traded: what makes it has it caught at the stack, or lets it go.
 - **Helium** — He (considered as the ⁴He fraction). He 100. Extractable.
 - **Argon** — Ar. Ar 100. Extractable.
 - **Heavy Noble Gases** — Kr, Xe, and Ne as co-product. Ref. Earth atmospheric mass ratio. Ne 77, Kr 20, Xe 3. Extractable.
